@@ -2,26 +2,26 @@
 
 Este guia ensina **como reproduzir e rodar o projeto completo do zero**, incluindo:
 
-- Criação do ambiente com **Docker**;  
-- Configuração do banco e variáveis de ambiente;  
-- Execução do projeto e criação de superusuário;  
+- Criação do ambiente com **Docker**;
+- Configuração do banco e variáveis de ambiente;
+- Execução do projeto e criação de superusuário;
 - Documentação e boas práticas.
 
 ---
 
 ## 🧭 Sumário
 
-1. [Visão Geral](#visão-geral)  
-2. [Estrutura do Projeto](#estrutura-do-projeto)  
-3. [Convenções e Padrões](#convenções-e-padrões)  
-4. [Configuração do Ambiente (.env)](#configuração-do-ambiente-env)  
-5. [Requisitos e Dependências](#requisitos-e-dependências)  
-6. [Configuração do Docker](#configuração-do-docker)  
-7. [Execução Passo a Passo](#execução-passo-a-passo)  
-8. [Acesso e Documentação](#acesso-e-documentação)  
-9. [Rodando sem Docker (opcional)](#rodando-sem-docker-opcional)  
-10. [Credenciais de Teste](#credenciais-de-teste)  
-11. [Boas Práticas e Segurança](#boas-práticas-e-segurança)  
+1. [Visão Geral](#visão-geral)
+2. [Estrutura do Projeto](#estrutura-do-projeto)
+3. [Convenções e Padrões](#convenções-e-padrões)
+4. [Configuração do Ambiente (.env)](#configuração-do-ambiente-env)
+5. [Requisitos e Dependências](#requisitos-e-dependências)
+6. [Configuração do Docker](#configuração-do-docker)
+7. [Execução Passo a Passo](#execução-passo-a-passo)
+8. [Acesso e Documentação](#acesso-e-documentação)
+9. [Rodando sem Docker (opcional)](#rodando-sem-docker-opcional)
+10. [Credenciais de Teste](#credenciais-de-teste)
+11. [Boas Práticas e Segurança](#boas-práticas-e-segurança)
 12. [Solução de Problemas Comuns](#solução-de-problemas-comuns)
 
 ---
@@ -31,7 +31,9 @@ Este guia ensina **como reproduzir e rodar o projeto completo do zero**, incluin
 O **Porto Seguro da Sorte (PSS)** é uma aplicação web desenvolvida em **Django + Django REST Framework**, servindo como **backend** de uma plataforma de **sorteios numéricos baseados na Loteria Federal**.
 
 ### 🔹 Principais módulos:
+
 1. **Painel Administrativo (Next.js / Admin Django)**
+
    - Gestão de rifas, vendedores, pedidos e comissões.
    - Relatórios e filtros avançados.
    - Controle de autenticação e permissões.
@@ -118,6 +120,15 @@ DB_PORT=5432
 
 # CORS (frontend local)
 CORS_ALLOWED_ORIGINS=http://localhost:3000
+
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.mail.yahoo.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+EMAIL_HOST_USER=EMAIL_DO_CLIENTE
+EMAIL_HOST_PASSWORD=SENHA_DO_EMAIL_DO_CLIENTE  # use App Password do Yahoo, não a senha normal
+DEFAULT_FROM_EMAIL=Porto Seguro da Sorte <EMAIL_DO_CLIENTE>
 ```
 
 > 🚫 **Nunca** envie o `.env` ao GitHub.  
@@ -181,7 +192,11 @@ services:
     volumes:
       - pss_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-pss_user} -d ${DB_NAME:-pss_db}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-pss_user} -d ${DB_NAME:-pss_db}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -264,7 +279,7 @@ python manage.py runserver 0.0.0.0:8000
 
 ## 🔐 Credenciais de Teste
 
-| Tipo    | Valor           |
+| Tipo    | Valor            |
 | ------- | ---------------- |
 | Usuário | `admin`          |
 | Senha   | `admin@123A`     |
@@ -275,22 +290,22 @@ python manage.py runserver 0.0.0.0:8000
 
 ## 🛡️ Boas Práticas e Segurança
 
-- Defina `DEBUG=False` em produção.  
-- Troque `SECRET_KEY` e mantenha-a fora do repositório.  
-- Use `gunicorn` ou `daphne` + Nginx em deploy.  
-- Configure `CSRF_TRUSTED_ORIGINS` e `CORS_ALLOWED_ORIGINS` corretamente.  
+- Defina `DEBUG=False` em produção.
+- Troque `SECRET_KEY` e mantenha-a fora do repositório.
+- Use `gunicorn` ou `daphne` + Nginx em deploy.
+- Configure `CSRF_TRUSTED_ORIGINS` e `CORS_ALLOWED_ORIGINS` corretamente.
 - Faça backup do volume `pss_pgdata`.
 
 ---
 
 ## 🧯 Solução de Problemas Comuns
 
-| Problema                        | Causa                            | Solução                                                |
-| ------------------------------- | -------------------------------- | ------------------------------------------------------ |
-| Erro de conexão ao banco        | DB ainda inicializando           | `docker compose logs db` e aguarde ficar “healthy”     |
-| Migrações falhando              | Banco ou usuário incorretos      | Verifique credenciais no `.env`                        |
-| Admin não acessível             | Porta ocupada                    | Libere a porta 8000 ou altere no compose               |
-| CORS bloqueando requisições     | Origem não permitida             | Ajuste `CORS_ALLOWED_ORIGINS`                          |
+| Problema                    | Causa                       | Solução                                            |
+| --------------------------- | --------------------------- | -------------------------------------------------- |
+| Erro de conexão ao banco    | DB ainda inicializando      | `docker compose logs db` e aguarde ficar “healthy” |
+| Migrações falhando          | Banco ou usuário incorretos | Verifique credenciais no `.env`                    |
+| Admin não acessível         | Porta ocupada               | Libere a porta 8000 ou altere no compose           |
+| CORS bloqueando requisições | Origem não permitida        | Ajuste `CORS_ALLOWED_ORIGINS`                      |
 
 ---
 
@@ -301,4 +316,5 @@ Desenvolvido em **Django + DRF + PostgreSQL**, sob liderança de **Marcos Morais
 Documentação técnica atualizada em **novembro de 2025**.
 
 ## Observação final
+
 Este documento **poderá exigir ajustes** ao longo do desenvolvimento para **refletir fielmente as necessidades reais e evoluções do domínio e do produto**.
