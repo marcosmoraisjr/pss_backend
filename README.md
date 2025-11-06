@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: BACK-END
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 3 (AUTO-INCREMENTO)
-Data de Atualização..: 06/11/2025 01:11:38
+Versão...............: 4 (AUTO-INCREMENTO)
+Data de Atualização..: 06/11/2025 02:45:18
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -40,15 +40,14 @@ Responsável..........: Marcos Morais
 
 ```
 📂 documentos
-├── 📂 1_documentacao_tecnica
-│   ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
-│   ├── 📄 PSS_DBML.pdf
-│   ├── 📄 PSS_DBML_OPERACIONAL.md
-│   ├── 📄 PSS_DBML_SEGURANCA.md
-│   ├── 📄 PSS_DBML_SEGURANCA_E_OPERACIONAL.md
-│   ├── 📄 PSS_PLANEJAMENTO_ER.md
-│   └── 📄 PSS_TUTORIAL_REPRODUCAO_PROJETO.md
-└── 🗂️ 2_documentacao_negocio
+└── 📂 1_documentacao_tecnica
+    ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
+    ├── 📄 PSS_DBML.pdf
+    ├── 📄 PSS_DBML_OPERACIONAL.md
+    ├── 📄 PSS_DBML_SEGURANCA.md
+    ├── 📄 PSS_DBML_SEGURANCA_E_OPERACIONAL.md
+    ├── 📄 PSS_PLANEJAMENTO_ER.md
+    └── 📄 PSS_TUTORIAL_REPRODUCAO_PROJETO.md
 ```
 ## 📜 Licença
 
