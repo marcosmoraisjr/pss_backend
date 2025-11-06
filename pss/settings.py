@@ -7,20 +7,29 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-# ===== Segurança / Debug =====
+# ===== Helpers =====
 def env_bool(name: str, default: bool) -> bool:
     val = os.getenv(name, str(default))
     return str(val).strip().lower() in {"1", "true", "t", "yes", "y", "on"}
 
+def split_csv(name: str, default: str = ""):
+    raw = os.getenv(name, default)
+    return [x.strip() for x in raw.split(",") if x.strip()]
+
+# ===== Segurança / Debug =====
 SECRET_KEY = os.getenv("SECRET_KEY", "unsafe_dev_key")
 DEBUG = env_bool("DEBUG", True)
 
-# Aceita múltiplos hosts separados por vírgula — em DEV pode usar "*"
-ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "*").split(",") if h.strip()]
+# Hosts
+ALLOWED_HOSTS = split_csv("ALLOWED_HOSTS", "*")
 
-# Em produção, **configure** CSRF_TRUSTED_ORIGINS com origem/scheme
+# CSRF Trusted Origins (com esquema obrigatório em Django 4+)
 _csrf = os.getenv("CSRF_TRUSTED_ORIGINS", "")
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf.split(",") if o.strip()]
+CSRF_TRUSTED_ORIGINS = split_csv("CSRF_TRUSTED_ORIGINS", _csrf)
+
+# Fallback amigável em DEV se não vier nada e estiver com DEBUG=True
+if DEBUG and not CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS = ["http://localhost", "http://127.0.0.1"]
 
 # ===== Apps =====
 INSTALLED_APPS = [
@@ -102,13 +111,15 @@ USE_I18N = True
 USE_TZ = True
 
 # ===== Arquivos estáticos =====
-# Em DEV (DEBUG=True), runserver serve STATIC_URL automaticamente
 STATIC_URL = "/static/"
 
-# Onde ficam seus assets locais (css, img, js) durante desenvolvimento
-STATICFILES_DIRS = [BASE_DIR / "static"]
+# Evita erro em produção se a pasta local 'static/' não existir
+_static_dir = BASE_DIR / "static"
+if _static_dir.exists():
+    STATICFILES_DIRS = [_static_dir]
+else:
+    STATICFILES_DIRS = []
 
-# Pasta de coletados para produção (collectstatic)
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # ===== DRF =====
@@ -123,7 +134,6 @@ REST_FRAMEWORK = {
 }
 
 # ===== Swagger (drf-yasg) =====
-# Observação: a proteção por sessão é feita nas urls via permission_classes=IsAuthenticated.
 SWAGGER_SETTINGS = {
     "USE_SESSION_AUTH": True,
     "LOGIN_URL": "/admin/login/",
@@ -136,37 +146,23 @@ LOGIN_URL = "/admin/login/"
 LOGIN_REDIRECT_URL = "/admin/"
 LOGOUT_REDIRECT_URL = "/admin/login/"
 
-# ===== Email (DEV: console | PROD: Gmail SMTP via .env) =====
-# Em desenvolvimento, padrão é console (não envia e-mail real).
-# Em produção (DEBUG=False), usa SMTP conforme variáveis do .env.
-if DEBUG:
-    EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-else:
-    EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
-    EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")
-    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
-    EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")  # seuemail@gmail.com
-    EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")  # App Password (16 chars)
-    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
-    EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+# ===== Email (DEV: console | PROD: SMTP via .env) =====
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 
-# Remetente padrão (usa o do .env; se não houver, cai para o user do SMTP)
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", os.getenv("EMAIL_HOST_USER", "no-reply@pss.local"))
 EMAIL_SUBJECT_PREFIX = os.getenv("EMAIL_SUBJECT_PREFIX", "[PSS] ")
-
-# E-mails de erro do Django (opcional)
 SERVER_EMAIL = os.getenv("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
-# ADMINS = [("Seu Nome", "seuemail@gmail.com")]
-
-# Tempo de validade do link de reset (padrão 1h). Pode ajustar via .env.
 PASSWORD_RESET_TIMEOUT = int(os.getenv("PASSWORD_RESET_TIMEOUT", "3600"))
 
 # ===== CORS =====
-CORS_ALLOWED_ORIGINS = [
-    o.strip()
-    for o in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000").split(",")
-    if o.strip()
-]
+CORS_ALLOWED_ORIGINS = split_csv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
+CORS_ALLOW_CREDENTIALS = True  # Permite cookies/sessões em chamadas do front
 
 # ===== Chave primária padrão =====
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -176,26 +172,25 @@ SESSION_COOKIE_AGE = 30 * 60          # 1800 segundos
 SESSION_SAVE_EVERY_REQUEST = True     # renova a cada request
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
+# ===== Cookies (compatibilidade) =====
+CSRF_COOKIE_SAMESITE = os.getenv("CSRF_COOKIE_SAMESITE", "Lax")
+SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
+
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PSS",
     "welcome_sign": "Bem-vindo",
-
-    # Coloque os arquivos em /static/img/
     "site_logo": "img/logopss.png",
     "site_icon": "img/logopss.ico",
-
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
         {"name": "Swagger", "url": "/api/v1/swagger/"},
     ],
-
     "show_sidebar": True,
     "navigation_expanded": True,
     "changeform_format": "horizontal_tabs",
-
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
@@ -207,26 +202,21 @@ JAZZMIN_SETTINGS = {
         "app_raffles.OrderItem": "fas fa-list",
         "app_raffles.Payment": "fas fa-credit-card",
     },
-
     "hide_apps": [],
     "hide_models": [],
     "use_google_fonts_cdn": True,
 }
 
-# ===== Jazzmin UI (aponta pro SEU login.css em /static/css) =====
+# ===== Jazzmin UI =====
 JAZZMIN_UI_TWEAKS = {
     "custom_css": "css/login.css",
     "theme": "flatly",
     "layout": "sidebar-mini",
     "layout_boxed": False,
-
-    # Navbar
     "navbar": "navbar-dark",
     "navbar_fixed": True,
     "navbar_small_text": False,
     "no_navbar_border": True,
-
-    # Sidebar
     "sidebar": "sidebar-dark-primary",
     "sidebar_fixed": True,
     "sidebar_nav_small_text": True,
@@ -235,12 +225,8 @@ JAZZMIN_UI_TWEAKS = {
     "sidebar_nav_compact_style": True,
     "sidebar_nav_legacy_style": True,
     "sidebar_nav_flat_style": True,
-
-    # Texto
     "body_small_text": False,
     "brand_small_text": True,
-
-    # Acentos e botões
     "brand_colour": False,
     "accent": "accent-primary",
     "button_classes": {
@@ -251,19 +237,20 @@ JAZZMIN_UI_TWEAKS = {
         "danger": "btn-danger",
         "success": "btn-success",
     },
-
-    # Rodapé e ações
     "footer_fixed": True,
     "footer_small_text": True,
     "actions_sticky_top": False,
-
-    # Tema escuro opcional
     "dark_mode_theme": None,
-
     "use_google_fonts_cdn": True,
 }
 
-# ===== Reforços de segurança automáticos quando DEBUG=False =====
+# ===== Proxy/TLS (evita loop e detecta https atrás de Nginx/Cloudflare) =====
+# Ative via .env definindo USE_PROXY_SSL_HEADER=True quando houver proxy terminando TLS
+if env_bool("USE_PROXY_SSL_HEADER", False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    USE_X_FORWARDED_HOST = True
+
+# ===== Reforços de segurança quando DEBUG=False (100% controlados por .env) =====
 if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
     SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", True)

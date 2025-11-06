@@ -7,10 +7,10 @@ O Porto Seguro da Sorte é uma plataforma digital voltada para a organização e
 ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN 
 
 ```
-Repositório..........: FRONT-END
-Sistema..............: 🍀Porto Seguro da Sorte
-Versão...............: 2 (AUTO-INCREMENTO)
-Data de Atualização..: 04/11/2025 15:48:01
+Repositório..........: BACK-END
+Sistema..............: Porto Seguro da Sorte
+Versão...............: 3 (AUTO-INCREMENTO)
+Data de Atualização..: 06/11/2025 01:11:38
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -19,7 +19,7 @@ Responsável..........: Marcos Morais
 <thead><tr><th style='text-align:left'>Nome</th><th style='text-align:left'>Função</th><th style='text-align:left'>Contato</th></tr></thead>
 <tbody>
 <tr><td>MARCOS MORAIS DE SOUSA            </td><td>Gerente de Projetos      </td><td><a href='https://www.linkedin.com/in/marcosmoraisjr/'    >LinkedIn</a> | <a href='mailto:mmstec@gmail.com'>Email</a></td></tr>
-<tr><td>ANDRADE                           </td><td>Scrum Master             </td><td><a href='https://www.linkedin.com/in/andrade/'           >LinkedIn</a> | <a href='mailto:andrade@gmail.com'>Email</a></td></tr>
+<tr><td>VINICIUS ANDRADE                  </td><td>Scrum Master             </td><td><a href='https://www.linkedin.com/in/andrade/'           >LinkedIn</a> | <a href='mailto:vinigta30@gmail.com'>Email</a></td></tr>
 <tr><td>DIMITRI M. REIS DE SOUSA          </td><td>Full Stack Web Developer </td><td><a href='https://www.linkedin.com/in/dimitrimrs/'        >LinkedIn</a> | <a href='mailto:dimitrimrs@gmail.com'>Email</a></td></tr>
 </tbody>
 </table>
@@ -41,19 +41,14 @@ Responsável..........: Marcos Morais
 ```
 📂 documentos
 ├── 📂 1_documentacao_tecnica
-│   └── 📄 tutorial.md
+│   ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
+│   ├── 📄 PSS_DBML.pdf
+│   ├── 📄 PSS_DBML_OPERACIONAL.md
+│   ├── 📄 PSS_DBML_SEGURANCA.md
+│   ├── 📄 PSS_DBML_SEGURANCA_E_OPERACIONAL.md
+│   ├── 📄 PSS_PLANEJAMENTO_ER.md
+│   └── 📄 PSS_TUTORIAL_REPRODUCAO_PROJETO.md
 └── 🗂️ 2_documentacao_negocio
-```
-## 🌳 Estrutura do Repositório
-
-```
-📂 back-end
-├── 📄 README.md
-├── 📂 documentos
-│   ├── 📂 1_documentacao_tecnica
-│   │   └── 📄 tutorial.md
-│   └── 🗂️ 2_documentacao_negocio
-└── 📄 versao.txt
 ```
 ## 📜 Licença
 

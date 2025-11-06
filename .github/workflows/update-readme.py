@@ -169,8 +169,8 @@ def gerar_readme(versao, data_hora):
             "ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN \n\n"
         )
         readme.write("```\n")
-        readme.write(f"Repositório..........: FRONT-END\n")
-        readme.write(f"Sistema..............: 🍀Porto Seguro da Sorte\n")
+        readme.write(f"Repositório..........: BACK-END\n")
+        readme.write(f"Sistema..............: Porto Seguro da Sorte\n")
         readme.write(f"Versão...............: {versao} (AUTO-INCREMENTO)\n")
         readme.write(f"Data de Atualização..: {data_hora}\n")
         readme.write(f"Responsável..........: Marcos Morais\n")
@@ -188,7 +188,7 @@ def gerar_readme(versao, data_hora):
             "<tr><td>MARCOS MORAIS DE SOUSA            </td><td>Gerente de Projetos      </td><td><a href='https://www.linkedin.com/in/marcosmoraisjr/'    >LinkedIn</a> | <a href='mailto:mmstec@gmail.com'>Email</a></td></tr>\n"
         )
         readme.write(
-            "<tr><td>ANDRADE                           </td><td>Scrum Master             </td><td><a href='https://www.linkedin.com/in/andrade/'           >LinkedIn</a> | <a href='mailto:andrade@gmail.com'>Email</a></td></tr>\n"
+            "<tr><td>VINICIUS ANDRADE                  </td><td>Scrum Master             </td><td><a href='https://www.linkedin.com/in/andrade/'           >LinkedIn</a> | <a href='mailto:vinigta30@gmail.com'>Email</a></td></tr>\n"
         )
         readme.write(
             "<tr><td>DIMITRI M. REIS DE SOUSA          </td><td>Full Stack Web Developer </td><td><a href='https://www.linkedin.com/in/dimitrimrs/'        >LinkedIn</a> | <a href='mailto:dimitrimrs@gmail.com'>Email</a></td></tr>\n"
@@ -225,10 +225,10 @@ def gerar_readme(versao, data_hora):
         readme.write(gerar_arvore(DOCS_DIR, OCULTA_DIR))
         readme.write("\n```\n")
 
-        readme.write("## 🌳 Estrutura do Repositório\n\n")
-        readme.write("```\n")
-        readme.write(gerar_arvore(BASE_DIR, OCULTA_DIR))
-        readme.write("\n```\n")
+        #readme.write("## 🌳 Estrutura do Repositório\n\n")
+        #readme.write("```\n")
+        #readme.write(gerar_arvore(BASE_DIR, OCULTA_DIR))
+        #readme.write("\n```\n")
 
         readme.write("## 📜 Licença\n\n")
         readme.write(
