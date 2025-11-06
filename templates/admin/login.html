@@ -69,25 +69,29 @@
 {% block extrahead %}
 {{ block.super }}
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-  // Número total de imagens disponíveis
-  const totalBackgrounds = 4;
+document.addEventListener("DOMContentLoaded", function () {
+  const el = document.getElementById("pss-bg-list");
+  let arr = [];
+  try { arr = JSON.parse(el?.textContent || "[]"); } catch (_) {}
+  if (!Array.isArray(arr) || arr.length === 0) {
+    // fallback (mantém seu antigo esquema se der algo errado)
+    const total = 8;
+    const idx = Math.floor(Math.random() * total) + 1;
+    const url = `/static/bg/bg${idx}.png`;
+    applyBg(url);
+    return;
+  }
+  const i = Math.floor(Math.random() * arr.length);
+  applyBg(arr[i]);
 
-  // Gera número aleatório entre 1 e 4
-  const randomIndex = Math.floor(Math.random() * totalBackgrounds) + 1;
-
-  // Caminho da imagem
-  const newBackground = `/static/bg/bg${randomIndex}.png`;
-
-  // Aplica a variável CSS global (para o CSS com vidro fosco)
-  document.documentElement.style.setProperty("--login-bg", `url('${newBackground}')`);
-
-  // Aplica também diretamente no body (efeito imediato + transição)
-  document.body.style.backgroundImage = `url('${newBackground}')`;
-  document.body.style.backgroundRepeat = "no-repeat";
-  document.body.style.backgroundPosition = "center center";
-  document.body.style.backgroundAttachment = "fixed";
-  document.body.style.backgroundSize = "cover";
+  function applyBg(url) {
+    document.body.style.setProperty("background-image", `url('${url}')`, "important");
+    document.body.style.setProperty("background-repeat", "no-repeat", "important");
+    document.body.style.setProperty("background-position", "center center", "important");
+    document.body.style.setProperty("background-attachment", "fixed", "important");
+    document.body.style.setProperty("background-size", "cover", "important");
+    // console.log("BG:", url, "len:", arr.length);
+  }
 });
 </script>
 {% endblock %}
