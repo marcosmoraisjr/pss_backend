@@ -1,0 +1,125 @@
+/* ===== LOGIN PSS — Porto Seguro da Sorte (caixa sólida) ===== */
+
+/* === 0. Cor da caixa (troque aqui se quiser outra) === */
+:root {
+    --login-card-bg: #1565c0; /* azul sólido (mude pra #0b3a16, #1e3a8a, #0d47a1 etc.) */
+}
+
+/* 1) Fundo com imagem (o JS do template pode trocar a cada load) */
+body,
+.login-page,
+body.login {
+    background: url("/static/bg/bg1.png") no-repeat center center fixed;
+    background-size: cover;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* 2) Box central */
+.login-page .login-box {
+    width: 430px;
+    max-width: 92vw;
+    z-index: 2;
+    position: relative;
+}
+
+/* 3) CAIXA SÓLIDA (forçando sobre o tema) */
+.login-page .login-box .card,
+.login .login-box .card,
+.login-page .card {
+    position: relative;
+    overflow: hidden !important;
+
+    /* cantos bem boleados */
+    border-radius: 30px !important;
+
+    /* COR SÓLIDA DA CAIXA */
+    background-color: var(--login-card-bg) !important;
+
+    /* borda e sombra */
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.35) !important;
+}
+
+/* 3.1) Garantir que blocos internos não voltem o fundo branco */
+.login-page .login-box .card .card-body,
+.login-page .login-box .card .card-header,
+.login-page .login-box .card .card-footer {
+    background: transparent !important;
+    border-radius: inherit !important;
+}
+
+/* 3.2) Texto dentro do card com contraste adequado */
+.login-page .login-box .card,
+.login-page .login-box .card *:not(.form-control):not(.btn) {
+    color: #ffffff; /* texto geral dentro do card */
+}
+
+/* 4) Logo */
+.login-logo-custom {
+    text-align: center;
+    margin-top: 8px;
+}
+.login-logo-custom img {
+    display: block;
+    margin: 0 auto 10px;
+    max-width: 160px;
+    height: auto;
+}
+
+/* 5) Campos (claros para boa leitura) */
+.login-page .card input.form-control {
+    background: #ffffff !important;
+    color: #222 !important;
+    border: 1px solid rgba(0, 0, 0, 0.18) !important;
+    border-radius: 12px !important;
+    height: 44px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.06);
+}
+
+/* Placeholders visíveis em fundo branco */
+.login-page .card input.form-control::placeholder {
+    color: #6b7280; /* cinza */
+}
+
+/* 6) Botão “Acessar” — VERDE ESCURO */
+.login-page .card .btn-primary,
+.login-page .card .btn-success,
+.login-page .card button[type="submit"],
+.login .login-box .card .btn-primary {
+    background: #0b3a16 !important;   /* verde escuro */
+    border-color: #0b3a16 !important;
+    color: #fff !important;
+    border-radius: 14px !important;
+    font-weight: 700;
+    height: 46px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+    transition: transform .12s ease, filter .12s ease;
+}
+.login-page .card .btn-primary:hover,
+.login-page .card .btn-success:hover,
+.login-page .card button[type="submit"]:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+/* 7) Links (ajuste a cor se preferir) */
+.login-page a {
+    color: #dbeafe; /* azul bem claro para contraste sobre card azul */
+    font-weight: 600;
+}
+.login-page a:hover {
+    color: #ffffff;
+}
+
+/* 8) Ocultar cabeçalho do Django e texto do rodapé */
+#header { display: none !important; }
+footer .float-right { display: none !important; }
+
+/* 9) Responsividade */
+@media (max-width: 480px) {
+    .login-page .login-box { width: 92%; }
+    .login-logo-custom img { max-width: 136px; }
+}

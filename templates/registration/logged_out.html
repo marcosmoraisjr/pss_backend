@@ -1,0 +1,38 @@
+{% extends "admin/login.html" %} {% load i18n static %} {% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/login.css' %}" />
+
+<style>
+  img {
+    max-width: 80%;
+    height: auto;
+    margin-bottom: 20px;
+  }
+  .container {
+    text-align: center;
+  }
+  .container img {
+    max-width: 80%;
+    height: auto;
+    margin-bottom: 20px;
+  }
+</style>
+
+{% endblock %} {% block content %}
+
+
+<script>
+  // Redireciona após 2 segundos (2000 milissegundos)
+  setTimeout(function () {
+    window.location.href = "https://localhost:3000/admin"; // Substitua pela URL desejada
+  }, 1000);
+</script>
+
+<div class="container">
+  <img src="{% static 'img/logopss.png' %}" alt="Porto Seguro da Sorte" />
+</div>
+
+<!-- 🔹 Novo título de boas-vindas -->
+<h4 class="welcome-title">{% trans "Porto Seguro da Sorte" %}</h4>
+
+{% endblock %}

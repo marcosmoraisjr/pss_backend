@@ -1,0 +1,20 @@
+Ambiente de teste do ambiente de desenvolvimento e teste
+
+-----------------------------------------------------------------
+Credenciais de teste do painel de controle:
+- Link      : http://localhost:8000
+- Usuário   : admin
+- Senha     : amind@123A
+-----------------------------------------------------------------
+Credenciais de teste do banco de dados:
+- Link      : http://localhost:3000
+- Usuário   : pss_user
+- Senha     : pss_password_123
+-----------------------------------------------------------------
+Credenciais para o pgAdmin
+- Link      : http://localhost:5050
+- Email     : admin@admin.com
+- Senha     : admin
+-----------------------------------------------------------------
+Observação final
+Este documento poderá exigir ajustes ao longo do desenvolvimento para refletir fielmente as necessidades reais e evoluções do domínio e do produto.

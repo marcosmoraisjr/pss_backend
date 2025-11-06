@@ -1,0 +1,46 @@
+version: "3.9"
+name: pss_docker  
+services:
+
+  db:
+    image: postgres:15
+    container_name: pss_db
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME:-pss_db}
+      POSTGRES_USER: ${DB_USER:-pss_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-pss_password_123}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pss_pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+
+  # web:
+  #   build: .
+  #   container_name: pss_api
+  #   command: >
+  #     sh -c "python manage.py migrate &&
+  #            python manage.py runserver 0.0.0.0:8000"
+  #   volumes:
+  #     - .:/app
+  #   ports:
+  #     - "8000:8000"
+  #   env_file:
+  #     - .env
+  #   depends_on:
+  #     - db
+
+volumes:
+  postgres_data:

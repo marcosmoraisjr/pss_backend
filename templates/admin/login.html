@@ -1,0 +1,93 @@
+{% extends "admin/login.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/login.css' %}" />
+<style>
+  /* Esconde o logo também na página de login */
+  .login-logo {
+    display: none !important;
+  }
+
+  /* Estilo do link "Esqueceu sua senha?" */
+  .text-center.mt-3 a {
+    color: white;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .text-center.mt-3 a:hover {
+    color: #cccccc; /* Um cinza claro */
+    text-decoration: underline;
+  }
+
+  /* Transição suave de fundo */
+  body, .login-page {
+    transition: background-image 0.8s ease-in-out;
+  }
+
+  /* Estilo do título de boas-vindas */
+  .welcome-title {
+    text-align: center;
+    /*font-size: 1.8rem;              /* 🔹 maior que o padrão */
+    font-weight: 700;
+    color: rgb(255, 255, 255);         /* 🔹 mesmo verde do link de senha */
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Oculta o texto de boas-vindas do template original */
+  .login-box p,
+  .login-box h1,
+  .login-box h2 {
+    display: none !important;
+  }
+
+  
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-logo-custom">
+  <img src="{% static 'img/logopss.png' %}" alt="Porto Seguro da Sorte" />
+</div>
+
+<!-- 🔹 Novo título de boas-vindas -->
+<h4 class="welcome-title">{% trans "Porto Seguro da Sorte" %}</h4>
+
+<div class="login-form-container">
+  {{ block.super }}
+  <!-- Link para reset de senha -->
+  <div class="text-center mt-3">
+    <a style="color: rgb(255, 255, 255)" href="{% url 'password_reset' %}">
+      {% trans "Esqueceu sua senha?" %}
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  // Número total de imagens disponíveis
+  const totalBackgrounds = 4;
+
+  // Gera número aleatório entre 1 e 4
+  const randomIndex = Math.floor(Math.random() * totalBackgrounds) + 1;
+
+  // Caminho da imagem
+  const newBackground = `/static/bg/bg${randomIndex}.png`;
+
+  // Aplica a variável CSS global (para o CSS com vidro fosco)
+  document.documentElement.style.setProperty("--login-bg", `url('${newBackground}')`);
+
+  // Aplica também diretamente no body (efeito imediato + transição)
+  document.body.style.backgroundImage = `url('${newBackground}')`;
+  document.body.style.backgroundRepeat = "no-repeat";
+  document.body.style.backgroundPosition = "center center";
+  document.body.style.backgroundAttachment = "fixed";
+  document.body.style.backgroundSize = "cover";
+});
+</script>
+{% endblock %}
