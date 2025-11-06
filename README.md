@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: BACK-END
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 4 (AUTO-INCREMENTO)
-Data de Atualização..: 06/11/2025 02:45:18
+Versão...............: 5 (AUTO-INCREMENTO)
+Data de Atualização..: 06/11/2025 08:51:23
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
