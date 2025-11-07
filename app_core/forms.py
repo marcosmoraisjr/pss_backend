@@ -72,15 +72,24 @@ class ProfileInlineForm(forms.ModelForm):
         return data, content_type, filename
 
     def save(self, commit=True):
+        """
+        Salva o Profile com redimensionamento e substituição do avatar anterior, se houver.
+        """
         obj = super().save(commit=False)
         f = self.cleaned_data.get("avatar_upload")
 
+        # Se o usuário enviou um novo arquivo, substitui o avatar atual
         if f:
             data, ct, fname = self._prepare_avatar(f, size=256)
             obj.avatar_bytes = data
             obj.avatar_content_type = ct
-            # Mantém o nome original como referência ou usa o nome padrão processado
             obj.avatar_name = getattr(f, "name", None) or fname
+
+        # Se o usuário marcou para remover o avatar (upload vazio)
+        elif "avatar_upload" in self.changed_data and not f:
+            obj.avatar_bytes = None
+            obj.avatar_content_type = None
+            obj.avatar_name = None
 
         if commit:
             obj.save()

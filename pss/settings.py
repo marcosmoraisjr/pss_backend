@@ -182,7 +182,7 @@ SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
-    #"user_avatar": "profile.avatar_admin",
+    "user_avatar": "app_core.views.user_avatar_url",  # <— usa a função no views.py
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PSS",
