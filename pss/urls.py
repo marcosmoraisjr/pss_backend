@@ -2,10 +2,12 @@
 from django.contrib import admin
 from django.urls import path, re_path, include
 from django.views.generic import RedirectView
-
+from django.conf.urls.static import static
+from django.conf import settings
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from rest_framework.permissions import IsAuthenticated
+
 
 schema_view = get_schema_view(
     openapi.Info(
@@ -16,10 +18,6 @@ schema_view = get_schema_view(
     public=True,                              # pode ser True; o controle real é via permission_classes
     permission_classes=[IsAuthenticated],     # exige usuário logado para ver o schema e a UI
 )
-
-
-
-
 
 urlpatterns = [
     # Redireciona raiz para a tela de login do admin (mantive seu padrão)
@@ -53,3 +51,6 @@ urlpatterns = [
         name="schema-swagger-ui",
     ),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

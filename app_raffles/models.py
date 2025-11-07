@@ -2,6 +2,8 @@ from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
+from PIL import Image, ImageOps  # Pillow para redimensionamento
+
 
 class Lottery(models.Model):
     """
@@ -13,7 +15,6 @@ class Lottery(models.Model):
     start_date = models.DateTimeField()
     end_date = models.DateTimeField()
 
-    # Agora obrigatório
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -47,7 +48,7 @@ class Raffle(models.Model):
         SERVICOS = "SERVICES", "Serviços"
         OUTROS = "OTHER", "Outros"
 
-    # Relações
+    # Relacionamentos
     lottery = models.ForeignKey(
         "Lottery",
         on_delete=models.CASCADE,
@@ -55,7 +56,6 @@ class Raffle(models.Model):
         null=True,
         blank=True,
     )
-    # Agora obrigatório (sem null/blank)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -71,8 +71,8 @@ class Raffle(models.Model):
         default=Category.OUTROS,
     )
 
-    # Imagens (1 obrigatória)
-    image_1 = models.ImageField(upload_to="raffles/%Y/%m/", null=False, blank=False)
+    # Imagens (todas opcionais) — serão redimensionadas para caber em 800x600
+    image_1 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
     image_2 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
     image_3 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
     image_4 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
@@ -120,31 +120,75 @@ class Raffle(models.Model):
     def __str__(self):
         return self.title
 
+    # =========================
+    # Validações de domínio
+    # =========================
     def clean(self):
         super().clean()
 
-        if not self.image_1:
-            raise ValidationError({"image_1": "Pelo menos uma imagem é obrigatória."})
-
+        # digits 1..9
         if self.digits is None or not (1 <= int(self.digits) <= 9):
             raise ValidationError({"digits": "O campo 'digits' deve estar entre 1 e 9."})
 
+        # Faixa calculada automaticamente
         self.number_min = 0
         self.number_max = (10 ** int(self.digits)) - 1
 
+        # Datas: exigir presença antes de comparar
+        if self.start_date is None:
+            raise ValidationError({"start_date": "Informe a data de início."})
+        if self.end_date is None:
+            raise ValidationError({"end_date": "Informe a data de encerramento."})
         if self.end_date <= self.start_date:
             raise ValidationError({"end_date": "A data de encerramento deve ser posterior à de início."})
 
+        # winner_number, se informado, deve respeitar a faixa
         if self.winner_number is not None:
             if not (self.number_min <= self.winner_number <= self.number_max):
                 raise ValidationError({
                     "winner_number": f"O número vencedor deve estar entre {self.number_min} e {self.number_max}."
                 })
 
+    # =========================
+    # Persistência e utilidades
+    # =========================
     def save(self, *args, **kwargs):
+        # Valida regras e garante number_min/max consistentes
         self.full_clean()
-        return super().save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
+        # Após salvar, redimensiona as imagens existentes no disco
+        # (sem deformar, apenas ajusta para caber em 800x600)
+        self._resize_all_images()
+
+    def _resize_all_images(self):
+        for field_name in ("image_1", "image_2", "image_3", "image_4", "image_5"):
+            field_file = getattr(self, field_name, None)
+            if field_file and field_file.name:  # há arquivo enviado
+                self._resize_one_image(field_file.path, (800, 600))
+
+    @staticmethod
+    def _resize_one_image(path: str, frame_size: tuple[int, int]):
+        """
+        Abre a imagem em 'path', corrige orientação EXIF e redimensiona
+        para caber em 'frame_size' (largura, altura) mantendo proporção.
+        Grava de volta no mesmo arquivo com otimização.
+        """
+        try:
+            with Image.open(path) as img:
+                img = ImageOps.exif_transpose(img)  # corrige rotação EXIF
+                # thumbnail mantém proporção e não excede frame_size
+                img.thumbnail(frame_size, Image.Resampling.LANCZOS)
+                # Salva no próprio arquivo; quality 85 é um bom equilíbrio
+                save_kwargs = {"optimize": True}
+                if img.format in ("JPEG", "JPG"):
+                    save_kwargs["quality"] = 85
+                img.save(path, **save_kwargs)
+        except Exception:
+            # Em produção, você pode registrar/logar o erro de I/O aqui.
+            pass
+
+    # Formatação de números
     def digits_zero_format(self) -> str:
         return f"{{:0{self.digits}d}}"
 
@@ -152,6 +196,10 @@ class Raffle(models.Model):
         return self.digits_zero_format().format(n)
 
     def generate_numbers_by_digits(self, batch_size: int = 10000) -> int:
+        """
+        Gera todos os bilhetes possíveis com base em 'digits'.
+        Respeita a constraint única (raffle, number_value) via ignore_conflicts.
+        """
         from .models import RaffleNumber
         start = 0
         end = (10 ** int(self.digits)) - 1
