@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: BACK-END
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 8 (AUTO-INCREMENTO)
-Data de Atualização..: 07/11/2025 10:28:32
+Versão...............: 9 (AUTO-INCREMENTO)
+Data de Atualização..: 07/11/2025 10:30:35
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -46,6 +46,7 @@ Responsável..........: Marcos Morais
     ├── 📄 PSS_DBML_OPERACIONAL.md
     ├── 📄 PSS_DBML_SEGURANCA.md
     ├── 📄 PSS_DBML_SEGURANCA_E_OPERACIONAL.md
+    ├── 📄 PSS_PADRAO_COMMIT.txt
     ├── 📄 PSS_PLANEJAMENTO_ER.md
     └── 📄 PSS_TUTORIAL_REPRODUCAO_PROJETO.md
 ```
