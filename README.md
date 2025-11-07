@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: BACK-END
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 9 (AUTO-INCREMENTO)
-Data de Atualização..: 07/11/2025 10:30:35
+Versão...............: 10 (AUTO-INCREMENTO)
+Data de Atualização..: 07/11/2025 10:32:24
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -36,7 +36,7 @@ Responsável..........: Marcos Morais
   <img src='https://img.shields.io/badge/drf--yasg-Swagger_Integration-6DB33F?logo=swagger&logoColor=white' alt='drf-yasg' />
 </p>
 
-## 📂 Documentos
+## 📂 Documentação
 
 ```
 📂 documentos
