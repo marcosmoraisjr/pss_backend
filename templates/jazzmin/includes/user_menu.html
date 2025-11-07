@@ -1,0 +1,16 @@
+{% load i18n %}
+<li class="nav-item dropdown user-menu">
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
+    {% if request.user.is_authenticated and request.user.profile and request.user.profile.has_avatar %}
+      <img src="{% url 'core-avatar' request.user.id %}?v={{ request.user.last_login|date:'U' }}"
+           class="user-image img-circle elevation-2"
+           alt="{{ request.user.get_username }}"
+           style="object-fit:cover;width:34px;height:34px;border-radius:50%;">
+    {% else %}
+      <span class="user-image img-circle elevation-2"
+            style="display:inline-block;width:34px;height:34px;border-radius:50%;background:#ccc;"></span>
+    {% endif %}
+    <span class="d-none d-md-inline">{{ request.user.get_username }}</span>
+  </a>
+  {% include "jazzmin/includes/user_menu_items.html" %}
+</li>

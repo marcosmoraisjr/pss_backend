@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     
+    "app_core.apps.AppCoreConfig",  # << aqui
 
     # 3rd-party
     "rest_framework",
@@ -49,6 +50,7 @@ INSTALLED_APPS = [
 
     # Domínio
     "app_raffles",
+    
 ]
 
 # ===== Middleware =====
@@ -180,6 +182,7 @@ SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
+    #"user_avatar": "profile.avatar_admin",
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PSS",

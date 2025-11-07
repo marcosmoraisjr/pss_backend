@@ -27,6 +27,7 @@ urlpatterns = [
 
     # Admin
     path("admin/", admin.site.urls),
+    path("core/", include("app_core.urls")),
 
     # >>> Autenticação do Django (login/logout/password reset etc.) <<<
     # Necessário para o template do admin que usa {% url 'password_reset' %}
