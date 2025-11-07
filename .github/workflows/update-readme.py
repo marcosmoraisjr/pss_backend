@@ -220,7 +220,7 @@ def gerar_readme(versao, data_hora):
         )
         readme.write("</p>\n\n")
 
-        readme.write("## 📂 Documentos\n\n")
+        readme.write("## 📂 Documentação\n\n")
         readme.write("```\n")
         readme.write(gerar_arvore(DOCS_DIR, OCULTA_DIR))
         readme.write("\n```\n")
