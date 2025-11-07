@@ -182,11 +182,10 @@ SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
-    #"user_avatar": "app_core.views.user_avatar_url",  # <— usa a função no views.py
-    "user_avatar": "/core/avatar/me/",
+    "user_avatar": "profile.avatar_url",
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
-    "site_brand": "PSS",
+    "site_brand": "PAINEL DE CONTROLE",
     "welcome_sign": "Bem-vindo",
     "site_logo": "img/logopss.png",
     "site_icon": "img/logopss.ico",
@@ -195,6 +194,7 @@ JAZZMIN_SETTINGS = {
         {"name": "Swagger", "url": "/api/v1/swagger/"},
     ],
     "show_sidebar": True,
+    "show_sidebar_user_panel": True, 
     "navigation_expanded": True,
     "changeform_format": "horizontal_tabs",
     "icons": {

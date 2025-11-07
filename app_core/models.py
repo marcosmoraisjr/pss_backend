@@ -19,3 +19,12 @@ class Profile(models.Model):
     def avatar_admin(self) -> str:
         """URL da imagem para o Jazzmin (vazia se não tiver avatar)."""
         return reverse("core-avatar", args=[self.user_id]) if self.avatar_bytes else ""
+
+    @property
+    def avatar_url(self) -> str:
+        """
+        URL do avatar para uso no Jazzmin. Sempre aponta para /core/avatar/<id>/,
+        e a própria view já tem fallback para default_avatar.png.
+        """
+        #return reverse("core-avatar", args=[self.user_id])
+        return reverse("core-avatar-me")
