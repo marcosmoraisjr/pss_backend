@@ -1,9 +1,7 @@
-# app_raffles/serializers.py
 from rest_framework import serializers
-from .models import Lottery, Raffle, RaffleNumber, Order, OrderItem, Payment
+from .models import Lottery, Raffle, RaffleNumber
 
 
-# ---------- Lottery ----------
 class LotterySerializer(serializers.ModelSerializer):
     class Meta:
         model = Lottery
@@ -13,21 +11,15 @@ class LotterySerializer(serializers.ModelSerializer):
             "description",
             "start_date",
             "end_date",
+            "created_by",
+            "created_at",
+            "updated_at",
         ]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
 
 
-# ---------- Raffle ----------
 class RaffleWriteSerializer(serializers.ModelSerializer):
-    """
-    Serializer de entrada para criar/editar rifas.
-    Suporta duas formas de geração:
-      - Por faixa: number_min..number_max
-      - Por dígitos: 'digits' (1..9)  -> min=0, max=10^digits - 1
-    """
-    digits = serializers.IntegerField(
-        write_only=True, required=False, min_value=1, max_value=9,
-        help_text="Opcional. Se informado, gera todos os números com 'digits' dígitos."
-    )
+    digits = serializers.IntegerField(write_only=True, required=False, min_value=1, max_value=9)
 
     class Meta:
         model = Raffle
@@ -36,101 +28,85 @@ class RaffleWriteSerializer(serializers.ModelSerializer):
             "lottery",
             "title",
             "description",
-            "status",
+            "category",
+            "image_1",
+            "image_2",
+            "image_3",
+            "image_4",
+            "image_5",
+            "digits",
             "number_min",
             "number_max",
             "ticket_price_cents",
             "max_tickets_per_user",
-            "digits",  # campo virtual de entrada
+            "start_date",
+            "end_date",
+            "status",
+            "winner_number",
+            "winner_user",
+            "created_by",
         ]
+        read_only_fields = ["number_min", "number_max", "created_by"]
 
     def validate(self, attrs):
-        digits = attrs.get("digits", None)
-        nmin = attrs.get("number_min", 0)
-        nmax = attrs.get("number_max")
-        price = attrs.get("ticket_price_cents")
+        image_1 = attrs.get("image_1") or (self.instance and self.instance.image_1)
+        if not image_1:
+            raise serializers.ValidationError({"image_1": "Pelo menos uma imagem (image_1) é obrigatória."})
+        if attrs.get("ticket_price_cents", 0) <= 0:
+            raise serializers.ValidationError({"ticket_price_cents": "Deve ser maior que 0."})
 
-        if price is None or price <= 0:
-            raise serializers.ValidationError({"ticket_price_cents": "Deve ser > 0."})
+        start, end = attrs.get("start_date"), attrs.get("end_date")
+        if start and end and end <= start:
+            raise serializers.ValidationError({"end_date": "A data de encerramento deve ser posterior ao início."})
 
-        if digits is not None:
-            if not (1 <= digits <= 9):
-                raise serializers.ValidationError({"digits": "Deve estar entre 1 e 9."})
-            # Ajusta coerentemente min/max para o modelo
+        digits = attrs.get("digits")
+        if digits:
             attrs["number_min"] = 0
-            attrs["number_max"] = (10 ** digits) - 1
-            return attrs
-
-        # Caso não venha 'digits', valida faixa explícita
-        if nmax is None:
-            raise serializers.ValidationError({"number_max": "Campo obrigatório."})
-        if nmin < 0:
-            raise serializers.ValidationError({"number_min": "Deve ser >= 0."})
-        if nmax < nmin:
-            raise serializers.ValidationError({"number_max": "Deve ser >= number_min."})
+            attrs["number_max"] = (10 ** int(digits)) - 1
 
         return attrs
 
+    def create(self, validated_data):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            validated_data["created_by"] = request.user
+        raffle = Raffle(**validated_data)
+        raffle.full_clean()
+        raffle.save()
+        return raffle
+
 
 class RaffleReadSerializer(serializers.ModelSerializer):
-    """Serializer de saída para listar/detalhar rifas."""
-    generated_numbers = serializers.IntegerField(read_only=True, required=False)
+    digits = serializers.SerializerMethodField()
+    generated_numbers = serializers.SerializerMethodField()
+    range_formatted = serializers.SerializerMethodField()
 
     class Meta:
         model = Raffle
-        fields = [
-            "id",
-            "lottery",
-            "title",
-            "description",
-            "status",
-            "number_min",
-            "number_max",
-            "ticket_price_cents",
-            "max_tickets_per_user",
-            "created_at",
-            "updated_at",
-            "generated_numbers",
-        ]
+        fields = "__all__"
+
+    def get_digits(self, obj):
+        return len(str(obj.number_max)) if obj.number_max else None
+
+    def get_generated_numbers(self, obj):
+        return obj.numbers.count()
+
+    def get_range_formatted(self, obj):
+        try:
+            return f"{obj.format_number(obj.number_min)}–{obj.format_number(obj.number_max)}"
+        except Exception:
+            return f"{obj.number_min}–{obj.number_max}"
 
 
-# ---------- RaffleNumber ----------
 class RaffleNumberSerializer(serializers.ModelSerializer):
+    formatted = serializers.SerializerMethodField()
+
     class Meta:
         model = RaffleNumber
-        fields = [
-            "id",
-            "raffle",
-            "number_value",
-            "reserved_until",
-            "sold_to_user",
-        ]
+        fields = ["id", "raffle", "number_value", "formatted", "reserved_until", "sold_to_user"]
 
-
-# ---------- Order / OrderItem / Payment ----------
-class OrderItemSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OrderItem
-        fields = ["id", "order", "raffle_number"]
-
-
-class OrderSerializer(serializers.ModelSerializer):
-    items = OrderItemSerializer(many=True, read_only=True)
-
-    class Meta:
-        model = Order
-        fields = ["id", "user", "status", "created_at", "expires_at", "items"]
-
-
-class PaymentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Payment
-        fields = [
-            "id",
-            "order",
-            "provider",
-            "provider_txid",
-            "amount_cents",
-            "paid_at",
-            "details",
-        ]
+    def get_formatted(self, obj):
+        try:
+            return obj.raffle.format_number(obj.number_value)
+        except Exception:
+            return str(obj.number_value)
