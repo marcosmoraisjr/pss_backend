@@ -80,7 +80,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                
+                "django.template.context_processors.static",
             ],
         },
     },
@@ -214,7 +214,7 @@ JAZZMIN_SETTINGS = {
 
 # ===== Jazzmin UI =====
 JAZZMIN_UI_TWEAKS = {
-    "custom_css": "css/login.css",
+    "custom_css": "css/jazzmin_custom.css",
     "theme": "flatly",
     "layout": "sidebar-mini",
     "layout_boxed": False,

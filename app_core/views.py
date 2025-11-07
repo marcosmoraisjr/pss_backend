@@ -1,21 +1,35 @@
 # app_core/views.py
-from django.http import HttpResponse, HttpResponseNotFound
+from django.http import HttpResponse, HttpResponseNotFound, FileResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import etag
-from django.shortcuts import get_object_or_404, redirect
-from django.templatetags.static import static
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.conf import settings
 from .models import Profile
-import hashlib
+import hashlib, os
+
+
+# --- util: caminho e resposta do fallback ---
+def _default_avatar_path() -> str:
+    return os.path.join(settings.BASE_DIR, "static", "img", "default_avatar.png")
+
+def _default_avatar_response():
+    path = _default_avatar_path()
+    if os.path.exists(path):
+        # retorna 200 OK com o arquivo estático (sem redirect)
+        return FileResponse(open(path, "rb"), content_type="image/png")
+    return HttpResponseNotFound("default_avatar.png não encontrado.")
 
 
 def _etag(request, user_id):
     """
-    ETag do avatar por ID de usuário.
+    ETag do avatar por ID de usuário:
+      - se houver bytes no banco, hash dos bytes
+      - caso contrário, uma ETag estável para o fallback
     """
     p = Profile.objects.filter(user_id=user_id).only("avatar_bytes").first()
     if not p or not p.avatar_bytes:
-        return "no-avatar"
+        return "default-avatar"
     return hashlib.md5(p.avatar_bytes).hexdigest()
 
 
@@ -24,11 +38,12 @@ def _etag(request, user_id):
 def avatar(request, user_id: int):
     """
     Serve o avatar do usuário indicado por user_id.
-    Usa ETag e cache para otimizar.
+    Se não houver perfil/imagem, serve o default_avatar.png (200 OK).
     """
-    p = get_object_or_404(Profile, user_id=user_id)
-    if not p.avatar_bytes:
-        return HttpResponseNotFound("Sem avatar")
+    p = Profile.objects.filter(user_id=user_id).first()
+    if not p or not p.avatar_bytes:
+        return _default_avatar_response()
+
     ct = p.avatar_content_type or "application/octet-stream"
     resp = HttpResponse(p.avatar_bytes, content_type=ct)
     resp["Content-Disposition"] = f'inline; filename="{p.avatar_name or "avatar"}"'
@@ -40,7 +55,7 @@ def avatar(request, user_id: int):
 def avatar_me(request):
     """
     Serve o avatar do usuário logado (/core/avatar/me/).
-    Se não houver avatar, redireciona para uma imagem padrão em /static/.
+    Se não houver avatar, serve diretamente o default_avatar.png (200 OK).
     """
     prof = getattr(request.user, "profile", None)
     if prof and getattr(prof, "avatar_bytes", None):
@@ -48,26 +63,18 @@ def avatar_me(request):
         resp = HttpResponse(prof.avatar_bytes, content_type=ct)
         resp["Content-Disposition"] = f'inline; filename="{prof.avatar_name or "avatar"}"'
         resp["Cache-Control"] = "max-age=3600, public"
-        # ETag simples para o "me"
         try:
             resp["ETag"] = hashlib.md5(prof.avatar_bytes).hexdigest()
         except Exception:
             pass
         return resp
-    return redirect(static("img/default_avatar.png"))
+
+    return _default_avatar_response()
 
 
 def user_avatar_url(user):
     """
     Callable usado pelo Jazzmin (JAZZMIN_SETTINGS['user_avatar']).
-    Retorna uma URL string:
-      - Com avatar => /core/avatar/me/
-      - Sem avatar => PNG padrão estático.
+    Retorna SEMPRE a URL /core/avatar/me/; a view decide entre avatar real ou fallback.
     """
-    try:
-        prof = getattr(user, "profile", None)
-        if prof and getattr(prof, "avatar_bytes", None):
-            return reverse("core-avatar-me")
-    except Exception:
-        pass
-    return static("img/default_avatar.png")
+    return reverse("core-avatar-me")
