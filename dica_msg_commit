@@ -1,0 +1,14 @@
+Padrão msg commits
+
+Tipo        |  Uso típico
+------------+----------------------------------------------
+feat        | Nova funcionalidade
+fix         | Correção de bug
+refactor    | Refatoração de código (sem alterar função)
+docs        | Alterações em documentação
+style       | Mudanças visuais ou de formatação
+test        | Adição ou ajuste de testes
+chore       | Tarefas internas (build, configs, etc.)
+
+Exemplo: 
+git commit -m "feat: redimensiona imagem de avatar para 256x256px antes de salvar no banco"
