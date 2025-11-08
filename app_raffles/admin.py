@@ -27,12 +27,13 @@ class RaffleAdminForm(forms.ModelForm):
 class RaffleAdmin(admin.ModelAdmin):
     form = RaffleAdminForm
 
+    # ==== ORDEM DO GRID: STATUS primeiro ====
     list_display = (
+        "status_badge",   # <- primeiro
         "id",
         "title",
         "categoria_pt",
         "preco_bilhete_pt",
-        "status_pt",
         "inicio",
         "fim",
         "number_min",
@@ -76,7 +77,7 @@ class RaffleAdmin(admin.ModelAdmin):
 
     actions = ["gerar_bilhetes_por_digitos"]
 
-    # ====== Colunas personalizadas ordenáveis ======
+    # ====== Colunas personalizadas e ordenáveis ======
     def categoria_pt(self, obj):
         return obj.get_category_display()
     categoria_pt.short_description = "Categoria"
@@ -87,10 +88,28 @@ class RaffleAdmin(admin.ModelAdmin):
     preco_bilhete_pt.short_description = "Preço do bilhete"
     preco_bilhete_pt.admin_order_field = "ticket_price_cents"
 
-    def status_pt(self, obj):
-        return obj.get_status_display()
-    status_pt.short_description = "Status"
-    status_pt.admin_order_field = "status"
+    def status_badge(self, obj: Raffle):
+        """
+        Badge colorido para o status da rifa:
+        - ATIVA      -> verde
+        - ENCERRADA  -> âmbar
+        - SORTEADA   -> azul
+        - CANCELADA  -> cinza
+        """
+        mapping = {
+            Raffle.Status.ATIVA: ("#22c55e", "Ativa"),
+            Raffle.Status.ENCERRADA: ("#f59e0b", "Encerrada"),
+            Raffle.Status.SORTEADA: ("#3b82f6", "Sorteada"),
+            Raffle.Status.CANCELADA: ("#6b7280", "Cancelada"),
+        }
+        color, label = mapping.get(obj.status, ("#6b7280", obj.get_status_display()))
+        return format_html(
+            '<span style="display:inline-block;padding:2px 10px;border-radius:12px;'
+            'background:{};color:#fff;font-weight:600;">{}</span>',
+            color, label
+        )
+    status_badge.short_description = "Status"
+    status_badge.admin_order_field = "status"
 
     def inicio(self, obj):
         return obj.start_date.strftime("%d/%m/%Y %H:%M") if obj.start_date else "-"
@@ -212,7 +231,6 @@ class RaffleNumberAdmin(admin.ModelAdmin):
         ("raffle__created_by", admin.RelatedOnlyFieldListFilter),
     )
 
-    # Evita N+1
     list_select_related = ("raffle", "raffle__created_by", "sold_to_user")
     ordering = ("raffle", "number_value")
     raw_id_fields = ("raffle", "sold_to_user")
@@ -241,7 +259,6 @@ class RaffleNumberAdmin(admin.ModelAdmin):
         )
     status_badge.short_description = "Status"
 
-    # ============ Legenda superior ============
     def changelist_view(self, request, extra_context=None):
         legenda = mark_safe(
             '<div style="margin:12px 0;padding:8px 12px;border-radius:8px;'
