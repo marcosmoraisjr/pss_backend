@@ -1,56 +1,34 @@
 from django.contrib import admin, messages
 from django.utils.html import format_html
-from django.utils.translation import gettext_lazy as _
 from django.db import transaction
-
-from .models import Lottery, Raffle, RaffleNumber
-
-
-# Personalização global do Admin em português
-admin.site.site_header = "Administração – Porto Seguro da Sorte"
-admin.site.site_title = "Porto Seguro da Sorte – Admin"
-admin.site.index_title = "Painel de Administração"
+from django import forms
+from .models import Raffle, RaffleNumber
 
 
-# ======== LOTTERY ========
-@admin.register(Lottery)
-class LotteryAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "name",
-        "start_date",
-        "end_date",
-        "created_by",
-        "created_at",
-    )
-    list_display_links = ("id", "name")
-    search_fields = ("name", "description")
-    list_filter = ("start_date", "end_date")
-    date_hierarchy = "start_date"
-    ordering = ("-created_at",)
-    readonly_fields = ("created_at", "updated_at")
+class RaffleAdminForm(forms.ModelForm):
+    class Meta:
+        model = Raffle
+        fields = "__all__"
 
-    fieldsets = (
-        ("Dados da campanha", {
-            "fields": ("name", "description"),
-        }),
-        ("Período", {
-            "fields": ("start_date", "end_date"),
-        }),
-        ("Controle", {
-            "fields": ("created_by", "created_at", "updated_at"),
-        }),
-    )
+    def clean_ticket_price_cents(self):
+        raw = self.cleaned_data.get("ticket_price_cents")
+        if isinstance(raw, str):
+            val = raw.replace(",", ".").strip()
+            try:
+                return int(round(float(val) * 100))
+            except ValueError:
+                raise forms.ValidationError("Informe um número válido (ex.: 1.50 para R$ 1,50).")
+        return raw
 
 
-# ======== RAFFLE ========
 @admin.register(Raffle)
 class RaffleAdmin(admin.ModelAdmin):
+    form = RaffleAdminForm
+
     list_display = (
         "id",
         "title",
         "categoria_pt",
-        "campanha_pt",
         "preco_bilhete_pt",
         "status_pt",
         "inicio",
@@ -60,25 +38,23 @@ class RaffleAdmin(admin.ModelAdmin):
     )
     list_display_links = ("id", "title")
     search_fields = ("title", "description")
-    list_filter = ("category", "status", "lottery")
+    list_filter = ("category", "status", "created_by")
     date_hierarchy = "start_date"
     ordering = ("-created_at",)
 
-    # Campos de leitura para evitar edições indevidas
     readonly_fields = (
         "number_min",
         "number_max",
+        "created_by",
         "created_at",
         "updated_at",
         "preview_imagem_1",
     )
 
-    # Para selects grandes
-    raw_id_fields = ("created_by", "winner_user", "lottery")
+    raw_id_fields = ("winner_user",)
 
-    # Organização dos campos com títulos em português
     fieldsets = (
-        ("Informações do produto", {
+        ("Informações da Rifa", {
             "fields": (
                 "title",
                 "description",
@@ -91,7 +67,7 @@ class RaffleAdmin(admin.ModelAdmin):
                 "preview_imagem_1",
             )
         }),
-        ("Regras da rifa", {
+        ("Regras da Rifa", {
             "fields": (
                 "digits",
                 "number_min",
@@ -100,78 +76,84 @@ class RaffleAdmin(admin.ModelAdmin):
                 "max_tickets_per_user",
             )
         }),
-        ("Datas e status", {
+        ("Datas e Status", {
             "fields": (
                 "start_date",
                 "end_date",
                 "status",
             )
         }),
-        ("Relacionamentos e controle", {
-            "fields": (
-                "lottery",
-                "created_by",
-                "created_at",
-                "updated_at",
-            )
-        }),
-        ("Resultado do sorteio", {
+        ("Resultado", {
             "fields": (
                 "winner_number",
                 "winner_user",
             )
         }),
+        ("Controle", {
+            "fields": (
+                "created_by",
+                "created_at",
+                "updated_at",
+            )
+        }),
     )
 
-    # Ações administrativas em português
     actions = ["gerar_bilhetes_por_digitos"]
 
-    @admin.display(description="Categoria")
-    def categoria_pt(self, obj: Raffle):
+    # ====== Colunas personalizadas ======
+
+    def categoria_pt(self, obj):
         return obj.get_category_display()
+    categoria_pt.short_description = "Categoria"
+    categoria_pt.admin_order_field = "category"
 
-    @admin.display(description="Campanha")
-    def campanha_pt(self, obj: Raffle):
-        return obj.lottery.name if obj.lottery else "-"
-
-    @admin.display(description="Preço do bilhete")
-    def preco_bilhete_pt(self, obj: Raffle):
-        # Formata centavos para R$ com 2 casas
+    def preco_bilhete_pt(self, obj):
         return f"R$ {obj.ticket_price_cents / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    preco_bilhete_pt.short_description = "Preço do bilhete"
+    preco_bilhete_pt.admin_order_field = "ticket_price_cents"
 
-    @admin.display(description="Status")
-    def status_pt(self, obj: Raffle):
+    def status_pt(self, obj):
         return obj.get_status_display()
+    status_pt.short_description = "Status"
+    status_pt.admin_order_field = "status"
 
-    @admin.display(description="Início")
-    def inicio(self, obj: Raffle):
-        return obj.start_date
+    def inicio(self, obj):
+        return obj.start_date.strftime("%d/%m/%Y %H:%M") if obj.start_date else "-"
+    inicio.short_description = "Início"
+    inicio.admin_order_field = "start_date"
 
-    @admin.display(description="Fim")
-    def fim(self, obj: Raffle):
-        return obj.end_date
+    def fim(self, obj):
+        return obj.end_date.strftime("%d/%m/%Y %H:%M") if obj.end_date else "-"
+    fim.short_description = "Fim"
+    fim.admin_order_field = "end_date"
 
-    @admin.display(description="Pré-visualização")
-    def preview_imagem_1(self, obj: Raffle):
+    def preview_imagem_1(self, obj):
         if obj.image_1:
-            return format_html('<img src="{}" style="max-height:120px;border-radius:6px;" />', obj.image_1.url)
+            try:
+                return format_html('<img src="{}" style="max-height:120px;border-radius:6px;" />', obj.image_1.url)
+            except Exception:
+                return "-"
         return "-"
+    preview_imagem_1.short_description = "Pré-visualização"
 
-    @admin.action(description="Gerar todos os bilhetes (com base em 'digits')")
+    def save_model(self, request, obj, form, change):
+        if not obj.created_by_id:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
     def gerar_bilhetes_por_digitos(self, request, queryset):
         total_geral = 0
         with transaction.atomic():
             for raffle in queryset:
-                gerados = raffle.generate_numbers_by_digits()
-                total_geral += gerados
+                total_geral += raffle.generate_numbers_by_digits()
         self.message_user(
             request,
-            f"Bilhetes gerados com sucesso. Total processado (somando rifas selecionadas): {total_geral}.",
+            f"Bilhetes gerados com sucesso. Total processado: {total_geral}.",
             level=messages.SUCCESS,
         )
+    gerar_bilhetes_por_digitos.short_description = "Gerar bilhetes (com base em dígitos)"
 
 
-# ======== RAFFLE NUMBER ========
 @admin.register(RaffleNumber)
 class RaffleNumberAdmin(admin.ModelAdmin):
     list_display = (
@@ -188,9 +170,10 @@ class RaffleNumberAdmin(admin.ModelAdmin):
     raw_id_fields = ("raffle", "sold_to_user")
     list_select_related = ("raffle",)
 
-    @admin.display(description="Número")
-    def numero_formatado(self, obj: RaffleNumber):
+    def numero_formatado(self, obj):
         try:
             return obj.raffle.format_number(obj.number_value)
         except Exception:
             return str(obj.number_value)
+    numero_formatado.short_description = "Número"
+    numero_formatado.admin_order_field = "number_value"

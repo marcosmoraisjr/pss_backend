@@ -1,35 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
-
-from PIL import Image, ImageOps  # Pillow para redimensionamento
-
-
-class Lottery(models.Model):
-    """
-    Representa uma campanha que agrupa rifas.
-    Exemplo: 'Campanha de Natal', 'Ação Solidária 2025'.
-    """
-    name = models.CharField(max_length=120)
-    description = models.TextField(blank=True)
-    start_date = models.DateTimeField()
-    end_date = models.DateTimeField()
-
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="lotteries_created",
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = "pss_lottery"
-        verbose_name = "Campanha"
-        verbose_name_plural = "Campanhas"
-
-    def __str__(self):
-        return self.name
+from PIL import Image, ImageOps
 
 
 class Raffle(models.Model):
@@ -44,73 +16,66 @@ class Raffle(models.Model):
 
     class Category(models.TextChoices):
         ELETRONICOS = "ELETRONICS", "Eletrônicos"
-        MODA = "FASHION", "Moda"
-        SERVICOS = "SERVICES", "Serviços"
+        AUTOMOVEIS = "AUTOMOBILES", "Automóveis"
+        MOTOS = "MOTORCYCLES", "Motos"
         OUTROS = "OTHER", "Outros"
 
-    # Relacionamentos
-    lottery = models.ForeignKey(
-        "Lottery",
-        on_delete=models.CASCADE,
-        related_name="raffles",
-        null=True,
-        blank=True,
-    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="raffles_created",
+        verbose_name="Criado por",
     )
 
     # Dados do produto
-    title = models.CharField(max_length=150)
-    description = models.TextField(blank=True)
+    title = models.CharField("Título", max_length=150)
+    description = models.TextField("Descrição", blank=True)
     category = models.CharField(
-        max_length=20,
-        choices=Category.choices,
-        default=Category.OUTROS,
+        "Categoria", max_length=20, choices=Category.choices, default=Category.OUTROS
     )
 
-    # Imagens (todas opcionais) — serão redimensionadas para caber em 800x600
-    image_1 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_2 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_3 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_4 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_5 = models.ImageField(upload_to="raffles/%Y/%m/", null=True, blank=True)
+    # Imagens opcionais
+    image_1 = models.ImageField("Imagem 1", upload_to="raffles/%Y/%m/", null=True, blank=True)
+    image_2 = models.ImageField("Imagem 2", upload_to="raffles/%Y/%m/", null=True, blank=True)
+    image_3 = models.ImageField("Imagem 3", upload_to="raffles/%Y/%m/", null=True, blank=True)
+    image_4 = models.ImageField("Imagem 4", upload_to="raffles/%Y/%m/", null=True, blank=True)
+    image_5 = models.ImageField("Imagem 5", upload_to="raffles/%Y/%m/", null=True, blank=True)
 
     # Regras da rifa
     digits = models.PositiveSmallIntegerField(
-        help_text="Quantidade de dígitos do bilhete (1 a 9)."
+        "Quantidade de dígitos", help_text="Número de dígitos do bilhete (1 a 9)."
     )
-    number_min = models.PositiveIntegerField(default=0, editable=False)
-    number_max = models.PositiveIntegerField(editable=False)
+    number_min = models.PositiveIntegerField("Número mínimo", default=0, editable=False)
+    number_max = models.PositiveIntegerField("Número máximo", editable=False)
     ticket_price_cents = models.PositiveIntegerField(
-        help_text="Preço do bilhete em centavos (ex.: 1000 = R$10,00)."
+        "Preço do bilhete (centavos)", help_text="Ex.: 1000 = R$10,00."
     )
     max_tickets_per_user = models.PositiveIntegerField(
-        null=True, blank=True, help_text="Limite opcional de bilhetes por usuário."
+        "Máximo de bilhetes por usuário",
+        null=True,
+        blank=True,
+        help_text="Limite opcional de bilhetes por usuário.",
     )
 
     # Datas e status
-    start_date = models.DateTimeField()
-    end_date = models.DateTimeField()
-    status = models.CharField(
-        max_length=10, choices=Status.choices, default=Status.ATIVA
-    )
+    start_date = models.DateTimeField("Início")
+    end_date = models.DateTimeField("Fim")
+    status = models.CharField("Status", max_length=10, choices=Status.choices, default=Status.ATIVA)
 
     # Resultado
-    winner_number = models.PositiveIntegerField(null=True, blank=True)
+    winner_number = models.PositiveIntegerField("Número vencedor", null=True, blank=True)
     winner_user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="raffles_won",
+        verbose_name="Vencedor",
     )
 
     # Controle
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
 
     class Meta:
         db_table = "pss_raffle"
@@ -120,75 +85,54 @@ class Raffle(models.Model):
     def __str__(self):
         return self.title
 
-    # =========================
-    # Validações de domínio
-    # =========================
+    # ======= Validações =======
     def clean(self):
         super().clean()
 
-        # digits 1..9
         if self.digits is None or not (1 <= int(self.digits) <= 9):
-            raise ValidationError({"digits": "O campo 'digits' deve estar entre 1 e 9."})
+            raise ValidationError({"digits": "O campo 'Quantidade de dígitos' deve estar entre 1 e 9."})
 
-        # Faixa calculada automaticamente
         self.number_min = 0
         self.number_max = (10 ** int(self.digits)) - 1
 
-        # Datas: exigir presença antes de comparar
-        if self.start_date is None:
+        if not self.start_date:
             raise ValidationError({"start_date": "Informe a data de início."})
-        if self.end_date is None:
+        if not self.end_date:
             raise ValidationError({"end_date": "Informe a data de encerramento."})
         if self.end_date <= self.start_date:
             raise ValidationError({"end_date": "A data de encerramento deve ser posterior à de início."})
 
-        # winner_number, se informado, deve respeitar a faixa
         if self.winner_number is not None:
             if not (self.number_min <= self.winner_number <= self.number_max):
                 raise ValidationError({
                     "winner_number": f"O número vencedor deve estar entre {self.number_min} e {self.number_max}."
                 })
 
-    # =========================
-    # Persistência e utilidades
-    # =========================
+    # ======= Salvamento =======
     def save(self, *args, **kwargs):
-        # Valida regras e garante number_min/max consistentes
         self.full_clean()
         super().save(*args, **kwargs)
-
-        # Após salvar, redimensiona as imagens existentes no disco
-        # (sem deformar, apenas ajusta para caber em 800x600)
         self._resize_all_images()
 
     def _resize_all_images(self):
         for field_name in ("image_1", "image_2", "image_3", "image_4", "image_5"):
             field_file = getattr(self, field_name, None)
-            if field_file and field_file.name:  # há arquivo enviado
+            if field_file and field_file.name:
                 self._resize_one_image(field_file.path, (800, 600))
 
     @staticmethod
     def _resize_one_image(path: str, frame_size: tuple[int, int]):
-        """
-        Abre a imagem em 'path', corrige orientação EXIF e redimensiona
-        para caber em 'frame_size' (largura, altura) mantendo proporção.
-        Grava de volta no mesmo arquivo com otimização.
-        """
         try:
             with Image.open(path) as img:
-                img = ImageOps.exif_transpose(img)  # corrige rotação EXIF
-                # thumbnail mantém proporção e não excede frame_size
+                img = ImageOps.exif_transpose(img)
                 img.thumbnail(frame_size, Image.Resampling.LANCZOS)
-                # Salva no próprio arquivo; quality 85 é um bom equilíbrio
                 save_kwargs = {"optimize": True}
                 if img.format in ("JPEG", "JPG"):
                     save_kwargs["quality"] = 85
                 img.save(path, **save_kwargs)
         except Exception:
-            # Em produção, você pode registrar/logar o erro de I/O aqui.
             pass
 
-    # Formatação de números
     def digits_zero_format(self) -> str:
         return f"{{:0{self.digits}d}}"
 
@@ -196,15 +140,10 @@ class Raffle(models.Model):
         return self.digits_zero_format().format(n)
 
     def generate_numbers_by_digits(self, batch_size: int = 10000) -> int:
-        """
-        Gera todos os bilhetes possíveis com base em 'digits'.
-        Respeita a constraint única (raffle, number_value) via ignore_conflicts.
-        """
         from .models import RaffleNumber
         start = 0
         end = (10 ** int(self.digits)) - 1
         total = end - start + 1
-
         current = start
         while current <= end:
             to = min(current + batch_size - 1, end)
@@ -219,15 +158,17 @@ class RaffleNumber(models.Model):
         Raffle,
         on_delete=models.CASCADE,
         related_name="numbers",
+        verbose_name="Rifa",
     )
-    number_value = models.PositiveIntegerField()
-    reserved_until = models.DateTimeField(null=True, blank=True)
+    number_value = models.PositiveIntegerField("Número")
+    reserved_until = models.DateTimeField("Reservado até", null=True, blank=True)
     sold_to_user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="raffle_numbers",
+        verbose_name="Comprador",
     )
 
     class Meta:

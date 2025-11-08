@@ -3,47 +3,41 @@
 
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'css/jazzmin_custom.css' %}" />
+<link rel="stylesheet" href="{% static 'css/jazzmin_control.css' %}" />
+<link rel="stylesheet" href="{% static 'css/jazzmin_login.css' %}" />
 <style>
-  /* Esconde o logo também na página de login */
-  .login-logo {
-    display: none !important;
-  }
+  /* Esconde o logo padrão do admin */
+  .login-logo { display: none !important; }
 
   /* Estilo do link "Esqueceu sua senha?" */
   .text-center.mt-3 a {
-    color: white;
-    text-decoration: none;
-    transition: color 0.2s ease;
+    color: white; text-decoration: none; transition: color 0.2s ease;
   }
-  .text-center.mt-3 a:hover {
-    color: #cccccc; /* Um cinza claro */
-    text-decoration: underline;
-  }
+  .text-center.mt-3 a:hover { color: #cccccc; text-decoration: underline; }
 
-  /* Transição suave de fundo */
-  body, .login-page {
-    transition: background-image 0.8s ease-in-out;
-  }
+  /* Transição suave do fundo */
+  body, .login-page { transition: background-image 0.8s ease-in-out; }
 
-  /* Estilo do título de boas-vindas */
+  /* Título */
   .welcome-title {
-    text-align: center;
-    /*font-size: 1.8rem;              /* 🔹 maior que o padrão */
-    font-weight: 700;
-    color: rgb(255, 255, 255);         /* 🔹 mesmo verde do link de senha */
-    margin-bottom: 14px;
-    letter-spacing: 0.5px;
+    text-align: center; font-weight: 700; color: rgb(255, 255, 255);
+    margin-bottom: 14px; letter-spacing: 0.5px;
   }
 
-  /* Oculta o texto de boas-vindas do template original */
-  .login-box p,
+  /* Esconde apenas mensagens de boas-vindas padrão (sem esconder erros) */
+  .login-box .login-box-msg,
   .login-box h1,
-  .login-box h2 {
-    display: none !important;
-  }
+  .login-box h2 { display: none !important; }
 
-  
+  /* Importante: NÃO estilize cor/fundo do erro aqui.
+     Apenas garanta que apareça. O estilo (amarelo) vem do jazzmin_login.css */
+  .login-box p.errornote { display: block !important; }
+
+  /* Responsividade leve */
+  @media (max-width: 480px) {
+    .login-box { width: 92%; }
+    .login-logo-custom img { max-width: 136px; }
+  }
 </style>
 {% endblock %}
 
@@ -52,12 +46,10 @@
   <img src="{% static 'img/logopss.png' %}" alt="Porto Seguro da Sorte" />
 </div>
 
-<!-- 🔹 Novo título de boas-vindas -->
 <h4 class="welcome-title">{% trans "Porto Seguro da Sorte" %}</h4>
 
 <div class="login-form-container">
   {{ block.super }}
-  <!-- Link para reset de senha -->
   <div class="text-center mt-3">
     <a style="color: rgb(255, 255, 255)" href="{% url 'password_reset' %}">
       {% trans "Esqueceu sua senha?" %}
@@ -74,7 +66,6 @@ document.addEventListener("DOMContentLoaded", function () {
   let arr = [];
   try { arr = JSON.parse(el?.textContent || "[]"); } catch (_) {}
   if (!Array.isArray(arr) || arr.length === 0) {
-    // fallback (mantém seu antigo esquema se der algo errado)
     const total = 8;
     const idx = Math.floor(Math.random() * total) + 1;
     const url = `/static/bg/bg${idx}.png`;
@@ -90,7 +81,6 @@ document.addEventListener("DOMContentLoaded", function () {
     document.body.style.setProperty("background-position", "center center", "important");
     document.body.style.setProperty("background-attachment", "fixed", "important");
     document.body.style.setProperty("background-size", "cover", "important");
-    // console.log("BG:", url, "len:", arr.length);
   }
 });
 </script>

@@ -109,10 +109,16 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # ===== i18n / TZ =====
+
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Bahia"
 USE_I18N = True
 USE_TZ = True
+USE_L10N = False
+
+# Formato de data/hora padrão
+DATE_FORMAT = "d/m/Y"
+DATETIME_FORMAT = "d/m/Y H:i"
 
 # ===== Arquivos estáticos =====
 STATIC_URL = "/static/"
@@ -136,6 +142,9 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.AllowAny",
     ],
 }
+
+LOGIN_REDIRECT_URL = '/dashboard/'
+LOGOUT_REDIRECT_URL = '/login/'
 
 # ===== Swagger (drf-yasg) =====
 SWAGGER_SETTINGS = {
@@ -215,7 +224,7 @@ JAZZMIN_SETTINGS = {
 
 # ===== Jazzmin UI =====
 JAZZMIN_UI_TWEAKS = {
-    "custom_css": "css/jazzmin_custom.css",
+    "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css",
     "theme": "flatly",
     "layout": "sidebar-mini",
     "layout_boxed": False,

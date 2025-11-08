@@ -3,32 +3,21 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db import transaction
 
-from .models import Lottery, Raffle, RaffleNumber
+from .models import Raffle, RaffleNumber
 from .serializers import (
-    LotterySerializer,
     RaffleWriteSerializer,
     RaffleReadSerializer,
     RaffleNumberSerializer,
 )
 
 
-class LotteryViewSet(viewsets.ModelViewSet):
-    queryset = Lottery.objects.all().order_by("-created_at")
-    serializer_class = LotterySerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-    def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
-
-
 class RaffleViewSet(viewsets.ModelViewSet):
-    queryset = Raffle.objects.all().select_related("lottery", "created_by")
+    queryset = Raffle.objects.all().select_related("created_by")
     permission_classes = [permissions.IsAuthenticated]
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
             return RaffleWriteSerializer
-            return RaffleReadSerializer
         return RaffleReadSerializer
 
     @action(detail=True, methods=["post"], url_path="generate-numbers")
