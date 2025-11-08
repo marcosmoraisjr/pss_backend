@@ -178,6 +178,9 @@ class StatusFilter(admin.SimpleListFilter):
 
 @admin.register(RaffleNumber)
 class RaffleNumberAdmin(admin.ModelAdmin):
+    """
+    Admin de Números de Rifa com filtros avançados e busca combinada.
+    """
     list_display = (
         "id",
         "numero_formatado",
@@ -187,12 +190,34 @@ class RaffleNumberAdmin(admin.ModelAdmin):
         "sold_to_user",
     )
     list_display_links = ("id", "numero_formatado")
-    search_fields = ("raffle__title", "number_value")
-    list_filter = ("raffle", StatusFilter)
+
+    # 🔍 Busca textual (número, rifa, comprador, vendedor)
+    search_fields = (
+        "number_value",
+        "raffle__title",
+        "sold_to_user__username",
+        "sold_to_user__first_name",
+        "sold_to_user__last_name",
+        "raffle__created_by__username",
+        "raffle__created_by__first_name",
+        "raffle__created_by__last_name",
+    )
+
+    # 🎛 Filtros laterais: Rifa, Status, Data de reserva, Comprador, Vendedor
+    list_filter = (
+        "raffle",
+        StatusFilter,
+        ("reserved_until", admin.DateFieldListFilter),
+        ("sold_to_user", admin.RelatedOnlyFieldListFilter),
+        ("raffle__created_by", admin.RelatedOnlyFieldListFilter),
+    )
+
+    # Evita N+1
+    list_select_related = ("raffle", "raffle__created_by", "sold_to_user")
     ordering = ("raffle", "number_value")
     raw_id_fields = ("raffle", "sold_to_user")
-    list_select_related = ("raffle",)
 
+    # ============ Métodos de exibição ============
     def numero_formatado(self, obj):
         try:
             return obj.raffle.format_number(obj.number_value)
@@ -204,14 +229,11 @@ class RaffleNumberAdmin(admin.ModelAdmin):
     def status_badge(self, obj):
         # Verde = livre, Vermelho = reservado, Azul = vendido
         if obj.is_sold:
-            color = "#3b82f6"  # azul
-            label = "Vendido"
+            color, label = "#3b82f6", "Vendido"     # azul
         elif obj.is_reserved:
-            color = "#ef4444"  # vermelho
-            label = "No carrinho"
+            color, label = "#ef4444", "No carrinho" # vermelho
         else:
-            color = "#22c55e"  # verde
-            label = "Livre"
+            color, label = "#22c55e", "Livre"       # verde
         return format_html(
             '<span style="display:inline-block;padding:2px 8px;border-radius:12px;'
             'background:{};color:#fff;font-weight:600;">{}</span>',
@@ -219,6 +241,7 @@ class RaffleNumberAdmin(admin.ModelAdmin):
         )
     status_badge.short_description = "Status"
 
+    # ============ Legenda superior ============
     def changelist_view(self, request, extra_context=None):
         legenda = mark_safe(
             '<div style="margin:12px 0;padding:8px 12px;border-radius:8px;'
