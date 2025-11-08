@@ -1,10 +1,15 @@
+# app_raffles/admin.py
 from django.contrib import admin, messages
 from django.utils.html import format_html
-from django.utils.safestring import mark_safe
 from django.utils import timezone
 from django.db import transaction, models
 from django import forms
+
 from .models import Raffle, RaffleNumber
+
+# Ajusta os rótulos exibidos no Admin (sem alterar models.py)
+RaffleNumber._meta.verbose_name = "Número por Rifa"
+RaffleNumber._meta.verbose_name_plural = "Números por Rifa"
 
 
 class RaffleAdminForm(forms.ModelForm):
@@ -27,9 +32,9 @@ class RaffleAdminForm(forms.ModelForm):
 class RaffleAdmin(admin.ModelAdmin):
     form = RaffleAdminForm
 
-    # ==== ORDEM DO GRID: STATUS primeiro ====
+    # ORDEM DO GRID: STATUS primeiro
     list_display = (
-        "status_badge",   # <- primeiro
+        "status_badge",
         "id",
         "title",
         "categoria_pt",
@@ -47,13 +52,7 @@ class RaffleAdmin(admin.ModelAdmin):
     date_hierarchy = "start_date"
     ordering = ("-created_at",)
 
-    readonly_fields = (
-        "created_by",
-        "created_at",
-        "updated_at",
-        "preview_imagem_1",
-    )
-
+    readonly_fields = ("created_by", "created_at", "updated_at", "preview_imagem_1")
     raw_id_fields = ("winner_user",)
 
     fieldsets = (
@@ -65,10 +64,7 @@ class RaffleAdmin(admin.ModelAdmin):
             )
         }),
         ("Regras da Rifa", {
-            "fields": (
-                "digits", "number_min", "number_max",
-                "ticket_price_cents", "max_tickets_per_user",
-            )
+            "fields": ("digits", "number_min", "number_max", "ticket_price_cents", "max_tickets_per_user")
         }),
         ("Datas e Status", {"fields": ("start_date", "end_date", "status")}),
         ("Resultado", {"fields": ("winner_number", "winner_user")}),
@@ -77,7 +73,6 @@ class RaffleAdmin(admin.ModelAdmin):
 
     actions = ["gerar_bilhetes_por_digitos"]
 
-    # ====== Colunas personalizadas e ordenáveis ======
     def categoria_pt(self, obj):
         return obj.get_category_display()
     categoria_pt.short_description = "Categoria"
@@ -89,18 +84,11 @@ class RaffleAdmin(admin.ModelAdmin):
     preco_bilhete_pt.admin_order_field = "ticket_price_cents"
 
     def status_badge(self, obj: Raffle):
-        """
-        Badge colorido para o status da rifa:
-        - ATIVA      -> verde
-        - ENCERRADA  -> âmbar
-        - SORTEADA   -> azul
-        - CANCELADA  -> cinza
-        """
         mapping = {
-            Raffle.Status.ATIVA: ("#22c55e", "Ativa"),
-            Raffle.Status.ENCERRADA: ("#f59e0b", "Encerrada"),
-            Raffle.Status.SORTEADA: ("#3b82f6", "Sorteada"),
-            Raffle.Status.CANCELADA: ("#6b7280", "Cancelada"),
+            Raffle.Status.ATIVA: ("#22c55e", "Ativa"),                  # rifa aberta para vendas
+            Raffle.Status.ENCERRADA: ("#f59e0b", "Encerrada"),          # rifa encerrada, aguardando sorteio
+            Raffle.Status.SORTEADA: ("#3b82f6", "Sorteada"),            # rifa sorteada, aguardando entrega ao vencedor
+            Raffle.Status.CANCELADA: ("#6b7280", "Cancelada"),          # rifa cancelada, sem sorteio nem entrega  
         }
         color, label = mapping.get(obj.status, ("#6b7280", obj.get_status_display()))
         return format_html(
@@ -134,7 +122,6 @@ class RaffleAdmin(admin.ModelAdmin):
         if not obj.created_by_id:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
-        # Só sincroniza se não estiver cancelada
         if obj.status != Raffle.Status.CANCELADA:
             obj.sync_numbers_to_range()
             self.message_user(
@@ -163,7 +150,7 @@ class RaffleAdmin(admin.ModelAdmin):
 
 
 # =========================
-#  LISTA NÚMEROS DE RIFA
+#  LISTA NÚMEROS POR RIFA
 # =========================
 
 class StatusFilter(admin.SimpleListFilter):
@@ -198,7 +185,7 @@ class StatusFilter(admin.SimpleListFilter):
 @admin.register(RaffleNumber)
 class RaffleNumberAdmin(admin.ModelAdmin):
     """
-    Admin de Números de Rifa com filtros avançados e busca combinada.
+    Admin de Números por Rifa com filtros avançados e busca combinada.
     """
     list_display = (
         "id",
@@ -210,7 +197,6 @@ class RaffleNumberAdmin(admin.ModelAdmin):
     )
     list_display_links = ("id", "numero_formatado")
 
-    # 🔍 Busca textual (número, rifa, comprador, vendedor)
     search_fields = (
         "number_value",
         "raffle__title",
@@ -222,7 +208,6 @@ class RaffleNumberAdmin(admin.ModelAdmin):
         "raffle__created_by__last_name",
     )
 
-    # 🎛 Filtros laterais: Rifa, Status, Data de reserva, Comprador, Vendedor
     list_filter = (
         "raffle",
         StatusFilter,
@@ -235,7 +220,6 @@ class RaffleNumberAdmin(admin.ModelAdmin):
     ordering = ("raffle", "number_value")
     raw_id_fields = ("raffle", "sold_to_user")
 
-    # ============ Métodos de exibição ============
     def numero_formatado(self, obj):
         try:
             return obj.raffle.format_number(obj.number_value)
@@ -245,7 +229,6 @@ class RaffleNumberAdmin(admin.ModelAdmin):
     numero_formatado.admin_order_field = "number_value"
 
     def status_badge(self, obj):
-        # Verde = livre, Vermelho = reservado, Azul = vendido
         if obj.is_sold:
             color, label = "#3b82f6", "Vendido"     # azul
         elif obj.is_reserved:
@@ -259,15 +242,6 @@ class RaffleNumberAdmin(admin.ModelAdmin):
         )
     status_badge.short_description = "Status"
 
-    def changelist_view(self, request, extra_context=None):
-        legenda = mark_safe(
-            '<div style="margin:12px 0;padding:8px 12px;border-radius:8px;'
-            'background:#f6f8fa;">'
-            '<strong>Legenda:</strong> '
-            '<span style="background:#22c55e;color:#fff;border-radius:10px;padding:2px 8px;margin-left:6px;">Livre</span> '
-            '<span style="background:#ef4444;color:#fff;border-radius:10px;padding:2px 8px;margin-left:6px;">No carrinho</span> '
-            '<span style="background:#3b82f6;color:#fff;border-radius:10px;padding:2px 8px;margin-left:6px;">Vendido</span>'
-            '</div>'
-        )
-        self.message_user(request, legenda, level=messages.INFO)
-        return super().changelist_view(request, extra_context=extra_context)
+    # REMOVIDO: painel de legenda em mensagens (responsável pelo "quadro azul")
+    # def changelist_view(self, request, extra_context=None):
+    #     return super().changelist_view(request, extra_context=extra_context)

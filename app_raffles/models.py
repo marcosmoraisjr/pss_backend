@@ -1,20 +1,19 @@
+# app_raffles/models.py
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from PIL import Image, ImageOps
 
-
 class Raffle(models.Model):
     """
     Item rifado com imagens, regras e status.
     """
-
     class Status(models.TextChoices):
-        ATIVA = "ACTIVE", "Ativa"               # A rifa está aberta para compra de bilhetes.
-        ENCERRADA = "CLOSED", "Encerrada"       # A rifa foi encerrada (fim do prazo ou manualmente), mas o sorteio ainda não ocorreu.
-        SORTEADA = "DRAWN", "Sorteada"          # A rifa foi sorteada e há um vencedor definido.
-        CANCELADA = "CANCELLED", "Cancelada"    # Esta rifa foi cancelada e não terá sorteio.
+        ATIVA = "ACTIVE", "Ativa"
+        ENCERRADA = "CLOSED", "Encerrada"
+        SORTEADA = "DRAWN", "Sorteada"
+        CANCELADA = "CANCELLED", "Cancelada"
 
     class Category(models.TextChoices):
         ELETRONICOS = "ELETRONICS", "Eletrônicos"
@@ -90,8 +89,6 @@ class Raffle(models.Model):
     # ======= Validações =======
     def clean(self):
         super().clean()
-
-        # Coerência do range
         if self.number_min is None:
             self.number_min = 0
         if self.number_max is None:
@@ -99,14 +96,12 @@ class Raffle(models.Model):
         if self.number_min > self.number_max:
             raise ValidationError({"number_max": "O número máximo deve ser maior ou igual ao mínimo."})
 
-        # Ajuste de digits pelo tamanho do máximo
         max_len = len(str(int(self.number_max)))
         if self.digits is None or self.digits != max_len:
             self.digits = max_len
         if not (1 <= int(self.digits) <= 9):
             raise ValidationError({"digits": "A quantidade de dígitos deve estar entre 1 e 9."})
 
-        # Datas
         if not self.start_date:
             raise ValidationError({"start_date": "Informe a data de início."})
         if not self.end_date:
@@ -114,7 +109,6 @@ class Raffle(models.Model):
         if self.end_date <= self.start_date:
             raise ValidationError({"end_date": "A data de encerramento deve ser posterior à de início."})
 
-        # Número vencedor, se houver, precisa estar no range
         if self.winner_number is not None:
             if not (self.number_min <= self.winner_number <= self.number_max):
                 raise ValidationError({
@@ -126,8 +120,6 @@ class Raffle(models.Model):
         self.full_clean()
         super().save(*args, **kwargs)
         self._resize_all_images()
-
-        # Não sincroniza números para rifas canceladas
         if self.status != self.Status.CANCELADA:
             self.sync_numbers_to_range()
 
@@ -159,13 +151,9 @@ class Raffle(models.Model):
 
     # Geração/sincronização
     def generate_numbers_by_digits(self, batch_size: int = 10000) -> int:
-        """
-        Gera todos os bilhetes possíveis com base no intervalo atual.
-        """
         from .models import RaffleNumber
         start, end = int(self.number_min), int(self.number_max)
         total = end - start + 1
-
         current = start
         while current <= end:
             to = min(current + batch_size - 1, end)
@@ -177,17 +165,13 @@ class Raffle(models.Model):
     def sync_numbers_to_range(self):
         """
         - Cria números que faltarem dentro da faixa [min..max];
-        - Remove NÚMEROS FORA DA FAIXA que estejam livres (sem comprador e sem reserva ativa).
-        Não remove vendidos nem reservados.
+        - Remove números FORA DA FAIXA que estejam livres (sem comprador e sem reserva ativa).
+        Não remove vendidos nem reservados. Ignora rifas canceladas.
         """
         from .models import RaffleNumber
         if self.status == self.Status.CANCELADA:
-            return  # não sincroniza rifas canceladas
-
-        # Cria os que faltam
+            return
         self.generate_numbers_by_digits()
-
-        # Remove fora do intervalo apenas se livres
         now = timezone.now()
         RaffleNumber.objects.filter(
             raffle=self
@@ -198,7 +182,6 @@ class Raffle(models.Model):
         ).filter(
             models.Q(reserved_until__isnull=True) | models.Q(reserved_until__lte=now)
         ).delete()
-
 
 class RaffleNumber(models.Model):
     raffle = models.ForeignKey(
@@ -217,7 +200,7 @@ class RaffleNumber(models.Model):
     class Meta:
         db_table = "pss_raffle_number"
         verbose_name = "Número por Rifa"
-        verbose_name_plural = "Números de Rifa"
+        verbose_name_plural = "Números por Rifa"
         constraints = [
             models.UniqueConstraint(fields=["raffle", "number_value"], name="uq_raffle_number_unique")
         ]

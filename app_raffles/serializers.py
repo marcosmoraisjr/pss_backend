@@ -1,6 +1,6 @@
+# app_raffles/serializers.py
 from rest_framework import serializers
 from .models import Raffle, RaffleNumber
-
 
 class RaffleWriteSerializer(serializers.ModelSerializer):
     digits = serializers.IntegerField(
@@ -23,25 +23,20 @@ class RaffleWriteSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_by", "created_at", "updated_at"]
 
     def validate(self, attrs):
-        # Preço > 0
         if attrs.get("ticket_price_cents", 0) <= 0:
             raise serializers.ValidationError({"ticket_price_cents": "Deve ser maior que 0."})
-
-        # Range coerente
         mn = attrs.get("number_min", getattr(self.instance, "number_min", 0))
         mx = attrs.get("number_max", getattr(self.instance, "number_max", None))
         if mx is None or mn is None:
             raise serializers.ValidationError({"number_max": "Informe número mínimo e máximo."})
         if mn > mx:
             raise serializers.ValidationError({"number_max": "O número máximo deve ser maior ou igual ao mínimo."})
-
-        # Ajuste automático de digits pelo tamanho do máximo
         attrs["digits"] = len(str(int(mx)))
         return attrs
 
     def _save_and_sync(self, instance: Raffle) -> Raffle:
         instance.full_clean()
-        instance.save()  # save() já chama sync_numbers_to_range(), exceto se cancelada
+        instance.save()
         return instance
 
     def create(self, validated_data):
@@ -55,7 +50,6 @@ class RaffleWriteSerializer(serializers.ModelSerializer):
         for k, v in validated_data.items():
             setattr(instance, k, v)
         return self._save_and_sync(instance)
-
 
 class RaffleReadSerializer(serializers.ModelSerializer):
     digits = serializers.SerializerMethodField(label="Quantidade de dígitos")
@@ -86,7 +80,6 @@ class RaffleReadSerializer(serializers.ModelSerializer):
             return f"{obj.format_number(obj.number_min)}–{obj.format_number(obj.number_max)}"
         except Exception:
             return f"{obj.number_min}–{obj.number_max}"
-
 
 class RaffleNumberSerializer(serializers.ModelSerializer):
     formatted = serializers.SerializerMethodField(label="Número formatado")

@@ -194,7 +194,7 @@ SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
-    "user_avatar": "profile.avatar_url",
+    "user_avatar": "app_core.utils.user_avatar",
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PAINEL DE CONTROLE",

@@ -1,3 +1,4 @@
+# app_raffles/views.py
 from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -9,7 +10,6 @@ from .serializers import (
     RaffleReadSerializer,
     RaffleNumberSerializer,
 )
-
 
 class RaffleViewSet(viewsets.ModelViewSet):
     """
@@ -38,7 +38,6 @@ class RaffleViewSet(viewsets.ModelViewSet):
         with transaction.atomic():
             total = raffle.generate_numbers_by_digits()
         return Response({"mensagem": f"{total} bilhetes gerados com sucesso.", "total": total})
-
 
 class RaffleNumberViewSet(viewsets.ReadOnlyModelViewSet):
     """
