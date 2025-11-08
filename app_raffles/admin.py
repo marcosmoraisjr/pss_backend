@@ -1,6 +1,8 @@
 from django.contrib import admin, messages
 from django.utils.html import format_html
-from django.db import transaction
+from django.utils.safestring import mark_safe
+from django.utils import timezone
+from django.db import transaction, models
 from django import forms
 from .models import Raffle, RaffleNumber
 
@@ -33,6 +35,8 @@ class RaffleAdmin(admin.ModelAdmin):
         "status_pt",
         "inicio",
         "fim",
+        "number_min",
+        "number_max",
         "created_by",
         "created_at",
     )
@@ -43,8 +47,6 @@ class RaffleAdmin(admin.ModelAdmin):
     ordering = ("-created_at",)
 
     readonly_fields = (
-        "number_min",
-        "number_max",
         "created_by",
         "created_at",
         "updated_at",
@@ -56,52 +58,25 @@ class RaffleAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Informações da Rifa", {
             "fields": (
-                "title",
-                "description",
-                "category",
-                "image_1",
-                "image_2",
-                "image_3",
-                "image_4",
-                "image_5",
+                "title", "description", "category",
+                "image_1", "image_2", "image_3", "image_4", "image_5",
                 "preview_imagem_1",
             )
         }),
         ("Regras da Rifa", {
             "fields": (
-                "digits",
-                "number_min",
-                "number_max",
-                "ticket_price_cents",
-                "max_tickets_per_user",
+                "digits", "number_min", "number_max",
+                "ticket_price_cents", "max_tickets_per_user",
             )
         }),
-        ("Datas e Status", {
-            "fields": (
-                "start_date",
-                "end_date",
-                "status",
-            )
-        }),
-        ("Resultado", {
-            "fields": (
-                "winner_number",
-                "winner_user",
-            )
-        }),
-        ("Controle", {
-            "fields": (
-                "created_by",
-                "created_at",
-                "updated_at",
-            )
-        }),
+        ("Datas e Status", {"fields": ("start_date", "end_date", "status")}),
+        ("Resultado", {"fields": ("winner_number", "winner_user")}),
+        ("Controle", {"fields": ("created_by", "created_at", "updated_at")}),
     )
 
     actions = ["gerar_bilhetes_por_digitos"]
 
-    # ====== Colunas personalizadas ======
-
+    # ====== Colunas personalizadas ordenáveis ======
     def categoria_pt(self, obj):
         return obj.get_category_display()
     categoria_pt.short_description = "Categoria"
@@ -140,18 +115,65 @@ class RaffleAdmin(admin.ModelAdmin):
         if not obj.created_by_id:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
+        # Só sincroniza se não estiver cancelada
+        if obj.status != Raffle.Status.CANCELADA:
+            obj.sync_numbers_to_range()
+            self.message_user(
+                request,
+                "Faixa de números sincronizada (criação dos faltantes e limpeza dos fora da faixa — apenas livres).",
+                level=messages.SUCCESS,
+            )
+        else:
+            self.message_user(
+                request,
+                "Rifa cancelada: sincronização de números ignorada.",
+                level=messages.WARNING,
+            )
 
     def gerar_bilhetes_por_digitos(self, request, queryset):
         total_geral = 0
         with transaction.atomic():
-            for raffle in queryset:
-                total_geral += raffle.generate_numbers_by_digits()
-        self.message_user(
-            request,
-            f"Bilhetes gerados com sucesso. Total processado: {total_geral}.",
-            level=messages.SUCCESS,
+            for raffle in queryset.exclude(status=Raffle.Status.CANCELADA):
+                raffle.sync_numbers_to_range()
+                total_geral += raffle.number_max - raffle.number_min + 1
+        msg = f"Bilhetes sincronizados (rifas ativas/encerradas/sorteadas). Total de intervalos processados: {total_geral}."
+        if queryset.filter(status=Raffle.Status.CANCELADA).exists():
+            msg += " Rifas canceladas foram ignoradas."
+        self.message_user(request, msg, level=messages.SUCCESS)
+    gerar_bilhetes_por_digitos.short_description = "Gerar/sincronizar bilhetes com a faixa"
+
+
+# =========================
+#  LISTA NÚMEROS DE RIFA
+# =========================
+
+class StatusFilter(admin.SimpleListFilter):
+    title = "Status"
+    parameter_name = "status"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("free", "Livres"),
+            ("reserved", "No carrinho"),
+            ("sold", "Vendidos"),
         )
-    gerar_bilhetes_por_digitos.short_description = "Gerar bilhetes (com base em dígitos)"
+
+    def queryset(self, request, queryset):
+        now = timezone.now()
+        val = self.value()
+        if val == "free":
+            return queryset.filter(
+                sold_to_user__isnull=True
+            ).filter(
+                models.Q(reserved_until__isnull=True) | models.Q(reserved_until__lte=now)
+            )
+        if val == "reserved":
+            return queryset.filter(
+                sold_to_user__isnull=True, reserved_until__gt=now
+            )
+        if val == "sold":
+            return queryset.filter(sold_to_user__isnull=False)
+        return queryset
 
 
 @admin.register(RaffleNumber)
@@ -160,12 +182,13 @@ class RaffleNumberAdmin(admin.ModelAdmin):
         "id",
         "numero_formatado",
         "raffle",
+        "status_badge",
         "reserved_until",
         "sold_to_user",
     )
     list_display_links = ("id", "numero_formatado")
     search_fields = ("raffle__title", "number_value")
-    list_filter = ("reserved_until", "sold_to_user", "raffle")
+    list_filter = ("raffle", StatusFilter)
     ordering = ("raffle", "number_value")
     raw_id_fields = ("raffle", "sold_to_user")
     list_select_related = ("raffle",)
@@ -177,3 +200,34 @@ class RaffleNumberAdmin(admin.ModelAdmin):
             return str(obj.number_value)
     numero_formatado.short_description = "Número"
     numero_formatado.admin_order_field = "number_value"
+
+    def status_badge(self, obj):
+        # Verde = livre, Vermelho = reservado, Azul = vendido
+        if obj.is_sold:
+            color = "#3b82f6"  # azul
+            label = "Vendido"
+        elif obj.is_reserved:
+            color = "#ef4444"  # vermelho
+            label = "No carrinho"
+        else:
+            color = "#22c55e"  # verde
+            label = "Livre"
+        return format_html(
+            '<span style="display:inline-block;padding:2px 8px;border-radius:12px;'
+            'background:{};color:#fff;font-weight:600;">{}</span>',
+            color, label
+        )
+    status_badge.short_description = "Status"
+
+    def changelist_view(self, request, extra_context=None):
+        legenda = mark_safe(
+            '<div style="margin:12px 0;padding:8px 12px;border-radius:8px;'
+            'background:#f6f8fa;">'
+            '<strong>Legenda:</strong> '
+            '<span style="background:#22c55e;color:#fff;border-radius:10px;padding:2px 8px;margin-left:6px;">Livre</span> '
+            '<span style="background:#ef4444;color:#fff;border-radius:10px;padding:2px 8px;margin-left:6px;">No carrinho</span> '
+            '<span style="background:#3b82f6;color:#fff;border-radius:10px;padding:2px 8px;margin-left:6px;">Vendido</span>'
+            '</div>'
+        )
+        self.message_user(request, legenda, level=messages.INFO)
+        return super().changelist_view(request, extra_context=extra_context)
