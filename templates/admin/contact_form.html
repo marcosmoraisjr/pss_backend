@@ -1,0 +1,85 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+<style>
+  .content .container-fluid, .content .container {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  .card { width: 100%; }
+  .invalid-feedback { display: block; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Início</a> &rsaquo; Contato
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% if messages %}
+    <ul class="messagelist" style="margin-bottom:12px;">
+      {% for message in messages %}
+        <li class="{{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <div class="card card-primary card-outline">
+    <div class="card-header">
+      <h3 class="card-title" style="margin:0;">Fale com o Suporte</h3>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="{{ form.nome.id_for_label }}" class="form-label">{{ form.nome.label }}</label>
+            {{ form.nome }}
+            {% if form.nome.errors %}<div class="invalid-feedback">{{ form.nome.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="{{ form.email.id_for_label }}" class="form-label">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="invalid-feedback">{{ form.email.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+          <div class="col-12">
+            <label for="{{ form.assunto.id_for_label }}" class="form-label">{{ form.assunto.label }}</label>
+            {{ form.assunto }}
+            {% if form.assunto.errors %}<div class="invalid-feedback">{{ form.assunto.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+          <div class="col-12">
+            <label for="{{ form.mensagem.id_for_label }}" class="form-label">{{ form.mensagem.label }}</label>
+            {{ form.mensagem }}
+            {% if form.mensagem.errors %}<div class="invalid-feedback">{{ form.mensagem.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-check mt-3">
+          {{ form.anexar_contexto }}
+          <label for="{{ form.anexar_contexto.id_for_label }}" class="form-check-label">
+            {{ form.anexar_contexto.label }}
+          </label>
+          {% if form.anexar_contexto.help_text %}<div class="form-text">{{ form.anexar_contexto.help_text }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="card-footer d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-paper-plane"></i> Enviar
+        </button>
+        <a class="btn btn-secondary" href="{% url 'admin:index' %}">Voltar ao painel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

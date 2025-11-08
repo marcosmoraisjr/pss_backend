@@ -216,7 +216,7 @@ class RaffleNumber(models.Model):
 
     class Meta:
         db_table = "pss_raffle_number"
-        verbose_name = "Número de Rifa"
+        verbose_name = "Número por Rifa"
         verbose_name_plural = "Números de Rifa"
         constraints = [
             models.UniqueConstraint(fields=["raffle", "number_value"], name="uq_raffle_number_unique")

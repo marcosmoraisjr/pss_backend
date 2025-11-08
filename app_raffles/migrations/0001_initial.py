@@ -207,7 +207,7 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "verbose_name": "Número de Rifa",
+                "verbose_name": "Número por Rifa",
                 "verbose_name_plural": "Números de Rifa",
                 "db_table": "pss_raffle_number",
                 "constraints": [
