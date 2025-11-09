@@ -156,7 +156,7 @@ class Migration(migrations.Migration):
             name="ticket_price_cents",
             field=models.PositiveIntegerField(
                 help_text="Ex.: 1000 = R$10,00.",
-                verbose_name="Preço do bilhete (centavos)",
+                verbose_name="Preço do bilhete",
             ),
         ),
         migrations.AlterField(

@@ -1,4 +1,5 @@
 # app_raffles/serializers.py
+from decimal import Decimal
 from rest_framework import serializers
 from .models import Raffle, RaffleNumber
 
@@ -15,7 +16,7 @@ class RaffleWriteSerializer(serializers.ModelSerializer):
             "id", "title", "description", "category",
             "image_1", "image_2", "image_3", "image_4", "image_5",
             "digits", "number_min", "number_max",
-            "ticket_price_cents", "max_tickets_per_user",
+            "ticket_price", "max_tickets_per_user",
             "start_date", "end_date", "status",
             "winner_number", "winner_user",
             "created_by", "created_at", "updated_at",
@@ -23,8 +24,10 @@ class RaffleWriteSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_by", "created_at", "updated_at"]
 
     def validate(self, attrs):
-        if attrs.get("ticket_price_cents", 0) <= 0:
-            raise serializers.ValidationError({"ticket_price_cents": "Deve ser maior que 0."})
+        price = attrs.get("ticket_price", getattr(self.instance, "ticket_price", None))
+        if price is None or Decimal(price) <= 0:
+            raise serializers.ValidationError({"ticket_price": "Deve ser maior que 0."})
+
         mn = attrs.get("number_min", getattr(self.instance, "number_min", 0))
         mx = attrs.get("number_max", getattr(self.instance, "number_max", None))
         if mx is None or mn is None:
@@ -62,7 +65,7 @@ class RaffleReadSerializer(serializers.ModelSerializer):
             "id", "title", "description", "category",
             "image_1", "image_2", "image_3", "image_4", "image_5",
             "digits", "number_min", "number_max", "range_formatted",
-            "ticket_price_cents", "max_tickets_per_user",
+            "ticket_price", "max_tickets_per_user",
             "start_date", "end_date", "status",
             "winner_number", "winner_user",
             "created_by", "created_at", "updated_at",

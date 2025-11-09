@@ -48,9 +48,15 @@ class Raffle(models.Model):
     )
     number_min = models.PositiveIntegerField("Número mínimo", default=0)
     number_max = models.PositiveIntegerField("Número máximo")
-    ticket_price_cents = models.PositiveIntegerField(
-        "Preço do bilhete (centavos)", help_text="Ex.: 1000 = R$10,00."
+
+    # PREÇO em R$ (decimal, usado no Admin com máscara BRL)
+    ticket_price = models.DecimalField(
+        "Preço do bilhete (R$)",
+        max_digits=10,
+        decimal_places=2,
+        help_text="Informe o preço no formato brasileiro, ex.: 1,50"
     )
+
     max_tickets_per_user = models.PositiveIntegerField(
         "Máximo de bilhetes por usuário",
         null=True, blank=True,
