@@ -111,7 +111,7 @@ DATABASES = {
         'USER': tmpPostgres.username,
         'PASSWORD': tmpPostgres.password,
         'HOST': tmpPostgres.hostname,
-        'PORT': 5432,
+        'PORT': tmpPostgres.port,
         'OPTIONS': dict(parse_qsl(tmpPostgres.query)),
     }
 }
