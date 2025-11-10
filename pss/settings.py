@@ -1,7 +1,10 @@
 # pss/settings.py
-from pathlib import Path
 import os
+from pathlib import Path
 from dotenv import load_dotenv
+from urllib.parse import urlparse, parse_qsl
+
+load_dotenv()
 
 # ===== Caminhos / .env =====
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,7 +24,10 @@ SECRET_KEY = os.getenv("SECRET_KEY", "unsafe_dev_key")
 DEBUG = env_bool("DEBUG", True)
 
 # Hosts
-ALLOWED_HOSTS = split_csv("ALLOWED_HOSTS", "*")
+#ALLOWED_HOSTS = split_csv("ALLOWED_HOSTS", "*")
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS","127.0.0.1,.vercel.app").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [f"https://{d.strip()}" if not d.startswith("https://") else d.strip()
+                        for d in os.getenv("CSRF_TRUSTED_ORIGINS","https://*.vercel.app").split(",") if d.strip()]
 
 # CSRF Trusted Origins (com esquema obrigatório em Django 4+)
 _csrf = os.getenv("CSRF_TRUSTED_ORIGINS", "")
@@ -87,16 +93,26 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "pss.wsgi.application"
+# Replace the DATABASES section of your settings.py with this
+tmpPostgres = urlparse(os.getenv("DATABASE_URL"))
+# Add these at the top of your settings.py
+import os
+from dotenv import load_dotenv
+from urllib.parse import urlparse, parse_qsl
 
-# ===== Banco (PostgreSQL) =====
+load_dotenv()
+
+# Replace the DATABASES section of your settings.py with this
+tmpPostgres = urlparse(os.getenv("DATABASE_URL"))
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("DB_NAME"),
-        "USER": os.getenv("DB_USER"),
-        "PASSWORD": os.getenv("DB_PASSWORD"),
-        "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "5432"),
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': tmpPostgres.path.replace('/', ''),
+        'USER': tmpPostgres.username,
+        'PASSWORD': tmpPostgres.password,
+        'HOST': tmpPostgres.hostname,
+        'PORT': 5432,
+        'OPTIONS': dict(parse_qsl(tmpPostgres.query)),
     }
 }
 
