@@ -3,7 +3,7 @@ name: pss_docker
 services:
 
   db:
-    image: postgres:15
+    image: postgres:16
     container_name: pss_db
     restart: always
     environment:
