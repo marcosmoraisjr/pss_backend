@@ -4,6 +4,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from PIL import Image, ImageOps
+import secrets
+from urllib.parse import urlencode
 
 class Raffle(models.Model):
     """
@@ -188,6 +190,8 @@ class Raffle(models.Model):
         ).filter(
             models.Q(reserved_until__isnull=True) | models.Q(reserved_until__lte=now)
         ).delete()
+        
+        
 
 class RaffleNumber(models.Model):
     raffle = models.ForeignKey(
@@ -228,3 +232,115 @@ class RaffleNumber(models.Model):
     @property
     def is_free(self) -> bool:
         return not self.is_sold and not self.is_reserved
+
+
+
+
+class RaffleSellerLink(models.Model):
+    """
+    Link único para um vendedor divulgar a rifa.
+    Associado opcionalmente a um usuário do sistema.
+    """
+    raffle = models.ForeignKey(
+        Raffle, on_delete=models.CASCADE, related_name="seller_links", verbose_name="Rifa"
+    )
+    seller_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="raffle_seller_links",
+        verbose_name="Vendedor",
+    )
+
+    code = models.SlugField("Código do link", max_length=24)
+
+    commission_percent = models.DecimalField(
+        "Comissão (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text="Percentual sobre vendas atribuídas a este link."
+    )
+
+    is_active = models.BooleanField("Ativo", default=True)
+    expires_at = models.DateTimeField("Expira em", null=True, blank=True)
+
+    attributed_orders = models.PositiveIntegerField("Pedidos atribuídos", default=0)
+
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+
+    class Meta:
+        db_table = "pss_raffle_seller_link"
+        verbose_name = "Link de Vendedor"
+        verbose_name_plural = "Links de Vendedor"
+        constraints = [
+            models.UniqueConstraint(fields=["raffle", "code"], name="uq_raffle_seller_code_per_raffle"),
+        ]
+        indexes = [
+            models.Index(fields=["raffle", "code"]),
+            models.Index(fields=["is_active"]),
+            models.Index(fields=["expires_at"]),
+        ]
+
+    def __str__(self):
+        user = self.seller_user
+        seller_display = user.get_full_name() or user.username if user else "Vendedor"
+        return f"{seller_display} [{self.code}] - {self.raffle.title}"
+
+    def clean(self):
+        super().clean()
+        if not self.seller_user:
+            raise ValidationError({"seller_user": "Associe um usuário vendedor."})
+        if self.commission_percent is not None:
+            if self.commission_percent < 0 or self.commission_percent > 100:
+                raise ValidationError({"commission_percent": "A comissão deve estar entre 0 e 100."})
+        if self.expires_at and self.expires_at <= timezone.now():
+            raise ValidationError({"expires_at": "A data de expiração deve ser futura."})
+        if not self.code:
+            self.code = self._generate_code()
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.code = self._generate_code()
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def _generate_code(self, size: int = 8) -> str:
+        alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+        for _ in range(10):
+            token = "".join(secrets.choice(alphabet) for _ in range(size))
+            if not RaffleSellerLink.objects.filter(raffle=self.raffle, code=token).exists():
+                return token
+        return "".join(secrets.choice(alphabet) for _ in range(size + 4))
+
+    @property
+    def is_expired(self) -> bool:
+        return bool(self.expires_at and self.expires_at <= timezone.now())
+
+    @property
+    def can_use(self) -> bool:
+        if not self.is_active or self.is_expired:
+            return False
+        if self.max_uses is not None and self.attributed_orders >= self.max_uses:
+            return False
+        return True
+
+    def get_public_url(self, request=None, base_url: str | None = None) -> str:
+        """
+        Retorna a URL pública da rifa com o código do vendedor incluído como parâmetro.
+        Exemplo: https://site.com/rifa/123/?seller=abc123
+        """
+        if base_url:
+            base = base_url
+        elif request:
+            scheme = request.scheme
+            host = request.get_host()
+            base = f"{scheme}://{host}{self.raffle.get_absolute_url() if hasattr(self.raffle, 'get_absolute_url') else ''}"
+        else:
+            if hasattr(self.raffle, "get_public_base_url"):
+                base = self.raffle.get_public_base_url()
+            else:
+                base = f"/raffles/{self.raffle.pk}/"
+
+        from urllib.parse import urlencode
+        params = {"seller": self.code}
+        sep = "&" if "?" in base else "?"
+        return f"{base}{sep}{urlencode(params)}"

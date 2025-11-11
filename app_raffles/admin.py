@@ -3,23 +3,27 @@ from django.contrib import admin, messages
 from django.utils.html import format_html
 from django.db import transaction, models
 from django import forms
+from django.conf import settings
+from django.urls import reverse
+
 import re
 from decimal import Decimal, InvalidOperation
 
-from .models import Raffle, RaffleNumber
+from .models import Raffle, RaffleNumber, RaffleSellerLink
 
+# Ajustes de verbose
 RaffleNumber._meta.verbose_name = "Número por Rifa"
 RaffleNumber._meta.verbose_name_plural = "Números por Rifa"
 
-# ---- Helpers de parse --------------------------------------------------------
+# -----------------------------------------------------------------------------
+# Helpers de parse para o form da Rifa
+# -----------------------------------------------------------------------------
 def _parse_int(raw, *, allow_blank=False):
-    """Converte entradas com . , espaço etc. em int (ex.: '99.999' -> 99999)."""
     if raw in (None, ""):
         if allow_blank:
             return None
         raise forms.ValidationError("Informe um número inteiro.")
     s = str(raw).strip()
-    # remove tudo que não é dígito
     s = re.sub(r"[^0-9]", "", s)
     if s == "":
         if allow_blank:
@@ -31,26 +35,22 @@ def _parse_int(raw, *, allow_blank=False):
         raise forms.ValidationError("Informe um número inteiro.")
 
 def _parse_brl_decimal(raw):
-    """
-    Converte entradas com vírgula/ponto e separadores de milhar para Decimal.
-    Aceita: 1,52 | 1.52 | 1.000,50 | R$ 15,00
-    """
     if raw in (None, ""):
         return None
     if isinstance(raw, (float, Decimal, int)):
         return Decimal(str(raw))
-
     s = str(raw).strip().replace("R$", "").strip()
-    s = s.replace(".", "")      # remove milhar
-    s = s.replace(",", ".")     # vírgula decimal -> ponto
+    s = s.replace(".", "")
+    s = s.replace(",", ".")
     s = re.sub(r"[^0-9.]", "", s)
     if s.count(".") > 1 or s in ("", "."):
         raise InvalidOperation("Formato inválido")
     return Decimal(s)
 
-# ---- Form do Admin -----------------------------------------------------------
+# -----------------------------------------------------------------------------
+# Form do Admin da Rifa
+# -----------------------------------------------------------------------------
 class RaffleAdminForm(forms.ModelForm):
-    # Campos numéricos como texto para evitar "Informe um número." precoce
     digits = forms.CharField(
         required=True,
         label="Quantidade de dígitos",
@@ -71,8 +71,6 @@ class RaffleAdminForm(forms.ModelForm):
         label="Máximo de bilhetes por usuário",
         widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"})
     )
-
-    # Preço do bilhete como texto + parser BR
     ticket_price = forms.CharField(
         required=True,
         label="Preço do bilhete (R$)",
@@ -89,7 +87,6 @@ class RaffleAdminForm(forms.ModelForm):
         model = Raffle
         fields = "__all__"
 
-    # ---- cleans específicos (parse -> valor nativo) ----
     def clean_digits(self):
         val = _parse_int(self.cleaned_data.get("digits"))
         if val < 1 or val > 9:
@@ -103,7 +100,6 @@ class RaffleAdminForm(forms.ModelForm):
         return _parse_int(self.cleaned_data.get("number_max"))
 
     def clean_max_tickets_per_user(self):
-        # Campo opcional
         val = _parse_int(self.cleaned_data.get("max_tickets_per_user"), allow_blank=True)
         if val is not None and val < 1:
             raise forms.ValidationError("Se informado, deve ser um inteiro ≥ 1.")
@@ -119,6 +115,80 @@ class RaffleAdminForm(forms.ModelForm):
             raise forms.ValidationError("O preço deve ser maior que 0.")
         return val.quantize(Decimal("0.01"))
 
+# -----------------------------------------------------------------------------
+# Inline: Links de Vendedor dentro de Rifa
+# -----------------------------------------------------------------------------
+class RaffleSellerLinkInline(admin.TabularInline):
+    model = RaffleSellerLink
+    extra = 0
+    can_delete = True
+    show_change_link = False
+    autocomplete_fields = ["seller_user"]
+
+    fields = (
+        "seller_user",
+        "commission_percent",
+        "is_active",
+        "expires_at",
+        "code_ro",
+        "seller_url_ro", 
+        "attributed_orders_ro",
+        "actions_ro",
+    )
+
+    readonly_fields = fields
+
+    class Media:
+        js = ("admin/js/jquery.init.js",)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def code_ro(self, obj):
+        return format_html("<code>{}</code>", obj.code) if obj and obj.pk and obj.code else "—"
+    code_ro.short_description = "Código"
+
+    def seller_url_ro(self, obj):
+        if not obj or not obj.pk or not obj.code:
+            return "—"
+        base_url = getattr(settings, "PLATFORM_URL", "")
+        url = f"{base_url}/r/{obj.code}/"
+        return url
+
+        
+    seller_url_ro.short_description = "Link do vendedor"
+
+    def attributed_orders_ro(self, obj):
+        return obj.attributed_orders if obj and obj.pk else 0
+    attributed_orders_ro.short_description = "Pedidos atribuídos"
+
+    def actions_ro(self, obj):
+        if not obj or not obj.pk:
+            return "—"
+
+        change_url = reverse("admin:app_raffles_rafflesellerlink_change", args=[obj.pk])
+        delete_url = reverse("admin:app_raffles_rafflesellerlink_delete", args=[obj.pk])
+
+        return format_html(
+            '<a href="{}" class="changelink" title="Editar">'
+            '<img src="/static/admin/img/icon-changelink.svg" alt="Editar" /></a>'
+            '&nbsp;'
+            '<a href="{}" class="deletelink" title="Remover">'
+            '<img src="/static/admin/img/icon-deletelink.svg" alt="Remover" /></a>',
+            change_url,
+            delete_url,
+        )
+    actions_ro.short_description = "Ações"
+
+# -----------------------------------------------------------------------------
+# Admin da Rifa
+# -----------------------------------------------------------------------------
 @admin.register(Raffle)
 class RaffleAdmin(admin.ModelAdmin):
     form = RaffleAdminForm
@@ -130,6 +200,8 @@ class RaffleAdmin(admin.ModelAdmin):
             'autocomplete': 'off',
         })}
     }
+
+    inlines = [RaffleSellerLinkInline]
 
     list_display = (
         "status_badge",
@@ -193,10 +265,10 @@ class RaffleAdmin(admin.ModelAdmin):
 
     def status_badge(self, obj: Raffle):
         mapping = {
-            Raffle.Status.ATIVA: ("#22c55e", "Ativa"),                  # rifa aberta para vendas
-            Raffle.Status.ENCERRADA: ("#f59e0b", "Encerrada"),          # rifa encerrada, aguardando sorteio
-            Raffle.Status.SORTEADA: ("#3b82f6", "Sorteada"),            # rifa sorteada, aguardando entrega ao vencedor
-            Raffle.Status.CANCELADA: ("#6b7280", "Cancelada"),          # rifa cancelada, sem sorteio nem entrega
+            Raffle.Status.ATIVA: ("#22c55e", "Ativa"),
+            Raffle.Status.ENCERRADA: ("#f59e0b", "Encerrada"),
+            Raffle.Status.SORTEADA: ("#3b82f6", "Sorteada"),
+            Raffle.Status.CANCELADA: ("#6b7280", "Cancelada"),
         }
         color, label = mapping.get(obj.status, ("#6b7280", obj.get_status_display()))
         return format_html(
@@ -246,6 +318,9 @@ class RaffleAdmin(admin.ModelAdmin):
         self.message_user(request, msg, level=messages.SUCCESS)
     gerar_bilhetes_por_digitos.short_description = "Gerar/sincronizar bilhetes"
 
+# -----------------------------------------------------------------------------
+# Admin de Números
+# -----------------------------------------------------------------------------
 @admin.register(RaffleNumber)
 class RaffleNumberAdmin(admin.ModelAdmin):
     list_display = ("id", "numero_formatado", "raffle", "status_badge", "reserved_until", "sold_to_user")
@@ -274,3 +349,106 @@ class RaffleNumberAdmin(admin.ModelAdmin):
             'background:{};color:#fff;font-weight:600;">{}</span>',
             color, label
         )
+
+# -----------------------------------------------------------------------------
+# Admin de links de vendedores
+# -----------------------------------------------------------------------------
+@admin.register(RaffleSellerLink)
+class RaffleSellerLinkAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "raffle_name",
+        "seller_user_display",
+        "commission_percent",
+        "is_active",
+        "expires_at",
+        "code",
+        "seller_url_ro",   # 👈 novo campo visível na lista
+        "attributed_orders",
+        "acoes",
+    )
+    list_filter = ("is_active", "expires_at", "raffle")
+    search_fields = (
+        "code",
+        "seller_user__username",
+        "seller_user__first_name",
+        "seller_user__last_name",
+        "raffle__title",
+    )
+
+    autocomplete_fields = ("raffle", "seller_user")
+
+    # Campos somente leitura quando o objeto já existe
+    def get_readonly_fields(self, request, obj=None):
+        if obj:  # edição
+            return ("code", "attributed_orders", "seller_url_ro")
+        return ()
+
+    def get_fields(self, request, obj=None):
+        base_fields = [
+            "raffle",
+            "seller_user",
+            "commission_percent",
+            "is_active",
+            "expires_at",
+        ]
+        if obj:
+            base_fields += ["code", "seller_url_ro", "attributed_orders"]
+        return base_fields
+
+    # ------------------------------
+    # Colunas personalizadas
+    # ------------------------------
+    def raffle_name(self, obj):
+        return obj.raffle.title if obj.raffle else "—"
+    raffle_name.short_description = "Rifa"
+    raffle_name.admin_order_field = "raffle__title"
+
+    def seller_user_display(self, obj):
+        if obj.seller_user:
+            full_name = obj.seller_user.get_full_name() or obj.seller_user.username
+            return full_name
+        return "—"
+    seller_user_display.short_description = "Vendedor"
+    seller_user_display.admin_order_field = "seller_user__username"
+
+    def seller_url_ro(self, obj):
+        """Exibe o link público do vendedor."""
+        if not obj or not obj.pk or not obj.code:
+            return "—"
+        base_url = getattr(settings, "PLATFORM_URL", "").rstrip("/")
+        url = f"{base_url}/r/{obj.code}/"
+        # Mostra um link clicável
+        return format_html('<a href="{}" target="_blank">{}</a>', url, url)
+    seller_url_ro.short_description = "Link do vendedor"
+    seller_url_ro.admin_order_field = "code"
+
+    # ------------------------------
+    # Coluna "Ações" com botão de editar
+    # ------------------------------
+    def acoes(self, obj):
+        if not obj or not obj.pk:
+            return "—"
+        change_url = reverse("admin:app_raffles_rafflesellerlink_change", args=[obj.pk])
+        return format_html(
+            '<a href="{}" class="changelink" title="Editar">'
+            '<img src="/static/admin/img/icon-changelink.svg" alt="Editar" /></a>',
+            change_url,
+        )
+    acoes.short_description = "Ações"
+    acoes.allow_tags = True
+
+    # ------------------------------
+    # Permissões
+    # ------------------------------
+    def has_add_permission(self, request):
+        return True
+
+    def has_change_permission(self, request, obj=None):
+        return True
+
+    def has_delete_permission(self, request, obj=None):
+        return True
+
+    class Media:
+        js = ("admin/js/jquery.init.js",)

@@ -192,6 +192,10 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 CSRF_COOKIE_SAMESITE = os.getenv("CSRF_COOKIE_SAMESITE", "Lax")
 SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 
+# ===== URLs base da plataforma =====
+PLATFORM_URL = os.getenv("PLATFORM_URL", "https://portosegurodasorte.com.br")
+DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://admin.portosegurodasorte.com.br")
+
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
     "user_avatar": "app_core.utils.user_avatar",
