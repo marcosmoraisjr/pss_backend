@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: BACK-END
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 29 (AUTO-INCREMENTO)
-Data de Atualização..: 10/11/2025 18:06:08
+Versão...............: 30 (AUTO-INCREMENTO)
+Data de Atualização..: 11/11/2025 15:37:10
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -41,6 +41,7 @@ Responsável..........: Marcos Morais
 ```
 📂 documentos
 └── 📂 1_documentacao_tecnica
+    ├── 📄 PSS - Manual da Marca - versão final.pdf
     ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
     ├── 📄 PSS_DBML.pdf
     ├── 📄 PSS_DBML_OPERACIONAL.md
