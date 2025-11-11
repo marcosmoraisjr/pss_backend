@@ -104,23 +104,19 @@ from urllib.parse import urlparse, parse_qsl
 load_dotenv()
 
 # Replace the DATABASES section of your settings.py with this
-from urllib.parse import urlparse, parse_qsl  # (mantém suas imports locais)
+from urllib.parse import urlparse, parse_qsl  # mantém suas imports locais
 
 def _as_str(v):
-    """Garante str; se vier bytes, decodifica."""
     if isinstance(v, (bytes, bytearray)):
         return v.decode()
     return v
 
 tmpPostgres = urlparse(os.getenv("DATABASE_URL", ""))
 
-_path = _as_str(tmpPostgres.path)
-_db_name = _path.replace("/", "")  # remove a barra inicial
-
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": _db_name,
+        "NAME": _as_str(tmpPostgres.path).replace("/", ""),  # <- aqui era o crash
         "USER": _as_str(tmpPostgres.username) or "",
         "PASSWORD": _as_str(tmpPostgres.password) or "",
         "HOST": _as_str(tmpPostgres.hostname) or "",
