@@ -116,7 +116,8 @@ tmpPostgres = urlparse(os.getenv("DATABASE_URL", ""))
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": _as_str(tmpPostgres.path).replace("/", ""),  # <- aqui era o crash
+        #"NAME": _as_str(tmpPostgres.path).replace("/", ""),  # <- aqui era o crash
+        'NAME': (tmpPostgres.path.decode() if isinstance(tmpPostgres.path, (bytes, bytearray)) else tmpPostgres.path).lstrip('/'),
         "USER": _as_str(tmpPostgres.username) or "",
         "PASSWORD": _as_str(tmpPostgres.password) or "",
         "HOST": _as_str(tmpPostgres.hostname) or "",
