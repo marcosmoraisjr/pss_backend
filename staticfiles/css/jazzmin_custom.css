@@ -1,0 +1,14 @@
+/* ====== JAZZMIN CONTROL (GLOBAL) ====== */
+
+/* Cabeçalho e rodapé – remova se quiser exibir */
+#header { display: none !important; }
+footer .float-right { display: none !important; }
+
+/* Avatar do painel lateral */
+.user-panel .image img {
+  border-radius: 50%;
+  object-fit: cover;
+  width: 40px !important;
+  height: 40px !important;
+  border: 1px solid rgba(255,255,255,0.35);
+}
