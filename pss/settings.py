@@ -250,6 +250,8 @@ JAZZMIN_SETTINGS = {
         "app_raffles.Order": "fas fa-shopping-cart",
         "app_raffles.OrderItem": "fas fa-list",
         "app_raffles.Payment": "fas fa-credit-card",
+        "app_raffles.RaffleSellerLink": "fas fa-link",
+
     },
     "hide_apps": [],
     "hide_models": [],
