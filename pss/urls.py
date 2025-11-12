@@ -8,10 +8,9 @@ from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from rest_framework.permissions import IsAuthenticated
 
-# Importa apenas as views existentes
 from .views_contact import contato_suporte_admin
+from .views import admin_dashboard_view, dashboard_metrics
 
-# Configuração do Swagger (documentação técnica)
 schema_view = get_schema_view(
     openapi.Info(
         title="PSS API",
@@ -23,23 +22,26 @@ schema_view = get_schema_view(
 )
 
 urlpatterns = [
-    # ===== Redireciona a raiz para o painel de login do Django Admin =====
+    # Raiz -> login do admin
     path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False)),
 
-    # ===== Página de Contato dentro do Admin =====
-    # OBS: Esta rota precisa vir ANTES da rota "admin/" genérica
+    # Página de contato dentro do Admin (precisa vir antes do admin/)
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
 
-    # ===== Django Admin =====
+    # 🚀 === SUAS ROTAS CUSTOMIZADAS DO ADMIN DEVEM VIR ANTES ===
+    path("admin/dashboard/", admin_dashboard_view, name="admin_dashboard"),
+    path("admin/dashboard-metrics/", dashboard_metrics, name="admin_dashboard_metrics"),
+
+    # Django Admin (deixa por último)
     path("admin/", admin.site.urls),
 
-    # ===== Aplicações internas =====
+    # Demais apps e APIs
     path("core/", include("app_core.urls")),
     path("accounts/", include("django.contrib.auth.urls")),
     path("api-auth/", include("rest_framework.urls")),
     path("api/v1/", include("app_raffles.urls")),
 
-    # ===== Swagger / Documentação Técnica =====
+    # Swagger
     re_path(
         r"^api/v1/swagger(?P<format>\.json|\.yaml)$",
         schema_view.without_ui(cache_timeout=0),
@@ -52,6 +54,5 @@ urlpatterns = [
     ),
 ]
 
-# ===== Configuração de arquivos estáticos e mídia =====
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
