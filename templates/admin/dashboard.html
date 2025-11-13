@@ -210,17 +210,27 @@
     if (!value) return "";
     const d = new Date(value);
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString('pt-BR');
+      return d.toLocaleDateString('pt-BR') + (d.toLocaleTimeString('pt-BR').replace(/^00:00:00$/, ''));
     }
     return String(value);
   }
 
+  // Versão mais robusta da normalização de status
   function normalizeStatus(raw) {
     if (raw === null || raw === undefined) return "";
-    const s = String(raw).toLowerCase();
+    const s = String(raw).trim().toLowerCase();
+
+    // códigos exatos
+    if (s === "active" || s === "ativo" || s === "ativa") return 'ativa';
+    if (s === "closed" || s === "encerrada" || s === "encerrado") return 'encerrada';
+    if (s === "drawn" || s === "sorteada" || s === "sorteado") return 'sorteada';
+    if (s === "cancelled" || s === "cancelada" || s === "cancelado") return 'cancelada';
+    if (s === "pending" || s === "pendente") return 'pendente';
+    // heurísticas
     if (s.includes('ativ')) return 'ativa';
-    if (s.includes('sort') || s.includes('draw') || s.includes('sorte')) return 'sorteada';
+    if (s.includes('sort') || s.includes('sorte') || s.includes('draw')) return 'sorteada';
     if (s.includes('cancel')) return 'cancelada';
+    if (s.includes('encerr') || s.includes('clos')) return 'encerrada';
     if (s.includes('susp')) return 'suspensa';
     return s;
   }
@@ -233,6 +243,8 @@
         return '<span class="badge rounded-pill bg-primary">Sorteada</span>';
       case 'cancelada':
         return '<span class="badge rounded-pill bg-secondary">Cancelada</span>';
+      case 'encerrada':
+        return '<span class="badge rounded-pill bg-dark">Encerrada</span>';
       case 'suspensa':
         return '<span class="badge rounded-pill bg-warning text-dark">Suspensa</span>';
       default:
@@ -246,14 +258,11 @@
     const keys = ['nearest_raffles','top_raffles','raffles_list','raffles','items','results','data','all_raffles','raffle_list','list'];
     for (const k of keys) {
       if (Array.isArray(data[k])) return data[k];
-      // alguns endpoints usam data.raffles.data ou data.raffles.results
       if (data[k] && typeof data[k] === 'object') {
-        // se for um object com array em .results ou .data
         if (Array.isArray(data[k].results)) return data[k].results;
         if (Array.isArray(data[k].data)) return data[k].data;
       }
     }
-    // se não encontrou, busca recursivamente por um array que pareça conter rifas
     const visited = new Set();
     function walk(obj) {
       if (!obj || typeof obj !== 'object') return null;
@@ -263,7 +272,6 @@
         try {
           const v = obj[k];
           if (Array.isArray(v)) {
-            // considera array válido se o primeiro item parecer ser uma rifa (obj com 'id' ou 'name'/'title'/'raffle'/'nome'/'vendidos')
             if (v.length === 0) continue;
             const first = v[0];
             if (first && typeof first === 'object') {
@@ -286,20 +294,21 @@
   fetch(endpoint, { credentials: "same-origin" })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(data => {
-      // --- KPIs ---
-      setText("kpi-raffles-open", data?.raffles?.open ?? data?.counts?.open ?? 0);
-      setText("kpi-raffles-closed", data?.raffles?.closed ?? data?.counts?.closed ?? 0);
-      setText("kpi-tickets-free", data?.tickets?.a_venda ?? data?.tickets?.available ?? 0);
-      setText("kpi-tickets-sold", data?.tickets?.vendidos ?? data?.tickets?.sold ?? 0);
+      console.log("[dashboard] payload recebido:", data); // inspecione aqui no Console
 
-      // preencher rifas sorteadas: tenta chaves diretas, senão conta na lista
-      let drawnCount = data?.raffles?.drawn ?? data?.raffles?.sorteadas ?? data?.raffles?.drawn_count
-                       ?? data?.raffles?.sorteadas_count;
+      // --- KPIs ---
+      setText("kpi-raffles-open", data?.raffles?.open ?? data?.counts?.open ?? data?.open ?? data?.counts?.active ?? 0);
+      setText("kpi-raffles-closed", data?.raffles?.closed ?? data?.counts?.closed ?? data?.closed ?? 0);
+      setText("kpi-tickets-free", data?.tickets?.a_venda ?? data?.tickets?.available ?? data?.tickets?.to_sale ?? 0);
+      setText("kpi-tickets-sold", data?.tickets?.vendidos ?? data?.tickets?.sold ?? data?.tickets?.sold_total ?? 0);
+
+      // preencher rifas sorteadas (procura campos explícitos ou conta na lista)
+      let drawnCount = data?.raffles?.drawn ?? data?.raffles?.sorteadas ?? data?.drawn ?? data?.counts?.drawn ?? data?.counts?.sorteadas ?? null;
       if (drawnCount == null) {
-        const arr = extractRafflesArray(data);
-        if (arr) {
+        const arr = extractRafflesArray(data) || [];
+        if (arr && arr.length > 0) {
           drawnCount = arr.reduce((acc, r) => {
-            const st = normalizeStatus(r.status ?? r.state ?? r.situacao ?? r.status_display ?? r.status_label ?? r.status_text ?? r.situation);
+            const st = normalizeStatus(r.status ?? r.state ?? r.situacao ?? r.status_display ?? r.status_label ?? r.status_text ?? r.situation ?? '');
             return acc + (st === 'sorteada' ? 1 : 0);
           }, 0);
         } else {
@@ -314,14 +323,12 @@
       const total = Number(openCount) + Number(closedCount);
 
       // ---- TABELA: 5 rifas abertas mais próximas do sorteio (apenas ATIVAS) ----
-      // prioriza nearest_raffles, senão tenta extrair arrays do payload
       const candidateNearestArray = Array.isArray(data.nearest_raffles) ? data.nearest_raffles : extractRafflesArray(data) || [];
       const table = document.getElementById("tableNearestRaffles");
       if (table) {
         const tbody = table.querySelector("tbody");
         tbody.innerHTML = "";
 
-        // normalize items
         const normalizedAll = (candidateNearestArray || []).map(r => {
           return {
             raffle: r.raffle ?? r.name ?? r.title ?? r.nome ?? r.titulo ?? "—",
@@ -333,15 +340,18 @@
           };
         });
 
-        // Filtra apenas rifas ativas
-        const onlyActive = normalizedAll.map(n => {
-          n.status_norm = normalizeStatus(n.raw_status);
-          return n;
-        }).filter(n => n.status_norm === 'ativa');
+        // Opção original: filtrar apenas rifas ativas
+        let onlyActive = normalizedAll.map(n => { n.status_norm = normalizeStatus(n.raw_status); return n; })
+                                      .filter(n => n.status_norm === 'ativa');
 
-        // Se não encontrou em candidateNearestArray, tente pegar de todas as rifas do payload
+        // Se preferir incluir também rifas sorteadas na mesma lista, descomente a linha abaixo e comente a acima:
+        // let onlyActive = normalizedAll.map(n => { n.status_norm = normalizeStatus(n.raw_status); return n; }).filter(n => n.status_norm === 'ativa' || n.status_norm === 'sorteada');
+
+        // Se quiser mostrar todas as rifas (sem filtrar por status), você pode usar:
+        // let onlyActive = normalizedAll.map(n => { n.status_norm = normalizeStatus(n.raw_status); return n; });
+
+        // fallback: tenta novamente qualquer array do payload caso não tenha encontrado nada
         if (onlyActive.length === 0) {
-          // pega qualquer array de rifas do payload (extractRafflesArray já buscou)
           const fallbackArray = extractRafflesArray(data) || [];
           const normalizedFallback = (fallbackArray || []).map(r => {
             return {
@@ -352,10 +362,8 @@
               draw_date_raw: r.dt_sorteio ?? r.draw_date ?? r.date ?? r.dt ?? r.data_sorteio ?? r.data ?? null,
               raw_status: r.status ?? r.state ?? r.situacao ?? r.status_display ?? r.status_label ?? r.status_text ?? ''
             };
-          }).map(n => { n.status_norm = normalizeStatus(n.raw_status); return n; })
-            .filter(n => n.status_norm === 'ativa');
+          }).map(n => { n.status_norm = normalizeStatus(n.raw_status); return n; });
 
-          // usa fallback
           normalizedFallback.sort((a,b) => {
             const da = new Date(a.draw_date_raw), db = new Date(b.draw_date_raw);
             if (!isNaN(da.getTime()) && !isNaN(db.getTime())) return da - db;
@@ -378,7 +386,6 @@
             });
           }
         } else {
-          // ordena por data de sorteio (quando existir)
           onlyActive.sort((a,b) => {
             const da = new Date(a.draw_date_raw), db = new Date(b.draw_date_raw);
             if (!isNaN(da.getTime()) && !isNaN(db.getTime())) return da - db;
