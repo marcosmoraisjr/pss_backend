@@ -55,7 +55,7 @@ back-end/                     # Diretório raiz do backend Django
 ├── Dockerfile                # Build da imagem da aplicação
 ├── requirements.txt          # Lista de dependências Python
 │
-├── pss/                      # Projeto principal (configurações globais do Django)
+├── app/                      # Projeto principal (configurações globais do Django)
 │   ├── settings.py           # Configurações gerais do projeto (DB, apps, middlewares, etc.)
 │   ├── urls.py               # Rotas globais da aplicação
 │   ├── wsgi.py               # Interface WSGI (deploy com Gunicorn)
@@ -91,13 +91,13 @@ back-end/                     # Diretório raiz do backend Django
 | Elemento               | Convenção                | Exemplo                   |
 | ---------------------- | ------------------------ | ------------------------- |
 | **Pacotes Python**     | minúsculo_com_underscore | `app_raffles`, `app_core` |
-| **Projeto Django**     | `pss`                    | pasta principal           |
+| **Projeto Django**     | `app`                    | pasta principal           |
 | **Banco**              | `pss_db`                 | PostgreSQL                |
 | **Tabelas de domínio** | `pss_<entidade>`         | `pss_raffle`, `pss_order` |
 | **Schema padrão**      | `public`                 | —                         |
 
 > ⚙️ Caso queira schema próprio:  
-> `OPTIONS: {'options': '-c search_path=pss,public'}` e ajuste `db_table`.
+> `OPTIONS: {'options': '-c search_path=app,public'}` e ajuste `db_table`.
 
 ---
 
@@ -229,8 +229,8 @@ volumes:
 ### 1️⃣ Clone o Repositório
 
 ```bash
-git clone https://github.com/marcosmoraisjr/pss-backend.git
-cd pss-backend
+git clone https://github.com/marcosmoraisjr/app-backend.git
+cd app-backend
 ```
 
 ### 2️⃣ Configure o `.env`

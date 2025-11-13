@@ -1,4 +1,4 @@
-# pss/settings.py
+# app/settings.py
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -74,7 +74,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "pss.urls"
+ROOT_URLCONF = "app.urls"
 
 # ===== Templates =====
 TEMPLATES = [
@@ -94,7 +94,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "pss.wsgi.application"
+WSGI_APPLICATION = "app.wsgi.application"
 # Replace the DATABASES section of your settings.py with this
 tmpPostgres = urlparse(os.getenv("DATABASE_URL"))
 # Add these at the top of your settings.py
@@ -227,10 +227,11 @@ JAZZMIN_SETTINGS = {
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PAINEL DE CONTROLE",
     "welcome_sign": "Bem-vindo",
-    "site_logo": "img/logopss.png",
-    "site_icon": "img/logopss.ico",
+    "site_logo": "img/logoapp.png",
+    "site_icon": "img/logoapp.ico",
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/"},
     ],
@@ -254,7 +255,7 @@ JAZZMIN_SETTINGS = {
 
     },
     # apps que você quer esconder
-    "hide_apps": [],
+    "hide_apps": ["django.contrib.admin"],
     "hide_models": [],
     "use_google_fonts_cdn": True,
 }

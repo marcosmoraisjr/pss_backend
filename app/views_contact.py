@@ -1,4 +1,4 @@
-# pss/views_contact.py
+# app/views_contact.py
 from django import forms
 from django.conf import settings
 from django.contrib import messages, admin as django_admin
@@ -114,4 +114,4 @@ def contato_suporte(request):
     else:
         form = ContactForm()
 
-    return render(request, "pss/contact_form.html", {"form": form})
+    return render(request, "app/contact_form.html", {"form": form})
