@@ -4,8 +4,32 @@
 {% block title %}Dashboard — PSS{% endblock %}
 
 {% block content %}
-<section class="content" style="margin-top:8px;">
+<section class="content">
   <div class="container-fluid">
+
+    <!-- FAIXA CINZA (header do dashboard) -->
+    <div class="pss-header">
+      <div class="pss-header-inner d-flex align-items-center justify-content-between">
+        <div class="pss-header-left">
+          <h1 class="pss-admin-title mb-0">{{ title }}</h1>
+          <nav aria-label="breadcrumb" class="pss-breadcrumbs d-inline-block">
+            <ol class="breadcrumb mb-0">
+              <li class="breadcrumb-item">
+                <a href="{% url 'admin:index' %}">Início</a>
+              </li>
+              <li class="breadcrumb-item active" aria-current="page">
+                {{ title }}
+              </li>
+            </ol>
+          </nav>
+        </div>
+
+        <!-- Se você quiser um espaço à direita do header (ícones/ações), pode usar aqui -->
+        <div class="pss-header-right" aria-hidden="true"></div>
+      </div>
+    </div>
+    <!-- /pss-header -->
+
     <div class="row">
 
       <!-- COLUNA ESQUERDA (conteúdo principal) -->
@@ -43,7 +67,7 @@
             <div class="small-box bg-warning pss-kpi">
               <div class="inner">
                 <h3 id="kpi-tickets-free">0</h3>
-                <p>Bilhetes à venda (rifas em ABERTO)</p>
+                <p>Bilhetes à venda</p>
               </div>
               <div class="icon"><i class="fas fa-shopping-basket"></i></div>
               <a href="{% url 'admin:app_raffles_rafflenumber_changelist' %}" class="small-box-footer">
@@ -56,7 +80,7 @@
             <div class="small-box bg-danger pss-kpi">
               <div class="inner">
                 <h3 id="kpi-tickets-sold">0</h3>
-                <p>Bilhetes vendidos (rifas em ABERTO)</p>
+                <p>Bilhetes vendidos</p>
               </div>
               <div class="icon"><i class="fas fa-check-circle"></i></div>
               <a href="{% url 'admin:app_raffles_rafflenumber_changelist' %}" class="small-box-footer">
@@ -219,5 +243,76 @@
 .card-title { font-weight: 600; }
 #pssTopSellers li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,0.08); }
 #pssTopSellers li:last-child { border-bottom: none; }
+
+/* === NOVO: faixa cinza personalizada para o dashboard ===
+   Essa faixa substitui o "efeito de linha cinza" que você via: ela fica no
+   topo da área do dashboard e contém o título + breadcrumb.
+   Ajuste --pss-header-height conforme desejar (ex: 80px).
+*/
+:root {
+  --pss-header-height: 72px; /* ajuste a altura da faixa aqui */
+  --pss-header-bg: #f3f6f8;   /* cor da faixa */
+  --pss-header-border: rgba(0,0,0,0.06);
+}
+
+.pss-header {
+  background: var(--pss-header-bg);
+  border-bottom: 1px solid var(--pss-header-border);
+  height: var(--pss-header-height);
+  display: flex;
+  align-items: center;
+  /* faz a faixa ocupar toda largura do conteúdo */
+  margin: 0 -15px 20px -15px; /* remove o padding container lateralmente para ficar alinhada com cards */
+  padding: 0 15px;
+  box-sizing: border-box;
+}
+
+/* interior para alinhar título e breadcrumb */
+.pss-header-inner {
+  width: 100%;
+  padding: 0 6px;
+}
+
+/* título e breadcrumb ficam "por cima" da faixa */
+.pss-admin-title {
+  font-size: 2.25rem;
+  font-weight: 600;
+  display: inline-block;
+  line-height: 1;
+  margin: 0;
+  padding-top: 6px; /* ajuste fino para centralizar verticalmente */
+}
+
+/* breadcrumb mais discreto e alinhado com o título */
+.pss-breadcrumbs {
+  display: inline-block;
+  margin-left: 14px;
+  vertical-align: middle;
+  margin-top: 4px;
+  font-size: 0.95rem;
+  color: rgba(0,0,0,0.6);
+}
+
+/* evita que o restante do conteúdo suba por cima da faixa */
+.content .container-fluid {
+  padding-top: 0;
+}
+
+/* remove sombras/bordas padrões conflitantes do Jazzmin (mantém neutralidade) */
+.content-header,
+.content-header::before,
+.content-header::after {
+  border-bottom: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* pequenos ajustes responsivos */
+@media (max-width: 767.98px) {
+  :root { --pss-header-height: 100px; }
+  .pss-header { height: var(--pss-header-height); margin-bottom: 12px; }
+  .pss-admin-title { display: block; font-size: 1.6rem; padding-top: 10px; }
+  .pss-breadcrumbs { display: block; margin-left: 0; margin-top: 8px; }
+}
 </style>
 {% endblock %}

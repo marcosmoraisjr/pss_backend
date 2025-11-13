@@ -13,9 +13,9 @@ from .views import admin_dashboard_view, dashboard_metrics
 
 schema_view = get_schema_view(
     openapi.Info(
-        title="PSS API",
+        title="API",
         default_version="v1",
-        description="Porto Seguro da Sorte API",
+        description="Porto Seguro da Sorte",
     ),
     public=True,
     permission_classes=[IsAuthenticated],
@@ -28,7 +28,7 @@ urlpatterns = [
     # Página de contato dentro do Admin (precisa vir antes do admin/)
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
 
-    # 🚀 === SUAS ROTAS CUSTOMIZADAS DO ADMIN DEVEM VIR ANTES ===
+    # === ROTAS CUSTOMIZADAS DO ADMIN DEVEM VIR ANTES ===
     path('admin/dashboard/', include('app_dashboard.urls', namespace='app_dashboard')),
 
     # Django Admin (deixa por último)

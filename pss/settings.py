@@ -170,9 +170,6 @@ REST_FRAMEWORK = {
     ],
 }
 
-LOGIN_REDIRECT_URL = '/dashboard/'
-LOGOUT_REDIRECT_URL = '/login/'
-
 # ===== Swagger (drf-yasg) =====
 SWAGGER_SETTINGS = {
     "USE_SESSION_AUTH": True,
@@ -183,7 +180,7 @@ SWAGGER_SETTINGS = {
 
 # ===== Auth / Login =====
 LOGIN_URL = "/admin/login/"
-LOGIN_REDIRECT_URL = "/admin/"
+LOGIN_REDIRECT_URL = "/admin/dashboard/"
 LOGOUT_REDIRECT_URL = "/admin/login/"
 
 # ===== Email (DEV: console | PROD: SMTP via .env) =====
@@ -237,6 +234,7 @@ JAZZMIN_SETTINGS = {
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/"},
     ],
+
     "show_sidebar": True,
     "show_sidebar_user_panel": True, 
     "navigation_expanded": True,
@@ -252,8 +250,10 @@ JAZZMIN_SETTINGS = {
         "app_raffles.OrderItem": "fas fa-list",
         "app_raffles.Payment": "fas fa-credit-card",
         "app_raffles.RaffleSellerLink": "fas fa-link",
+        "app_dashboard": "fas fa-chart-line",
 
     },
+    # apps que você quer esconder
     "hide_apps": [],
     "hide_models": [],
     "use_google_fonts_cdn": True,

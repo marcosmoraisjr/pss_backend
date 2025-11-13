@@ -1,0 +1,251 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}Dashboard — PSS{% endblock %}
+
+{% block content %}
+
+<!-- HEADER (título + breadcrumb + subtítulo) -->
+<div class="pss-admin-header">
+  <div class="container-fluid p-0">
+    <div class="row">
+      <div class="col-12">
+
+        <h1 class="pss-admin-title d-inline-block">{{ title }}</h1>
+
+        <nav aria-label="breadcrumb" class="pss-breadcrumbs d-inline-block">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item">
+              <a href="{% url 'admin:index' %}">Início</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+              {{ title }}
+            </li>
+          </ol>
+        </nav>
+
+        {% if subtitle %}
+        <div class="pss-admin-subtitle">{{ subtitle }}</div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Linha padrão do tema -->
+  <div class="pss-admin-header-separator"></div>
+</div>
+
+
+<!-- ========================= CONTEÚDO ========================= -->
+<section class="content" style="margin-top:8px;">
+  <div class="container-fluid">
+    <div class="row">
+
+      <!-- COLUNA PRINCIPAL -->
+      <div class="col-lg-8 col-md-12">
+
+        <!-- ========================= KPIs ========================= -->
+        <div class="row">
+
+          <!-- KPI 1 -->
+          <div class="col-lg-3 col-md-6 d-flex align-items-stretch">
+            <div class="small-box bg-info pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-raffles-open">0</h3>
+                <p>Rifas em aberto</p>
+              </div>
+              <a class="small-box-footer"
+                 href="{% url 'admin:app_raffles_raffle_changelist' %}?status=ACTIVE">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- KPI 2 -->
+          <div class="col-lg-3 col-md-6 d-flex align-items-stretch">
+            <div class="small-box bg-success pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-raffles-closed">0</h3>
+                <p>Rifas encerradas</p>
+              </div>
+              <a class="small-box-footer"
+                 href="{% url 'admin:app_raffles_raffle_changelist' %}?status=CLOSED">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- KPI 3 -->
+          <div class="col-lg-3 col-md-6 d-flex align-items-stretch">
+            <div class="small-box bg-warning pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-tickets-free">0</h3>
+                <p>Bilhetes à venda</p>
+              </div>
+              <a class="small-box-footer"
+                 href="{% url 'admin:app_raffles_rafflenumber_changelist' %}">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- KPI 4 -->
+          <div class="col-lg-3 col-md-6 d-flex align-items-stretch">
+            <div class="small-box bg-danger pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-tickets-sold">0</h3>
+                <p>Bilhetes vendidos</p>
+              </div>
+              <a class="small-box-footer"
+                 href="{% url 'admin:app_raffles_rafflenumber_changelist' %}">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- ========================= GRÁFICOS 1 ========================= -->
+        <div class="row" style="margin-top:20px;">
+
+          <div class="col-lg-6">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">Rifas</h3></div>
+              <div class="card-body"><canvas id="chartRifasGeral" height="180"></canvas></div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">Bilhetes</h3></div>
+              <div class="card-body"><canvas id="chartBilhetesStatus" height="180"></canvas></div>
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- ========================= GRÁFICOS 2 ========================= -->
+        <div class="row" style="margin-top:20px;">
+
+          <div class="col-lg-6">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">TOP Vendedores</h3></div>
+              <div class="card-body">
+                <ul id="pssTopSellers" class="list-unstyled mb-0">
+                  <li class="text-muted">Carregando…</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">TOP Rifas</h3></div>
+              <div class="card-body">
+                <canvas id="chartTopRaffles" height="200"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- ========================= AÇÕES RECENTES ========================= -->
+      <div class="col-lg-4 col-md-12">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Ações recentes</h3></div>
+          <div class="card-body">
+            {% include "admin/includes/recent_actions.html" %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+(function(){
+  const endpoint = "{{ metrics_url|escapejs }}";
+  function setText(id, val){ const el = document.getElementById(id); if(el) el.textContent = val ?? 0; }
+
+  fetch(endpoint)
+    .then(r => r.json())
+    .then(data => {
+      setText("kpi-raffles-open", data?.raffles?.open);
+      setText("kpi-raffles-closed", data?.raffles?.closed);
+      setText("kpi-tickets-free", data?.tickets?.a_venda);
+      setText("kpi-tickets-sold", data?.tickets?.vendidos);
+    })
+})();
+</script>
+
+{% endblock %}
+
+
+{% block extrastyle %}
+{{ block.super }}
+
+<style>
+
+/* ================= HEADER ================= */
+.pss-admin-header {
+  background: #f6f7f9;
+  padding: 20px 24px;
+  margin-top: 0;
+}
+.pss-admin-header-separator {
+  height: 1px;
+  background: #e6e9ed;
+  margin-top: 16px;
+}
+.pss-admin-title {
+  font-size: 28px;
+  font-weight: 500;
+  margin: 0;
+  color: #222;
+}
+.pss-admin-subtitle {
+  margin-top: 6px;
+  color: #777;
+}
+
+/* ================= KPI — FIXO NO FUNDO ================= */
+.pss-kpi {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+
+  min-height: 150px !important;
+  height: 100% !important;
+  border-radius: 10px !important;
+  padding: 18px !important;
+  color: #fff !important;
+}
+
+/* rodapé sempre colado embaixo */
+.pss-kpi .small-box-footer {
+  margin-top: auto !important;
+  display: block !important;
+  background: rgba(0,0,0,0.15) !important;
+  color: #fff !important;
+  padding: 10px !important;
+  text-align: center !important;
+  border-radius: 0 0 10px 10px !important;
+  text-decoration: none !important;
+  font-weight: 600;
+}
+.pss-kpi .small-box-footer:hover {
+  opacity: .9;
+}
+
+</style>
+{% endblock %}
