@@ -1,32 +1,37 @@
-#projeto/.github/workflows/update-readme.yml
-
 name: Executar update-readme.py
 
 on:
   push:
     branches:
-      - main  # Executa automaticamente apenas com push na branch main
-  workflow_dispatch:  # Permite execução manual via botão no GitHub Actions
+      - main
+    # evita disparar este workflow quando o push alterar esses arquivos (opcional)
+    paths-ignore:
+      - 'README.md'
+      - 'versao.txt'
+  workflow_dispatch:
 
 jobs:
   run-script:
+    # não roda se o autor do push for o próprio github-actions (evita loop)
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
 
+    # garante que o GITHUB_TOKEN pode escrever no repositório
     permissions:
-      contents: write  # Permite escrever no repositório (necessário para o push)
+      contents: write
 
     steps:
-      # Passo 1: Fazer checkout do código
-      - name: Checkout do repositório
+      - name: Checkout do repositório (fetch completo e persistência de credenciais)
         uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          persist-credentials: true
 
-      # Passo 2: Configurar ambiente Python
       - name: Configurar Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.11'
 
-      # Passo 3: Ajustar fuso horário para Brasília
       - name: Ajustar fuso horário para Brasília
         run: |
           sudo apt-get update
@@ -34,37 +39,43 @@ jobs:
           sudo ln -fs /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime
           sudo dpkg-reconfigure -f noninteractive tzdata
 
-      # Passo 4: Instalar dependências necessárias para o script
-      - name: Instalar pytz
+      - name: Instalar dependências necessárias para o script
         run: pip install pytz
 
-      # Passo 5: Executar o script Python
       - name: Executar update-readme.py
         run: python .github/workflows/update-readme.py
 
-      # Passo 6: Configurar Git para commit automático
       - name: Configurar Git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      # Passo 7: Fazer commit e push apenas se houver mudanças reais
-      - name: Commit e push do README.md e versao.txt
+      - name: Commit e push do README.md e versao.txt (apenas se houver mudanças)
+        env:
+          # se quiser usar um PAT (caso a proteção da branch bloqueie GITHUB_TOKEN),
+          # crie secrets.PAT_FOR_PUSH e descomente a linha abaixo e o bloco de push.
+          # GIT_AUTH_TOKEN: ${{ secrets.PAT_FOR_PUSH }}
         run: |
+          git add README.md versao.txt || true
           if [ -z "$(git status --porcelain)" ]; then
             echo '✅ Nenhuma mudança detectada. Nada a fazer.'
-          else
-            echo '🚀 Mudanças detectadas. Comitando arquivos...'
-            git add .
-            git commit -m '📄 Atualização automática do README.md via GitHub Actions'
-
-            echo "🔄 Tentando rebase antes do push..."
-            git pull --rebase origin main || {
-              echo '⚠️ Conflito detectado. Abortando rebase e ignorando commit.'
-              git rebase --abort || true
-              exit 0
-            }
-
-            git push
-            echo '✅ Push realizado com sucesso.'
+            exit 0
           fi
+
+          echo '🚀 Mudanças detectadas. Comitando arquivos...'
+          git commit -m '📄 Atualização automática do README.md via GitHub Actions' || true
+
+          # tenta atualizar local antes do push (rebase). Se houver conflito, aborta mas encerra com sucesso.
+          echo "🔄 Tentando rebase antes do push..."
+          if ! git pull --rebase origin main; then
+            echo '⚠️ Conflito detectado. Abortando rebase e ignorando commit.'
+            git rebase --abort || true
+            exit 0
+          fi
+
+          echo "🔀 Pushing changes..."
+          # Caso push com GITHUB_TOKEN falhe (ex: branch protegida), você pode:
+          # 1) garantir que "Allow GitHub Actions" está habilitado nas regras da branch
+          # 2) ou usar um PAT com permissões write (ver comentário abaixo)
+          git push origin HEAD:main
+          echo '✅ Push realizado com sucesso.'
