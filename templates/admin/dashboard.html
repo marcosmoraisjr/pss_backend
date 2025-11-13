@@ -9,26 +9,30 @@
 {% endblock page_title %}
 
 {% block breadcrumbs %}
-<div class="content border-bottom mb-2" style="padding-left:0; padding-right:0;">
-  <div class="container-fluid" style="padding-left:0; padding-right:0;">
-      <div class="row" style="margin-left:0; margin-right:0;">
-          <div class="col-12 col-md-auto d-flex flex-grow-1 align-items-center" style="padding-left:0;">
-              <h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
 
+  <div class="container-fluid">
+      <div class="row">
+          <div class="col-12 col-md-auto d-flex flex-grow-1 align-items-center">
+              <h1 class="h4 m-0 pr-3 mr-3 border-right"> {{ title }} </h1>
+                        
               <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="/admin/" class="active">Início</a></li>
                 <li class="breadcrumb-item">{{ title }}</li>
               </ol>
-          </div>
-      </div>
-  </div>
-</div>
+
+            </div>
+            
+        </div>
+    </div>
+
 {% endblock breadcrumbs %}
 
 {% block content %}
 <section class="content">
   <div class="container-fluid">
 
+
+    
     <div class="row">
 
       <!-- COLUNA ESQUERDA -->
@@ -236,7 +240,7 @@
 {# ===== Estilos do dashboard; NÃO altere content-header do Jazzmin aqui ===== #}
 {% block extrastyle %}
 {{ block.super }}
-<!-- <style>
+<style>
 /* === Estilos do Dashboard PSS (mantidos) === */
 /** Django-related improvements to AdminLTE UI **/
 
@@ -1166,5 +1170,5 @@ body.jazzmin-login-page {
     width: 100%;
 }
 
-</style>-->
+</style>
 {% endblock extrastyle %}
