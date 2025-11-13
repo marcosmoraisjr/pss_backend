@@ -1,130 +1,133 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
+{% load i18n static %}
+
+{% block title %}Dashboard — PSS{% endblock %}
 
 {% block content %}
 <section class="content" style="margin-top:8px;">
   <div class="container-fluid">
-
-    <!-- ===== PRIMEIRA LINHA: 4 CARDS (MESMO TAMANHO) ===== -->
     <div class="row">
 
-      <!-- Rifas em aberto -->
-      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
-        <div class="small-box bg-info pss-kpi">
-          <div class="inner">
-            <h3 id="kpi-raffles-open">0</h3>
-            <p>Rifas em aberto</p>
-          </div>
-          <div class="icon"><i class="fas fa-ticket-alt"></i></div>
-          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=ACTIVE" class="small-box-footer">
-            Mais info <i class="fas fa-arrow-circle-right"></i>
-          </a>
-        </div>
-      </div>
+      <!-- COLUNA ESQUERDA (conteúdo principal) -->
+      <div class="col-lg-8 col-md-12">
 
-      <!-- Rifas encerradas -->
-      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
-        <div class="small-box bg-success pss-kpi">
-          <div class="inner">
-            <h3 id="kpi-raffles-closed">0</h3>
-            <p>Rifas encerradas</p>
+        <!-- PRIMEIRA LINHA -->
+        <div class="row">
+          <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
+            <div class="small-box bg-info pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-raffles-open">0</h3>
+                <p>Rifas em aberto</p>
+              </div>
+              <div class="icon"><i class="fas fa-ticket-alt"></i></div>
+              <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=ACTIVE" class="small-box-footer">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
           </div>
-          <div class="icon"><i class="fas fa-lock"></i></div>
-          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=CLOSED" class="small-box-footer">
-            Mais info <i class="fas fa-arrow-circle-right"></i>
-          </a>
-        </div>
-      </div>
 
-      <!-- Bilhetes à venda -->
-      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
-        <div class="small-box bg-warning pss-kpi">
-          <div class="inner">
-            <h3 id="kpi-tickets-free">0</h3>
-            <p>Bilhetes à venda (rifas em ABERTO)</p>
+          <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
+            <div class="small-box bg-success pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-raffles-closed">0</h3>
+                <p>Rifas encerradas</p>
+              </div>
+              <div class="icon"><i class="fas fa-lock"></i></div>
+              <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=CLOSED" class="small-box-footer">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
           </div>
-          <div class="icon"><i class="fas fa-shopping-basket"></i></div>
-          <a href="{% url 'admin:app_raffles_rafflenumber_changelist' %}" class="small-box-footer">
-            Mais info <i class="fas fa-arrow-circle-right"></i>
-          </a>
-        </div>
-      </div>
 
-      <!-- Bilhetes vendidos -->
-      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
-        <div class="small-box bg-danger pss-kpi">
-          <div class="inner">
-            <h3 id="kpi-tickets-sold">0</h3>
-            <p>Bilhetes vendidos (rifas em ABERTO)</p>
+          <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
+            <div class="small-box bg-warning pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-tickets-free">0</h3>
+                <p>Bilhetes à venda (rifas em ABERTO)</p>
+              </div>
+              <div class="icon"><i class="fas fa-shopping-basket"></i></div>
+              <a href="{% url 'admin:app_raffles_rafflenumber_changelist' %}" class="small-box-footer">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
           </div>
-          <div class="icon"><i class="fas fa-check-circle"></i></div>
-          <a href="{% url 'admin:app_raffles_rafflenumber_changelist' %}" class="small-box-footer">
-            Mais info <i class="fas fa-arrow-circle-right"></i>
-          </a>
+
+          <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch">
+            <div class="small-box bg-danger pss-kpi">
+              <div class="inner">
+                <h3 id="kpi-tickets-sold">0</h3>
+                <p>Bilhetes vendidos (rifas em ABERTO)</p>
+              </div>
+              <div class="icon"><i class="fas fa-check-circle"></i></div>
+              <a href="{% url 'admin:app_raffles_rafflenumber_changelist' %}" class="small-box-footer">
+                Mais info <i class="fas fa-arrow-circle-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEGUNDA LINHA -->
+        <div class="row" style="margin-top:20px;">
+          <div class="col-lg-6 col-md-12">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">Rifas (Abertas × Encerradas)</h3></div>
+              <div class="card-body">
+                <canvas id="chartRifasGeral" height="180"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-6 col-md-12">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">Bilhetes por status (rifas em ABERTO)</h3></div>
+              <div class="card-body">
+                <canvas id="chartBilhetesStatus" height="180"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TERCEIRA LINHA -->
+        <div class="row" style="margin-top:20px;">
+          <div class="col-lg-6 col-md-12">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">TOP-5 vendedores (acumulado)</h3></div>
+              <div class="card-body">
+                <ul id="pssTopSellers" class="list-unstyled mb-0">
+                  <li class="text-muted">Carregando…</li>
+                </ul>
+                <small class="text-muted d-block mt-2">* Para “mês corrente”, é necessário carimbo de data por venda.</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-6 col-md-12">
+            <div class="card h-100">
+              <div class="card-header"><h3 class="card-title">TOP-5 rifas — Vendidos × Disponíveis</h3></div>
+              <div class="card-body">
+                <canvas id="chartTopRaffles" height="200"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <!-- /col esquerda -->
+
+      <!-- COLUNA DIREITA: AÇÕES RECENTES -->
+      <div class="col-lg-4 col-md-12">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">{% trans "Ações recentes" %}</h3>
+          </div>
+          <div class="card-body">
+            {% include "admin/includes/recent_actions.html" %}
+          </div>
         </div>
       </div>
+      <!-- /col direita -->
 
     </div>
-
-    <!-- ===== SEGUNDA LINHA: Rosca + Barras ===== -->
-    <div class="row">
-      <!-- Rosca única: Rifas (Abertas × Encerradas) -->
-      <div class="col-lg-6 col-md-12">
-        <div class="card h-100">
-          <div class="card-header">
-            <h3 class="card-title">Rifas (Abertas × Encerradas)</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartRifasGeral" height="180"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- Barras: Bilhetes por status nas rifas em ABERTO -->
-      <div class="col-lg-6 col-md-12">
-        <div class="card h-100">
-          <div class="card-header">
-            <h3 class="card-title">Bilhetes por status (rifas em ABERTO)</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartBilhetesStatus" height="180"></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===== TERCEIRA LINHA: TOP-5 (MESMO TAMANHO 50/50) ===== -->
-    <div class="row">
-      <!-- TOP-5 vendedores (acumulado) -->
-      <div class="col-lg-6 col-md-12">
-        <div class="card h-100">
-          <div class="card-header">
-            <h3 class="card-title">TOP-5 vendedores (acumulado)</h3>
-          </div>
-          <div class="card-body">
-            <ul id="pssTopSellers" class="list-unstyled mb-0">
-              <li class="text-muted">Carregando…</li>
-            </ul>
-            <small class="text-muted d-block mt-2">
-              * Para “mês corrente”, é necessário carimbo de data por venda.
-            </small>
-          </div>
-        </div>
-      </div>
-
-      <!-- TOP-5 rifas — Vendidos × Disponíveis -->
-      <div class="col-lg-6 col-md-12">
-        <div class="card h-100">
-          <div class="card-header">
-            <h3 class="card-title">TOP-5 rifas — Vendidos × Disponíveis</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartTopRaffles" height="200"></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
-
   </div>
 </section>
 
@@ -133,7 +136,7 @@
 
 <script>
 (function () {
-  const endpoint = "{% url 'admin_dashboard_metrics' %}";
+  const endpoint = "{{ metrics_url|escapejs }}";
 
   function setText(id, value) {
     const el = document.getElementById(id);
@@ -143,13 +146,11 @@
   fetch(endpoint, { credentials: "same-origin" })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(data => {
-      // === KPIs ===
       setText("kpi-raffles-open", data?.raffles?.open);
       setText("kpi-raffles-closed", data?.raffles?.closed);
       setText("kpi-tickets-free", data?.tickets?.a_venda);
       setText("kpi-tickets-sold", data?.tickets?.vendidos);
 
-      // === Rosca Rifas Abertas × Encerradas ===
       const openCount = data?.raffles?.open ?? 0;
       const closedCount = data?.raffles?.closed ?? 0;
       const total = openCount + closedCount;
@@ -157,44 +158,21 @@
         type: "doughnut",
         data: {
           labels: ["Abertas", "Encerradas"],
-          datasets: [{
-            data: [openCount, closedCount],
-            backgroundColor: ["#22c55e", "#f59e0b"],
-          }]
+          datasets: [{ data: [openCount, closedCount], backgroundColor: ["#22c55e", "#f59e0b"] }]
         },
-        options: {
-          responsive: true,
-          cutout: "65%",
-          plugins: {
-            legend: { position: "bottom" },
-            tooltip: {
-              callbacks: {
-                label: ctx => `${ctx.label}: ${ctx.parsed} (${total ? ((ctx.parsed / total) * 100).toFixed(1) : 0}%)`
-              }
-            }
-          }
-        }
+        options: { responsive: true, cutout: "65%", plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed} (${total ? ((ctx.parsed/total)*100).toFixed(1) : 0}%)` } } } }
       });
 
-      // === Barras Bilhetes por status ===
       const t = data?.tickets || {};
       new Chart(document.getElementById("chartBilhetesStatus"), {
         type: "bar",
         data: {
           labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
-          datasets: [{
-            label: "Qtd",
-            data: [t.em_aberto ?? 0, t.a_venda ?? 0, t.em_caixa ?? 0, t.vendidos ?? 0]
-          }]
+          datasets: [{ label: "Qtd", data: [t.em_aberto ?? 0, t.a_venda ?? 0, t.em_caixa ?? 0, t.vendidos ?? 0] }]
         },
-        options: {
-          responsive: true,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } }
-        }
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
       });
 
-      // === TOP-5 VENDEDORES ===
       const ul = document.getElementById("pssTopSellers");
       if (ul) {
         ul.innerHTML = "";
@@ -208,7 +186,6 @@
         }
       }
 
-      // === TOP-5 RIFAS (vendidos × disponíveis) — opcional ===
       const top = Array.isArray(data.top_raffles) ? data.top_raffles : null;
       const canvasTop = document.getElementById("chartTopRaffles");
       if (top && canvasTop) {
@@ -217,25 +194,12 @@
         const avail = top.map(r => r.available);
         new Chart(canvasTop, {
           type: "bar",
-          data: {
-            labels,
-            datasets: [
-              { label: "Vendidos", data: sold, backgroundColor: "#ef4444" },
-              { label: "Disponíveis", data: avail, backgroundColor: "#22c55e" }
-            ]
-          },
-          options: {
-            indexAxis: "y",
-            responsive: true,
-            plugins: { legend: { position: "bottom" } },
-            scales: { x: { beginAtZero: true, stacked: true }, y: { stacked: true } }
-          }
+          data: { labels, datasets: [{ label: "Vendidos", data: sold, backgroundColor: "#ef4444" }, { label: "Disponíveis", data: avail, backgroundColor: "#22c55e" }] },
+          options: { indexAxis: "y", responsive: true, plugins: { legend: { position: "bottom" } }, scales: { x: { beginAtZero: true, stacked: true }, y: { stacked: true } } }
         });
       } else if (canvasTop) {
         const holder = canvasTop.parentElement;
-        if (holder) {
-          holder.innerHTML = '<div class="text-muted">Sem dados de TOP-5 rifas (opcional).</div>';
-        }
+        if (holder) holder.innerHTML = '<div class="text-muted">Sem dados de TOP-5 rifas (opcional).</div>';
       }
     })
     .catch(err => console.error("[dashboard]", err));
@@ -246,53 +210,14 @@
 {% block extrastyle %}
 {{ block.super }}
 <style>
-/* === Estilos do Dashboard PSS === */
-
-/* Espaçamento entre linhas de conteúdo */
-.content .row + .row {
-  margin-top: 20px;
-}
-
-/* Uniformiza os cards (small-boxes) */
-.pss-kpi {
-  width: 100%;
-  min-height: 140px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  border-radius: 8px;
-}
-
-/* Título numérico dos cards */
-.pss-kpi .inner h3 {
-  font-size: 2.2rem;
-  font-weight: 700;
-}
-
-/* Padding interno */
-.small-box .inner {
-  padding: 15px;
-}
-
-/* Cartões das seções de gráfico e listas */
-.card.h-100 {
-  height: 100%;
-}
-
-/* Título das seções */
-.card-title {
-  font-weight: 600;
-}
-
-/* Lista de TOP vendedores */
-#pssTopSellers li {
-  display: flex;
-  justify-content: space-between;
-  padding: 6px 0;
-  border-bottom: 1px dashed rgba(0, 0, 0, 0.08);
-}
-#pssTopSellers li:last-child {
-  border-bottom: none;
-}
+/* === Estilos do Dashboard PSS (mantidos) === */
+.content .row + .row { margin-top: 20px; }
+.pss-kpi { width: 100%; min-height: 140px; display: flex; flex-direction: column; justify-content: space-between; border-radius: 8px; color: #fff; }
+.pss-kpi .inner h3 { font-size: 2.2rem; font-weight: 700; margin: 0; }
+.small-box .inner { padding: 15px; }
+.card.h-100 { height: 100%; }
+.card-title { font-weight: 600; }
+#pssTopSellers li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,0.08); }
+#pssTopSellers li:last-child { border-bottom: none; }
 </style>
 {% endblock %}

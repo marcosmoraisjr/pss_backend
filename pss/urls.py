@@ -29,8 +29,7 @@ urlpatterns = [
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
 
     # 🚀 === SUAS ROTAS CUSTOMIZADAS DO ADMIN DEVEM VIR ANTES ===
-    path("admin/dashboard/", admin_dashboard_view, name="admin_dashboard"),
-    path("admin/dashboard-metrics/", dashboard_metrics, name="admin_dashboard_metrics"),
+    path('admin/dashboard/', include('app_dashboard.urls', namespace='app_dashboard')),
 
     # Django Admin (deixa por último)
     path("admin/", admin.site.urls),

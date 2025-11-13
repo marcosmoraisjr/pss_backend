@@ -56,6 +56,7 @@ INSTALLED_APPS = [
 
     # Domínio
     "app_raffles",
+    'app_dashboard',
     
 ]
 
