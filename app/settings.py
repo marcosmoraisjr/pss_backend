@@ -39,7 +39,10 @@ if DEBUG and not CSRF_TRUSTED_ORIGINS:
 
 # ===== Apps =====
 INSTALLED_APPS = [
+    # tema...
     "jazzmin",
+
+    # apps Django...
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -47,15 +50,16 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
      
-    "rest_framework",
-    "corsheaders",
-    "drf_yasg",
+    # bibliotecas
+    "rest_framework",       # APIs REST/CRUD
+    "corsheaders",          # CORS para APIs permite Frontend React consumir API
+    "drf_yasg",             # Endpoint /swagger/ mostrando rotas
 
-    # Domínio
+    # apps de domínoi (uso prefixo app_)
     'app_dashboard',        #metricas e gráficos
     "app_core",             #configs gerais
     "app_raffles",          #lógica de rifas
-    "app_users",            #tudo sobre usuários (mesmo que use o User nativo)
+    'app_users.apps.AppUsersConfig',            #tudo sobre usuários (mesmo que use o User nativo)
 ]
 
 # ===== Middleware =====
@@ -159,13 +163,15 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # ===== DRF =====
 REST_FRAMEWORK = {
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.AllowAny",
+    ],
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.BasicAuthentication",
     ],
-    "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.AllowAny",
-    ],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 10,
 }
 
 # ===== Swagger (drf-yasg) =====
