@@ -1,4 +1,4 @@
-# app_users/views.py
+# app_users/views.py (COMPLETO E CORRIGIDO)
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 # Importações do DRF
@@ -17,7 +17,8 @@ from django.shortcuts import get_object_or_404
 from django.conf import settings
 from django.urls import reverse
 # Importações Locais
-from app_core.models import Profile 
+# CORREÇÃO: Importa Profile do novo local (app_users.models)
+from .models import Profile 
 import hashlib, os
 from django.db.models.base import Model as Model 
 
@@ -41,7 +42,15 @@ IMAGE_RESPONSE = {
 # --- Fim Configuração Swagger ---
 
 
-# --- Views e Utilitários para Avatar (Mantidos) ---
+def user_avatar_url(user):
+    """
+    Callable usado pelo Jazzmin (JAZZMIN_SETTINGS['user_avatar']).
+    Retorna SEMPRE a URL /users/avatar/me/ (nova localização).
+    """
+    # ATUALIZAÇÃO: Aponta para a nova localização da rota em app_users
+    # Certifique-se que o namespace 'users-avatar-me' ou similar esteja configurado.
+    # Assumindo que a nova rota terá o nome 'users-avatar-me' no novo app_users.urls
+    return reverse("users-avatar-me")
 
 # --- util: caminho e resposta do fallback ---
 def _default_avatar_path() -> str:
@@ -77,7 +86,7 @@ class UsersAvatarView(APIView):
     permission_classes = [permissions.IsAuthenticated] 
 
     @swagger_auto_schema(
-        tags=["Usuários"], # <<--- ALTERADO AQUI
+        tags=["Usuários"], 
         operation_summary="Visualizar o avatar de um usuário por ID.",
         responses=IMAGE_RESPONSE,
         manual_parameters=[
@@ -92,6 +101,7 @@ class UsersAvatarView(APIView):
     @etag(_etag)
     def get(self, request, user_id: int) -> HttpResponse:
         user = get_object_or_404(User, pk=user_id)
+        # O related_name 'profile' é usado para buscar o Profile do usuário.
         p = getattr(user, "profile", None)
 
         if not p or not p.avatar_bytes:
@@ -113,7 +123,7 @@ class UsersAvatarMeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     @swagger_auto_schema(
-        tags=["Usuários"], # <<--- ALTERADO AQUI
+        tags=["Usuários"], 
         operation_summary="Visualizar o avatar do usuário autenticado (eu).",
         responses=IMAGE_RESPONSE
     )

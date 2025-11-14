@@ -10,18 +10,6 @@ from app_raffles.models import Raffle, RaffleNumber
 from django.conf import settings
 from django.urls import reverse # Mantida se for usada em outras funções do app_core
 
-
-def user_avatar_url(user):
-    """
-    Callable usado pelo Jazzmin (JAZZMIN_SETTINGS['user_avatar']).
-    Retorna SEMPRE a URL /users/avatar/me/ (nova localização).
-    """
-    # ATUALIZAÇÃO: Aponta para a nova localização da rota em app_users
-    # Certifique-se que o namespace 'users-avatar-me' ou similar esteja configurado.
-    # Assumindo que a nova rota terá o nome 'users-avatar-me' no novo app_users.urls
-    return reverse("users-avatar-me")
-
-
 @staff_member_required
 def admin_dashboard_metrics(request):
     """

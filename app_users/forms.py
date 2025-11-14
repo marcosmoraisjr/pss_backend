@@ -1,6 +1,6 @@
-#app_core/forms.py
+# app_users/forms.py (COMPLETO E CORRIGIDO)
 from django import forms
-from .models import Profile
+from .models import Profile # IMPORTA O MODELO LOCAL AGORA
 
 from io import BytesIO
 from PIL import Image, ImageOps
