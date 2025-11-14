@@ -180,6 +180,12 @@ SWAGGER_SETTINGS = {
     "LOGIN_URL": "/admin/login/",
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
+      "TAGS": [
+        {"name": "Usuários", "description": "Rotas relacionadas a usuários"},
+        {"name": "Grupos", "description": "Rotas relacionadas a grupos"},
+        {"name": "Rifas", "description": "Rotas relacionadas a rifas"},
+        {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes"},
+    ],
 }
 
 # ===== Auth / Login =====

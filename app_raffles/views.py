@@ -1,18 +1,11 @@
-# app_raffles/views.py  — substitua/atualize RaffleViewSet com este código
-
+# app_raffles/views.py
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
-# app_raffles/views.py  (adicionar no final do arquivo)
-from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.http import FileResponse, HttpResponseRedirect, Http404
-from django.shortcuts import get_object_or_404
-from django.core.files.storage import default_storage
-import os
+from drf_yasg.utils import swagger_auto_schema # Importar drf-yasg
 
 from .models import Raffle, RaffleNumber
 from .serializers import (
@@ -30,12 +23,38 @@ class RaffleNumberViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = RaffleNumberSerializer
 
+    # Aplicando a tag "Bilhetes" a todos os métodos padrão
+    @swagger_auto_schema(tags=["Bilhetes"])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Bilhetes"])
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Bilhetes"])
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Bilhetes"])
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Bilhetes"])
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Bilhetes"])
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
     # Exemplo: endpoint custom para marcar número como vendido
     # @action(detail=True, methods=['post'])
+    # @swagger_auto_schema(tags=['Bilhetes']) # Aplicando a tag "Bilhetes" ao método customizado
     # def sell(self, request, pk=None):
-    #     numero = self.get_object()
-    #     # implementar lógica de venda
-    #     return Response({'detail': 'implement sell logic'}, status=200)
+    #       numero = self.get_object()
+    #       # implementar lógica de venda
+    #       return Response({'detail': 'implement sell logic'}, status=200)
 
 
 class RaffleViewSet(viewsets.ModelViewSet):
@@ -53,7 +72,34 @@ class RaffleViewSet(viewsets.ModelViewSet):
             return RaffleWriteSerializer
         return RaffleReadSerializer
 
-    @action(detail=True, methods=["post"], url_path="gerar-numeros", url_name="gerar_numeros")
+    # Aplicando a tag "Rifas" a todos os métodos padrão:
+    @swagger_auto_schema(tags=["Rifas"])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Rifas"])
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Rifas"])
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Rifas"])
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Rifas"])
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["Rifas"])
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
+    # Aplicando a tag "Rifas" ao método action generate_numbers
+    @action(detail=True, methods=["post"], url_path="generate_numbers", url_name="generate_numbers")
+    @swagger_auto_schema(tags=["Rifas"])
     def generate_numbers(self, request, pk=None):
         raffle = self.get_object()
         if raffle.status == Raffle.Status.CANCELADA:
@@ -62,7 +108,9 @@ class RaffleViewSet(viewsets.ModelViewSet):
             total = raffle.generate_numbers_by_digits()
         return Response({"mensagem": f"{total} bilhetes gerados com sucesso.", "total": total})
 
+    # Aplicando a tag "Rifas" ao método action metrics
     @action(detail=False, methods=["get"], url_path="metrics", url_name="metrics")
+    @swagger_auto_schema(tags=["Rifas"])
     def metrics(self, request):
         """
         Retorna métricas para o dashboard:
@@ -134,75 +182,8 @@ class RaffleViewSet(viewsets.ModelViewSet):
             payload = {
                 "counts": counts,
                 "nearest_raffles": nearest_list,
+                "nearest_raffles": nearest_list,
             }
             return Response(payload, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"detail": "Erro ao gerar métricas: " + str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-def core_avatar(request, user_id):
-    """
-    Rota pública que retorna (ou redireciona para) o avatar do usuário.
-    Procura por campos comuns no model de usuário e tenta:
-      - se for URL absoluta -> redireciona (HttpResponseRedirect)
-      - se for File/Image no storage -> retorna FileResponse
-      - senão -> redireciona para avatar default estático
-    """
-    User = get_user_model()
-    user = get_object_or_404(User, pk=user_id)
-
-    # nomes comuns usados para avatar no modelo de usuário
-    candidate_fields = [
-        "avatar",
-        "avatar_url",
-        "image",
-        "photo",
-        "picture",
-        "profile_image",
-        "profile_photo",
-    ]
-
-    for field in candidate_fields:
-        if not hasattr(user, field):
-            continue
-        val = getattr(user, field)
-        if not val:
-            continue
-
-        # se o campo for um FieldFile (ImageField/FileField)
-        if hasattr(val, "url"):
-            try:
-                url = val.url
-            except Exception:
-                url = None
-        else:
-            # pode ser uma string (URL salva como CharField/URLField)
-            url = str(val).strip() if isinstance(val, (str,)) else None
-
-        if not url:
-            continue
-
-        # se for URL absoluta, redireciona para ela (CDN, S3, etc.)
-        if url.startswith("http://") or url.startswith("https://"):
-            return HttpResponseRedirect(url)
-
-        # caso contrário, tentamos servir do storage local
-        # val.path funciona quando é FieldFile e há filesystem storage
-        file_path = None
-        try:
-            if hasattr(val, "path"):
-                file_path = val.path
-            else:
-                # tenta resolver via default_storage (pode falhar em alguns storages)
-                if hasattr(default_storage, "path"):
-                    file_path = default_storage.path(url)
-                else:
-                    file_path = os.path.join(getattr(settings, "MEDIA_ROOT", ""), url.lstrip("/"))
-        except Exception:
-            file_path = None
-
-        if file_path and os.path.exists(file_path):
-            return FileResponse(open(file_path, "rb"))
-
-    # fallback: avatar padrão estático (ajuste se necessário)
-    default_static = "/static/vendor/adminlte/img/user2-160x160.jpg"
-    return HttpResponseRedirect(default_static)

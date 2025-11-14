@@ -5,7 +5,7 @@ services:
   db:
     image: postgres:16
     container_name: pss_db
-    restart: always
+    restart: no
     environment:
       POSTGRES_DB: ${DB_NAME:-pss_db}
       POSTGRES_USER: ${DB_USER:-pss_user}
@@ -19,7 +19,7 @@ services:
   pgadmin:
     image: dpage/pgadmin4
     container_name: pss_pgadmin
-    restart: always
+    restart: no
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
