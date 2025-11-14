@@ -1,7 +1,11 @@
+# app_core/urls.py
 from django.urls import path
-from .views import avatar, avatar_me
+# Removidas: from .views import avatar, avatar_me
+from .views import admin_dashboard_metrics
 
 urlpatterns = [
-    path("avatar/me/", avatar_me, name="core-avatar-me"),
-    path("avatar/<int:user_id>/", avatar, name="core-avatar"),
+    # Removidas:
+    # path("avatar/me/", avatar_me, name="core-avatar-me"),
+    # path("avatar/<int:user_id>/", avatar, name="core-avatar"),
+    path("dashboard-metrics/", admin_dashboard_metrics, name="admin-dashboard-metrics"),
 ]

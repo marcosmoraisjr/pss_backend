@@ -1,9 +1,5 @@
-# -*- coding: utf-8 -*-
-#
+# app/urls.py
 # Arquivo de configuração de URLs (rotas) principal do projeto.
-# Este arquivo gerencia rotas do Django Admin, Views customizadas e Endpoints da API (DRF).
-
-# --- IMPORTS PADRÃO DO DJANGO ---
 from django.contrib import admin
 from django.urls import path, re_path, include
 from django.views.generic import RedirectView
@@ -16,20 +12,38 @@ from drf_yasg import openapi
 from rest_framework.permissions import IsAuthenticated
 
 # --- IMPORTS DE VIEWS LOCAIS ---
+# Views locais (mantidas)
 from .views_contact import contato_suporte_admin
-from .views import admin_dashboard_view, dashboard_metrics # Views importadas, mesmo que não usadas diretamente em urlpatterns.
+from .views import admin_dashboard_view, dashboard_metrics 
+
+# --- IMPORTAÇÕES DE MÓDULOS DE URL PARA SWAGGER ---
+# Importa os módulos de URL diretamente para que o Swagger possa inspecioná-los.
+import app_core.urls
+import app_users.urls # <<--- IMPORTADO
+import app_raffles.urls
+
 
 # --- CONFIGURAÇÃO DRF-YASG (SWAGGER/OPENAPI) ---
+# Lista explícita de padrões de URL que o Swagger deve documentar.
+# É crucial para incluir rotas de função (como o avatar) que estão em 'include()'.
+API_PATTERNS = [
+    path("api/v1/", include(app_core.urls)),
+    path("api/v1/", include(app_users.urls)), # <<--- INCLUSÃO EXPLÍCITA
+    path("api/v1/", include(app_raffles.urls)),
+]
+
 # Define a view do schema para a documentação da API.
 schema_view = get_schema_view(
     openapi.Info(
-        title="Porto Seguro da Sorte API", # Nome da sua API
+        title="Porto Seguro da Sorte API",
         default_version="v1",
         description="Endpoints para manipulação do modelo de Usuário nativo do Django e APIs customizadas do projeto.",
     ),
     public=True,
     # Acesso à documentação (schema) requer que o usuário esteja autenticado.
     permission_classes=[IsAuthenticated],
+    # INCLUI O ARGUMENTO 'PATTERNS' QUE FORÇA A INSPEÇÃO DE TODAS AS ROTAS DO SEU API/V1
+    patterns=API_PATTERNS,
 )
 
 # --- DEFINIÇÃO DE URL PATTERNS ---
@@ -39,42 +53,28 @@ urlpatterns = [
     path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root_redirect"),
 
     # Rota customizada de Contato/Suporte dentro do Admin.
-    # Deve ser definida antes da rota genérica 'admin/'.
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
 
     # Inclusão de rotas customizadas para o Dashboard Administrativo.
     path('admin/dashboard/', include('app_dashboard.urls', namespace='app_dashboard')),
 
-    # Rota principal do Django Admin (deve ser a última rota da seção Admin).
+    # Rota principal do Django Admin.
     path("admin/", admin.site.urls),
 
     # =======================================================
     # 2. ROTAS DE AUTENTICAÇÃO
     # =======================================================
-
-    # Rotas de autenticação padrão do Django (ex: /accounts/login/, /accounts/logout/, etc.).
     path("accounts/", include("django.contrib.auth.urls")),
-
-    # Rotas do Rest Framework para autenticação (útil para a Browsable API, ex: /api-auth/login/).
     path("api-auth/", include("rest_framework.urls")),
 
 
     # =======================================================
-    # 3. ROTAS DA API (VERSÃO V1) - Ordenadas para o Swagger
+    # 3. ROTAS DA API (VERSÃO V1)
     #
-    # A ordem dos includes aqui define a ordem no Swagger UI:
-    # 1. app_core (hello)
-    # 2. app_users (users, groups)
-    # 3. app_raffles (rifas, numeros)
+    # Estas rotas permanecem para o roteamento do Django funcionar.
     # =======================================================
-
-    # 1. Core API (Geral / Health Check / 'hello/') - Antiga rota '/core/' agora sob /api/v1/
     path("api/v1/", include("app_core.urls")),
-
-    # 2. Usuários e Autenticação ('users/', 'groups/')
     path("api/v1/", include("app_users.urls")),
-
-    # 3. Loterias ('rifas/', 'numeros/')
     path("api/v1/", include("app_raffles.urls")),
 
 
@@ -97,6 +97,5 @@ urlpatterns = [
 ]
 
 # Configuração condicional de arquivos estáticos e de mídia
-# Serve arquivos de mídia (uploads) apenas quando o Django está em modo DEBUG (desenvolvimento).
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

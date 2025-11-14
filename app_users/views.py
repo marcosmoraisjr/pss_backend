@@ -1,19 +1,141 @@
 # app_users/views.py
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+# Importações do DRF
 from rest_framework import viewsets, permissions, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.http import FileResponse, HttpResponseRedirect, Http404
-from django.shortcuts import get_object_or_404
-from django.core.files.storage import default_storage
+from rest_framework.views import APIView 
+# Importações do Swagger
 from drf_yasg.utils import swagger_auto_schema
-import os
+from drf_yasg import openapi
+# Importações do Django
+from django.http import HttpResponse, HttpResponseNotFound, FileResponse
+from django.contrib.auth.decorators import login_required 
+from django.views.decorators.http import etag
+from django.shortcuts import get_object_or_404
+from django.conf import settings
+from django.urls import reverse
+# Importações Locais
+from app_core.models import Profile 
+import hashlib, os
+from django.db.models.base import Model as Model 
 
 from .serializers import UserSerializer, GroupSerializer
 
 User = get_user_model()
 
+
+# --- Configuração Swagger para Avatares ---
+# Define a resposta esperada, que é um arquivo de imagem (binário)
+IMAGE_RESPONSE = {
+    '200': openapi.Response(
+        description="Retorna a imagem do avatar (image/png ou image/webp).",
+        schema=openapi.Schema(type=openapi.TYPE_FILE),
+        examples={'image/png': '[Bytes de Imagem]'}
+    ),
+    '404': openapi.Response(
+        description="Imagem padrão não encontrada (se o fallback falhar)."
+    )
+}
+# --- Fim Configuração Swagger ---
+
+
+# --- Views e Utilitários para Avatar (Mantidos) ---
+
+# --- util: caminho e resposta do fallback ---
+def _default_avatar_path() -> str:
+    """Retorna o caminho completo para a imagem de avatar padrão."""
+    return os.path.join(settings.BASE_DIR, "static", "img", "default_avatar.png")
+
+def _default_avatar_response() -> HttpResponse | HttpResponseNotFound | FileResponse:
+    """Retorna a resposta HTTP com a imagem de avatar padrão ou 404."""
+    path = _default_avatar_path()
+    if os.path.exists(path):
+        return FileResponse(open(path, "rb"), content_type="image/png")
+    return HttpResponseNotFound("default_avatar.png não encontrado.")
+
+
+def _etag(request, user_id):
+    """
+    Função ETag para o avatar por ID de usuário, usada como cache.
+    """
+    p = Profile.objects.filter(user_id=user_id).only("avatar_bytes").first()
+    if not p or not p.avatar_bytes:
+        return "default-avatar"
+    return hashlib.md5(p.avatar_bytes).hexdigest()
+
+
+# --- ROTAS DE AVATAR CONVERTIDAS PARA CLASSES APIView ---
+
+# Rota de avatar por ID (Substitui a função users_avatar)
+class UsersAvatarView(APIView):
+    """
+    Retorna o avatar de um usuário pelo ID.
+    Requer autenticação.
+    """
+    permission_classes = [permissions.IsAuthenticated] 
+
+    @swagger_auto_schema(
+        tags=["Usuários"], # <<--- ALTERADO AQUI
+        operation_summary="Visualizar o avatar de um usuário por ID.",
+        responses=IMAGE_RESPONSE,
+        manual_parameters=[
+            openapi.Parameter(
+                'user_id', 
+                openapi.IN_PATH, 
+                description="ID do usuário para buscar o avatar.", 
+                type=openapi.TYPE_INTEGER
+            )
+        ]
+    )
+    @etag(_etag)
+    def get(self, request, user_id: int) -> HttpResponse:
+        user = get_object_or_404(User, pk=user_id)
+        p = getattr(user, "profile", None)
+
+        if not p or not p.avatar_bytes:
+            return _default_avatar_response()
+
+        ct = p.avatar_content_type or "application/octet-stream"
+        resp = HttpResponse(p.avatar_bytes, content_type=ct)
+        resp["Content-Disposition"] = f'inline; filename="{p.avatar_name or "avatar"}"'
+        resp["Cache-Control"] = "max-age=3600, public"
+        return resp
+
+
+# Rota de avatar do usuário logado (Substitui a função users_avatar_me)
+class UsersAvatarMeView(APIView):
+    """
+    Retorna o avatar do usuário atualmente autenticado (eu).
+    Requer autenticação.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @swagger_auto_schema(
+        tags=["Usuários"], # <<--- ALTERADO AQUI
+        operation_summary="Visualizar o avatar do usuário autenticado (eu).",
+        responses=IMAGE_RESPONSE
+    )
+    def get(self, request) -> HttpResponse:
+        prof = getattr(request.user, "profile", None)
+        
+        if prof and getattr(prof, "avatar_bytes", None):
+            ct = prof.avatar_content_type or "application/octet-stream"
+            resp = HttpResponse(prof.avatar_bytes, content_type=ct)
+            resp["Content-Disposition"] = f'inline; filename="{prof.avatar_name or "avatar"}"'
+            resp["Cache-Control"] = "max-age=3600, public"
+            try:
+                # Lógica ETag/Cache-Control
+                resp["ETag"] = hashlib.md5(prof.avatar_bytes).hexdigest()
+            except Exception:
+                pass
+            return resp
+
+        return _default_avatar_response()
+
+
+# --- ViewSets DRF (Conteúdo Original) ---
 
 class IsAdminOrReadOnly(permissions.BasePermission):
     """
@@ -109,54 +231,3 @@ class GroupViewSet(viewsets.ModelViewSet):
     @swagger_auto_schema(tags=["Grupos"])
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
-
-
-def user_avatar(request, user_id):
-    """
-    Rota pública que retorna (ou redireciona para) o avatar do usuário.
-    """
-    user = get_object_or_404(User, pk=user_id)
-
-    candidate_fields = [
-        "avatar", "avatar_url", "image", "photo", "picture",
-        "profile_image", "profile_photo",
-    ]
-
-    for field in candidate_fields:
-        if not hasattr(user, field):
-            continue
-        val = getattr(user, field)
-        if not val:
-            continue
-
-        url = None
-        if hasattr(val, "url"):
-            try:
-                url = val.url
-            except Exception:
-                pass
-        elif isinstance(val, str):
-            url = val.strip()
-
-        if not url:
-            continue
-
-        if url.startswith("http://") or url.startswith("https://"):
-            return HttpResponseRedirect(url)
-
-        file_path = None
-        try:
-            if hasattr(val, "path"):
-                file_path = val.path
-            elif hasattr(default_storage, "path"):
-                file_path = default_storage.path(url)
-            else:
-                from django.conf import settings
-                file_path = os.path.join(getattr(settings, "MEDIA_ROOT", ""), url.lstrip("/"))
-        except Exception:
-            file_path = None
-
-        if file_path and os.path.exists(file_path):
-            return FileResponse(open(file_path, "rb"))
-
-    return HttpResponseRedirect("/static/vendor/adminlte/img/user2-160x160.jpg")

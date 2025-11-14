@@ -232,7 +232,7 @@ DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://admin.portosegurodasorte.com
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
-    "user_avatar": "none", #"app_core.utils.user_avatar",
+    "user_avatar": "profile.user_avatar", #"app_core.utils.user_avatar",
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PAINEL DE CONTROLE",

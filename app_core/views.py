@@ -1,89 +1,26 @@
 # app_core/views.py
-from django.http import HttpResponse, HttpResponseNotFound, FileResponse
-from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import etag
-from django.shortcuts import get_object_or_404
-from django.urls import reverse
-from django.conf import settings
-from .models import Profile
-import hashlib, os
-
+# Removidas: _default_avatar_path, _default_avatar_response, _etag, avatar, avatar_me, user_avatar_url
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Count, Q
 
-from app_raffles.models import Raffle, RaffleNumber  # usa seus modelos
-
-# --- util: caminho e resposta do fallback ---
-def _default_avatar_path() -> str:
-    return os.path.join(settings.BASE_DIR, "static", "img", "default_avatar.png")
-
-def _default_avatar_response():
-    path = _default_avatar_path()
-    if os.path.exists(path):
-        # retorna 200 OK com o arquivo estático (sem redirect)
-        return FileResponse(open(path, "rb"), content_type="image/png")
-    return HttpResponseNotFound("default_avatar.png não encontrado.")
-
-
-def _etag(request, user_id):
-    """
-    ETag do avatar por ID de usuário:
-      - se houver bytes no banco, hash dos bytes
-      - caso contrário, uma ETag estável para o fallback
-    """
-    p = Profile.objects.filter(user_id=user_id).only("avatar_bytes").first()
-    if not p or not p.avatar_bytes:
-        return "default-avatar"
-    return hashlib.md5(p.avatar_bytes).hexdigest()
-
-
-@login_required
-@etag(_etag)
-def avatar(request, user_id: int):
-    """
-    Serve o avatar do usuário indicado por user_id.
-    Se não houver perfil/imagem, serve o default_avatar.png (200 OK).
-    """
-    p = Profile.objects.filter(user_id=user_id).first()
-    if not p or not p.avatar_bytes:
-        return _default_avatar_response()
-
-    ct = p.avatar_content_type or "application/octet-stream"
-    resp = HttpResponse(p.avatar_bytes, content_type=ct)
-    resp["Content-Disposition"] = f'inline; filename="{p.avatar_name or "avatar"}"'
-    resp["Cache-Control"] = "max-age=3600, public"
-    return resp
-
-
-@login_required
-def avatar_me(request):
-    """
-    Serve o avatar do usuário logado (/core/avatar/me/).
-    Se não houver avatar, serve diretamente o default_avatar.png (200 OK).
-    """
-    prof = getattr(request.user, "profile", None)
-    if prof and getattr(prof, "avatar_bytes", None):
-        ct = prof.avatar_content_type or "application/octet-stream"
-        resp = HttpResponse(prof.avatar_bytes, content_type=ct)
-        resp["Content-Disposition"] = f'inline; filename="{prof.avatar_name or "avatar"}"'
-        resp["Cache-Control"] = "max-age=3600, public"
-        try:
-            resp["ETag"] = hashlib.md5(prof.avatar_bytes).hexdigest()
-        except Exception:
-            pass
-        return resp
-
-    return _default_avatar_response()
+# Importações de funções/modelos externos mantidas apenas para admin_dashboard_metrics
+from app_raffles.models import Raffle, RaffleNumber
+from django.conf import settings
+from django.urls import reverse # Mantida se for usada em outras funções do app_core
 
 
 def user_avatar_url(user):
     """
     Callable usado pelo Jazzmin (JAZZMIN_SETTINGS['user_avatar']).
-    Retorna SEMPRE a URL /core/avatar/me/; a view decide entre avatar real ou fallback.
+    Retorna SEMPRE a URL /users/avatar/me/ (nova localização).
     """
-    return reverse("core-avatar-me")
+    # ATUALIZAÇÃO: Aponta para a nova localização da rota em app_users
+    # Certifique-se que o namespace 'users-avatar-me' ou similar esteja configurado.
+    # Assumindo que a nova rota terá o nome 'users-avatar-me' no novo app_users.urls
+    return reverse("users-avatar-me")
+
 
 @staff_member_required
 def admin_dashboard_metrics(request):
