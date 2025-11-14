@@ -46,18 +46,16 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    
-    "app_core.apps.AppCoreConfig",  # << aqui
-
-    # 3rd-party
+     
     "rest_framework",
     "corsheaders",
     "drf_yasg",
 
     # Domínio
-    "app_raffles",
-    'app_dashboard',
-    
+    'app_dashboard',        #metricas e gráficos
+    "app_core",             #configs gerais
+    "app_raffles",          #lógica de rifas
+    "app_users",            #tudo sobre usuários (mesmo que use o User nativo)
 ]
 
 # ===== Middleware =====
