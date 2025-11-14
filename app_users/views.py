@@ -1,4 +1,4 @@
-# app_users/views.py (COMPLETO E CORRIGIDO)
+# app_users/views.py
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 # Importações do DRF
@@ -17,8 +17,7 @@ from django.shortcuts import get_object_or_404
 from django.conf import settings
 from django.urls import reverse
 # Importações Locais
-# CORREÇÃO: Importa Profile do novo local (app_users.models)
-from .models import Profile 
+from .models import Avatar # 🚨 CORREÇÃO: Importa Avatar
 import hashlib, os
 from django.db.models.base import Model as Model 
 
@@ -48,7 +47,6 @@ def user_avatar_url(user):
     Retorna SEMPRE a URL /users/avatar/me/ (nova localização).
     """
     # ATUALIZAÇÃO: Aponta para a nova localização da rota em app_users
-    # Certifique-se que o namespace 'users-avatar-me' ou similar esteja configurado.
     # Assumindo que a nova rota terá o nome 'users-avatar-me' no novo app_users.urls
     return reverse("users-avatar-me")
 
@@ -69,7 +67,7 @@ def _etag(request, user_id):
     """
     Função ETag para o avatar por ID de usuário, usada como cache.
     """
-    p = Profile.objects.filter(user_id=user_id).only("avatar_bytes").first()
+    p = Avatar.objects.filter(user_id=user_id).only("avatar_bytes").first() # 🚨 CORREÇÃO: Usa Avatar
     if not p or not p.avatar_bytes:
         return "default-avatar"
     return hashlib.md5(p.avatar_bytes).hexdigest()
@@ -101,8 +99,8 @@ class UsersAvatarView(APIView):
     @etag(_etag)
     def get(self, request, user_id: int) -> HttpResponse:
         user = get_object_or_404(User, pk=user_id)
-        # O related_name 'profile' é usado para buscar o Profile do usuário.
-        p = getattr(user, "profile", None)
+        # 🚨 CORREÇÃO: O related_name 'avatar' é usado para buscar o Avatar do usuário.
+        p = getattr(user, "avatar", None) 
 
         if not p or not p.avatar_bytes:
             return _default_avatar_response()
@@ -128,7 +126,7 @@ class UsersAvatarMeView(APIView):
         responses=IMAGE_RESPONSE
     )
     def get(self, request) -> HttpResponse:
-        prof = getattr(request.user, "profile", None)
+        prof = getattr(request.user, "avatar", None) # 🚨 CORREÇÃO: Usa related_name 'avatar'
         
         if prof and getattr(prof, "avatar_bytes", None):
             ct = prof.avatar_content_type or "application/octet-stream"
@@ -145,8 +143,7 @@ class UsersAvatarMeView(APIView):
         return _default_avatar_response()
 
 
-# --- ViewSets DRF (Conteúdo Original) ---
-
+# --- ViewSets DRF ---
 class IsAdminOrReadOnly(permissions.BasePermission):
     """
     Permissão personalizada: apenas admins podem criar/editar/deletar,

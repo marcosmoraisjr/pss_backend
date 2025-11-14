@@ -49,17 +49,19 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-     
+      
     # bibliotecas
     "rest_framework",       # APIs REST/CRUD
     "corsheaders",          # CORS para APIs permite Frontend React consumir API
     "drf_yasg",             # Endpoint /swagger/ mostrando rotas
 
-    # apps de domínoi (uso prefixo app_)
+    # apps de domínio (uso prefixo app_)
     'app_dashboard',        #metricas e gráficos
     "app_core",             #configs gerais
     "app_raffles",          #lógica de rifas
-    'app_users.apps.AppUsersConfig',            #tudo sobre usuários (mesmo que use o User nativo)
+    
+    # 🔑 CHAVE: MOVER app_users PARA O FINAL
+    'app_users.apps.AppUsersConfig',       # tudo sobre usuários
 ]
 
 # ===== Middleware =====
@@ -232,7 +234,7 @@ DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://admin.portosegurodasorte.com
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
-    "user_avatar": "profile.user_avatar", #"app_core.utils.user_avatar",
+    "user_avatar": "none", 
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PAINEL DE CONTROLE",

@@ -1,4 +1,4 @@
-# app_users/apps.py (CORRIGIDO)
+# app_users/apps.py 
 from django.apps import AppConfig
 
 
