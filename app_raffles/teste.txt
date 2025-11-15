@@ -1,0 +1,5 @@
+# Executa todos os testes na aplicação 'app_raffles'
+python manage.py test app_raffles
+
+# Executa os testes e salva a saída completa no arquivo 'test_results.txt'
+python manage.py test app_raffles > test_results_app_raffles.txt

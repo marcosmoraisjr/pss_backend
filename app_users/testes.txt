@@ -1,0 +1,14 @@
+Executar os testes no terminal, na raiz do seu projeto Django:
+python manage.py test app_users
+python manage.py test app_users > test_results_app_users.txt
+
+AvatarSignalTests	Garante que o objeto Avatar é criado junto com o User.	models.py, signals.py
+UserSerializerTests	Garante que a senha é hasheada na criação e atualização do usuário.	serializers.py
+UserGroupAPITests	Testa o acesso à API (UserViewSet e GroupViewSet), autenticação e operações básicas.	views.py, urls.py, permissions
+AvatarViewTests     Testa as views que servem o avatar (/avatar/me/ e /avatar/<id>/), verificando se retornam a imagem do usuário ou o fallback padrão.views.py, urls.py
+
+resultado:
+Ran 15 tests in 14.701s
+
+FAILED (failures=3, errors=2)
+Destroying test database for alias 'default'...
