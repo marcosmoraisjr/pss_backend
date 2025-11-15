@@ -1,3 +1,4 @@
+# app_users/admin.py
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User, Group
@@ -66,9 +67,6 @@ class CustomUserAdmin(UserAdmin):
     
     # Configuração das colunas para a LISTA de usuários
     list_display = (
-        # 1ª Coluna: Avatar (32x32)
-        # 2ª Coluna: nome dos campos
-        # 3ª Coluna: conteudo dos campos
         'avatar_list_display', 
         'id',                  
         'username', 
@@ -130,16 +128,17 @@ class CustomUserAdmin(UserAdmin):
                 '<span style="display:inline-block; width:64px; height:64px; line-height:64px; text-align:center; font-size:32px; border:1px solid #ccc; border-radius:5px; background-color:#f0f0f0;">👤</span>'
             )
             
-    # CORREÇÃO DA ABA GERAL: Implementa o LAYOUT de 3 colunas e ID na aba Geral
+    # CORREÇÃO DA ABA GERAL: Implementa o LAYOUT, remove o avatar e ajusta ID/Username
     def get_fieldsets(self, request, obj=None):
         
         if obj:
             # Layout customizado para a tela de edição (apenas quando o objeto existe)
             fieldsets = (
-                # 1. ABA GERAL: Organizada em 3 colunas no topo
+                # 1. ABA GERAL: Campos em linhas separadas para melhor alinhamento
                 (None, { 
                     'fields': (
-                        ('avatar_preview_in_general', 'id', 'username'), # <--- Layout em 3 colunas
+                        'id',       # <--- Agora em uma linha separada
+                        'username', # <--- Agora em uma linha separada
                         'password', # Password sozinho na linha de baixo
                     ),
                 }),
