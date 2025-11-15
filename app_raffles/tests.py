@@ -11,9 +11,9 @@ from .models import Raffle, RaffleNumber  # Importe todos os modelos necessário
 # Assumindo que o seu modelo de usuário está acessível
 User = get_user_model()
 
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 # Testes do Modelo
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 
 class RaffleModelTest(TestCase):
     """Testa a lógica e as propriedades do modelo Raffle."""
@@ -57,10 +57,9 @@ class RaffleModelTest(TestCase):
         formatted_num_100 = raffle.format_number(100)
         self.assertEqual(formatted_num_100, "0100",
                          msg=f"Falha em format_number: Esperado '0100', recebido '{formatted_num_100}'.")
-
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 # Testes da API (ViewSets)
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 
 class RaffleAPITest(APITestCase):
     """Testa o endpoint customizado 'list_nearest' do RaffleViewSet."""
