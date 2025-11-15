@@ -234,20 +234,29 @@ DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://admin.portosegurodasorte.com
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
+    "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css",
+    "custom_js": "js/rename_dashboard.js",
     "user_avatar": "api/v1/avatar/me/", 
-    "site_title": "Porto Seguro da Sorte",
-    "site_header": "Porto Seguro da Sorte",
+    "site_header": "Painel de Controle", # Altera o texto principal acima do "marcosmorais"
+    "site_title": "PSS - Administração", # Altera o texto na aba do navegador
     "site_brand": "PAINEL DE CONTROLE",
     "welcome_sign": "Bem-vindo",
     "site_logo": "img/logoapp.png",
     "site_icon": "img/logoapp.ico",
+    "index_title": "Iníciooooo",   # Muda o texto do Dashboard
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
         {"name": "Métricas", "url": "/admin/dashboard/", "new_tab": False},
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/"},
     ],
-
+    "usermenu_links": [
+            # Adicione um link que faz o mesmo que o Dashboard (link para admin:index)
+            {"name": "Meu Painel", "url": "admin:index", "icon": "fas fa-home"},
+            # O link padrão do dashboard pode ser influenciado pela ordem
+        ],
+        # Outra forma: Influenciar o menu lateral com order_with_respect_to
+    "order_with_respect_to": ["admin:index", "auth", "rifas"],
     "show_sidebar": True,
     "show_sidebar_user_panel": True, 
     "navigation_expanded": True,
@@ -274,7 +283,7 @@ JAZZMIN_SETTINGS = {
 
 # ===== Jazzmin UI =====
 JAZZMIN_UI_TWEAKS = {
-    "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css",
+    
     "theme": "flatly",
     "layout": "sidebar-mini",
     "layout_boxed": False,
