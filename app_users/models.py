@@ -8,7 +8,7 @@ from django.db.models.base import Model as Model
 
 User = get_user_model() 
 
-# 🚨 CORREÇÃO: O ÚNICO modelo para dados do usuário.
+# O ÚNICO modelo para dados do usuário.
 class Avatar(models.Model):
     # Relacionamento 1:1. related_name="avatar" (crucial)
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="avatar")
@@ -30,19 +30,23 @@ class Avatar(models.Model):
     @property
     @admin.display(description="Prévia do Avatar")
     def user_avatar(self):
+        # Fallback padrão com caminho estático correto
+        default_html = format_html(
+             '<img src="/static/img/avatar_default.png" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />'
+        )
+        
         try:
-            # Garante que o objeto self.user exista e tenha o id
+            # 1. Tenta usar a rota da API (users-avatar) se houver avatar no banco
             if self.avatar_bytes and self.user_id: 
-                 # Usa a rota por ID que você definiu em app_users/urls.py
                  avatar_url = reverse("users-avatar", args=[self.user_id])
-                 # Retorna o HTML para exibir a miniatura
                  return format_html(
-                     '<img src="{}" width="100" height="100" style="border-radius: 5px;" />', 
+                     '<img src="{}" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />', 
                      avatar_url
                  )
             
-            return "Nenhuma imagem"
+            # 2. Se não tem bytes, retorna o fallback estático
+            return default_html
             
         except Exception:
-            # Fallback
-            return format_html('<img src="/static/img/default_avatar.png" width="100" height="100" style="border-radius: 5px;" />')
+            # 3. Em caso de erro na resolução de URL, retorna o fallback estático
+            return default_html

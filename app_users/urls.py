@@ -1,6 +1,7 @@
 # app_users/urls.py — rotas com DefaultRouter (DRF) e rotas personalizadas
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+
 # Importa as classes de view
 from .views import UserViewSet, GroupViewSet, UsersAvatarView, UsersAvatarMeView 
 
@@ -17,10 +18,9 @@ urlpatterns = [
     path("", include(router.urls)), 
 
     # 2. Rota de classe para o avatar do usuário logado (me)
-    # Usa .as_view()
+    # 🚨 CORRIGIDO: Agora só existe esta rota para /avatar/me/
     path("avatar/me/", UsersAvatarMeView.as_view(), name="users-avatar-me"),
     
     # 3. Rota de classe para o avatar por ID
-    # Usa .as_view()
     path("avatar/<int:user_id>/", UsersAvatarView.as_view(), name="users-avatar"),
 ]
