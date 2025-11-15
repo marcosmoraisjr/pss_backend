@@ -243,7 +243,7 @@ JAZZMIN_SETTINGS = {
     "site_icon": "img/logoapp.ico",
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
+        {"name": "Métricas", "url": "/admin/dashboard/", "new_tab": False},
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/"},
     ],
