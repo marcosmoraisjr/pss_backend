@@ -182,12 +182,12 @@ SWAGGER_SETTINGS = {
     "LOGIN_URL": "/admin/login/",
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
-      "TAGS": [
-        {"name": "Usuários", "description": "Rotas relacionadas a usuários"},
-        {"name": "Grupos", "description": "Rotas relacionadas a grupos"},
-        {"name": "Rifas", "description": "Rotas relacionadas a rifas"},
-        {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes"},
-    ],
+    "TAGS": [
+        {"name": "Usuários", "description": "Endpoints para manipulação de usuários e avatares."},
+        {"name": "Grupos", "description": "Endpoints de gerenciamento de permissões (Grupos)."},
+        {"name": "Rifas", "description": "Rotas relacionadas a rifas."},
+        {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."}
+    ]
 }
 
 # ===== Auth / Login =====
@@ -234,7 +234,7 @@ DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://admin.portosegurodasorte.com
 
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
-    "user_avatar": "none", 
+    "user_avatar": "api/v1/avatar/me/", 
     "site_title": "Porto Seguro da Sorte",
     "site_header": "Porto Seguro da Sorte",
     "site_brand": "PAINEL DE CONTROLE",

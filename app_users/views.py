@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from drf_yasg import openapi
-from drf_yasg.utils import swagger_auto_schema
+from drf_yasg.utils import swagger_auto_schema # 🚨 Importar
 
 from .models import Avatar
 from .serializers import UserSerializer, GroupSerializer
@@ -29,10 +29,10 @@ User = get_user_model()
 def _default_avatar_path():
     """
     Retorna o path absoluto do avatar padrão.
-    🚨 CORREÇÃO: O caminho foi alterado para 'static/img/avatar_default.png'
+    🚨 Certifique-se de que o caminho 'static/img/avatar_default.png' está correto
     """
     base = getattr(settings, "BASE_DIR", None) or os.getcwd()
-    # 🚨 CORREÇÃO: Novo caminho
+    # 🚨 Novo caminho (ajuste conforme seu projeto)
     return os.path.join(base, "static", "img", "avatar_default.png")
 
 
@@ -42,14 +42,13 @@ def _default_avatar_response():
     """
     path = _default_avatar_path()
     
-    # 🚨 Se a imagem padrão não existe, retorna 204 No Content (o cliente deve tratar este status)
+    # 🚨 Se a imagem padrão não existe, retorna 204 No Content
     if not os.path.exists(path):
         return HttpResponse(status=204) # 204 No Content
 
     with open(path, "rb") as f:
         data = f.read()
 
-    # O nome do arquivo foi alterado para refletir o caminho correto
     resp = HttpResponse(data, content_type="image/png")
     resp["Content-Length"] = str(len(data))
     resp["Content-Disposition"] = 'inline; filename="avatar_default.png"'
@@ -72,15 +71,76 @@ def _etag_for_bytes(b: bytes) -> str:
 # VIEWSETs
 # =====================================================================
 class UserViewSet(viewsets.ModelViewSet):
+    # 🎯 CORREÇÃO: Agrupamento em "Usuários"
+    # Este atributo é frequentemente ignorado pelo DefaultRouter, mas mantido por consistência.
+    # A correção real está nos métodos abaixo.
+    swagger_tags = ['Usuários'] 
+    
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    # 🚨 CORREÇÃO: Força a tag "Usuários" para todos os métodos do CRUD
+    @swagger_auto_schema(tags=['Usuários'])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Usuários'])
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Usuários'])
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Usuários'])
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Usuários'])
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Usuários'])
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+    # -------------------------------------------------------------------
+
 
 class GroupViewSet(viewsets.ModelViewSet):
+    # 🎯 CORREÇÃO: Agrupamento em "Grupos"
+    swagger_tags = ['Grupos']
+    
     queryset = Group.objects.all()
     serializer_class = GroupSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    # 🚨 CORREÇÃO: Força a tag "Grupos" para todos os métodos do CRUD
+    # Se você também tinha um grupo "groups" e "Grupos" duplicado, esta é a correção.
+    @swagger_auto_schema(tags=['Grupos'])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Grupos'])
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Grupos'])
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Grupos'])
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Grupos'])
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=['Grupos'])
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+    # -------------------------------------------------------------------
 
 
 # =====================================================================
@@ -90,7 +150,7 @@ class UsersAvatarView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     @swagger_auto_schema(
-        tags=["Usuários"],
+        tags=["Usuários"], # <--- Mantido "Usuários"
         responses={"200": "Avatar (PNG ou imagem padrão)", "204": "Sem imagem (incluindo o padrão)"}
     )
     def get(self, request, user_id: int):
@@ -123,7 +183,7 @@ class UsersAvatarMeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     @swagger_auto_schema(
-        tags=["Usuários"],
+        tags=["Usuários"], # <--- Mantido "Usuários"
         responses={"200": "Avatar (PNG ou imagem padrão)", "204": "Sem imagem (incluindo o padrão)"}
     )
     def get(self, request):
@@ -154,7 +214,7 @@ class UsersMeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     @swagger_auto_schema(
-        tags=["Usuários"],
+        tags=["Usuários"], # <--- Mantido "Usuários"
         responses={200: UserSerializer}
     )
     def get(self, request):
