@@ -1,4 +1,4 @@
-# app_users/views.py
+# app_users/views.py (COMPLETO E CORRIGIDO)
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 # Importações do DRF
@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404
 from django.conf import settings
 from django.urls import reverse
 # Importações Locais
-from .models import Avatar # 🚨 CORREÇÃO: Importa Avatar
+from .models import Avatar # 🚨 CORREÇÃO: Importa Avatar (e não Profile)
 import hashlib, os
 from django.db.models.base import Model as Model 
 
@@ -27,7 +27,6 @@ User = get_user_model()
 
 
 # --- Configuração Swagger para Avatares ---
-# Define a resposta esperada, que é um arquivo de imagem (binário)
 IMAGE_RESPONSE = {
     '200': openapi.Response(
         description="Retorna a imagem do avatar (image/png ou image/webp).",
@@ -38,25 +37,16 @@ IMAGE_RESPONSE = {
         description="Imagem padrão não encontrada (se o fallback falhar)."
     )
 }
-# --- Fim Configuração Swagger ---
 
 
 def user_avatar_url(user):
-    """
-    Callable usado pelo Jazzmin (JAZZMIN_SETTINGS['user_avatar']).
-    Retorna SEMPRE a URL /users/avatar/me/ (nova localização).
-    """
-    # ATUALIZAÇÃO: Aponta para a nova localização da rota em app_users
-    # Assumindo que a nova rota terá o nome 'users-avatar-me' no novo app_users.urls
     return reverse("users-avatar-me")
 
 # --- util: caminho e resposta do fallback ---
 def _default_avatar_path() -> str:
-    """Retorna o caminho completo para a imagem de avatar padrão."""
     return os.path.join(settings.BASE_DIR, "static", "img", "default_avatar.png")
 
 def _default_avatar_response() -> HttpResponse | HttpResponseNotFound | FileResponse:
-    """Retorna a resposta HTTP com a imagem de avatar padrão ou 404."""
     path = _default_avatar_path()
     if os.path.exists(path):
         return FileResponse(open(path, "rb"), content_type="image/png")
@@ -64,10 +54,8 @@ def _default_avatar_response() -> HttpResponse | HttpResponseNotFound | FileResp
 
 
 def _etag(request, user_id):
-    """
-    Função ETag para o avatar por ID de usuário, usada como cache.
-    """
-    p = Avatar.objects.filter(user_id=user_id).only("avatar_bytes").first() # 🚨 CORREÇÃO: Usa Avatar
+    # 🚨 CORREÇÃO: Busca no modelo Avatar
+    p = Avatar.objects.filter(user_id=user_id).only("avatar_bytes").first()
     if not p or not p.avatar_bytes:
         return "default-avatar"
     return hashlib.md5(p.avatar_bytes).hexdigest()
@@ -75,12 +63,7 @@ def _etag(request, user_id):
 
 # --- ROTAS DE AVATAR CONVERTIDAS PARA CLASSES APIView ---
 
-# Rota de avatar por ID (Substitui a função users_avatar)
 class UsersAvatarView(APIView):
-    """
-    Retorna o avatar de um usuário pelo ID.
-    Requer autenticação.
-    """
     permission_classes = [permissions.IsAuthenticated] 
 
     @swagger_auto_schema(
@@ -99,8 +82,8 @@ class UsersAvatarView(APIView):
     @etag(_etag)
     def get(self, request, user_id: int) -> HttpResponse:
         user = get_object_or_404(User, pk=user_id)
-        # 🚨 CORREÇÃO: O related_name 'avatar' é usado para buscar o Avatar do usuário.
-        p = getattr(user, "avatar", None) 
+        # 🚨 CORREÇÃO: Acessa pelo related_name 'avatar'
+        p = getattr(user, "avatar", None)
 
         if not p or not p.avatar_bytes:
             return _default_avatar_response()
@@ -112,12 +95,7 @@ class UsersAvatarView(APIView):
         return resp
 
 
-# Rota de avatar do usuário logado (Substitui a função users_avatar_me)
 class UsersAvatarMeView(APIView):
-    """
-    Retorna o avatar do usuário atualmente autenticado (eu).
-    Requer autenticação.
-    """
     permission_classes = [permissions.IsAuthenticated]
 
     @swagger_auto_schema(
@@ -126,7 +104,8 @@ class UsersAvatarMeView(APIView):
         responses=IMAGE_RESPONSE
     )
     def get(self, request) -> HttpResponse:
-        prof = getattr(request.user, "avatar", None) # 🚨 CORREÇÃO: Usa related_name 'avatar'
+        # 🚨 CORREÇÃO: Acessa pelo related_name 'avatar'
+        prof = getattr(request.user, "avatar", None)
         
         if prof and getattr(prof, "avatar_bytes", None):
             ct = prof.avatar_content_type or "application/octet-stream"
@@ -143,22 +122,17 @@ class UsersAvatarMeView(APIView):
         return _default_avatar_response()
 
 
-# --- ViewSets DRF ---
+# --- ViewSets DRF (Conteúdo Original Mantido) ---
+
 class IsAdminOrReadOnly(permissions.BasePermission):
-    """
-    Permissão personalizada: apenas admins podem criar/editar/deletar,
-    usuários autenticados conseguem visualizar (GET).
-    """
+# ... (código IsAdminOrReadOnly)
     def has_permission(self, request, view):
         if request.method in permissions.SAFE_METHODS:
             return request.user and request.user.is_authenticated
         return request.user and request.user.is_authenticated and request.user.is_staff
 
-
 class UserViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet completo para o model User.
-    """
+# ... (código UserViewSet)
     queryset = User.objects.all().order_by("id")
     serializer_class = UserSerializer
     permission_classes = [IsAdminOrReadOnly]
@@ -202,11 +176,8 @@ class UserViewSet(viewsets.ModelViewSet):
         user.save()
         return Response({"detail": "Senha atualizada com sucesso."})
 
-
 class GroupViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet para Group do Django.
-    """
+# ... (código GroupViewSet)
     queryset = Group.objects.all().order_by("id")
     serializer_class = GroupSerializer
     permission_classes = [permissions.IsAdminUser]

@@ -3,6 +3,9 @@
 
 {% block extrastyle %}
 {{ block.super }}
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
 <link rel="stylesheet" href="{% static 'css/jazzmin_control.css' %}" />
 <link rel="stylesheet" href="{% static 'css/jazzmin_login.css' %}" />
 <style>
@@ -43,7 +46,7 @@
 
 {% block content %}
 <div class="login-logo-custom">
-  <img src="{% static 'img/logopss.png' %}" alt="Porto Seguro da Sorte" />
+  <img src="{% static 'img/logoapp.png' %}" alt="Porto Seguro da Sorte" />
 </div>
 
 <h4 class="welcome-title">{% trans "Porto Seguro da Sorte" %}</h4>
@@ -62,7 +65,7 @@
 {{ block.super }}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-  const el = document.getElementById("pss-bg-list");
+  const el = document.getElementById("app-bg-list");
   let arr = [];
   try { arr = JSON.parse(el?.textContent || "[]"); } catch (_) {}
   if (!Array.isArray(arr) || arr.length === 0) {

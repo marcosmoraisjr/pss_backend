@@ -1,22 +1,16 @@
-# app_users/signals.py 
+# app_users/signals.py (CORRIGIDO E SIMPLIFICADO)
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.contrib.auth import get_user_model
-from .models import Avatar # 🚨 MUDANÇA: Importa Avatar
+from .models import Avatar # 🚨 CORREÇÃO: Importa Avatar
 
 User = get_user_model()
 
 # 1. CRIAÇÃO: Cria o Avatar SOMENTE quando o User é criado
 @receiver(post_save, sender=User)
 def create_user_avatar(sender, instance, created, **kwargs):
-    """Cria um objeto Avatar para um User recém-criado."""
+    """Cria um objeto Avatar para um User recém-criado, se ainda não existir."""
     if created:
-        Avatar.objects.create(user=instance) # 🚨 MUDANÇA: Cria Avatar
-
-# 2. SALVAMENTO: Garante que o Avatar seja salvo quando o User é salvo
-@receiver(post_save, sender=User)
-def save_user_avatar(sender, instance, **kwargs):
-    """Salva o Avatar associado sempre que o User é salvo (para updates)."""
-    # 🚨 CORREÇÃO: Usa o related_name 'avatar' e o salva.
-    if hasattr(instance, 'avatar'): 
-        instance.avatar.save()
+        # Garante que ele só crie se o objeto 'avatar' (related_name) não existir
+        if not hasattr(instance, 'avatar') or instance.avatar is None:
+            Avatar.objects.create(user=instance)

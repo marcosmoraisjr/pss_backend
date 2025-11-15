@@ -1,24 +1,24 @@
-# app_users/admin.py 
+# app_users/admin.py (CÓDIGO COMPLETO FINAL E CORRIGIDO)
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
-from .models import Avatar # 🚨 MUDANÇA: Importa Avatar
-from .forms import AvatarInlineForm # 🚨 MUDANÇA: Importa AvatarInlineForm
+from .models import Avatar # 🚨 CORREÇÃO: Importa Avatar
+from .forms import AvatarInlineForm # 🚨 CORREÇÃO: Importa AvatarInlineForm
 
 
-# 1. Define o StackedInline para o modelo Avatar
-class AvatarInline(admin.StackedInline): # 🚨 MUDANÇA: Renomeado para AvatarInline
+# 1. Define o StackedInline para o modelo Avatar (A ABA DE FOTO)
+class AvatarInline(admin.StackedInline): # 🚨 CORREÇÃO: Usa AvatarInline
     """ Define o formulário Inline para a aba 'Avatar' """
-    model = Avatar # 🚨 MUDANÇA: Modelo Avatar
+    model = Avatar # 🚨 CORREÇÃO: Modelo Avatar
     can_delete = False
-    verbose_name_plural = 'Avatar'
-    # 🚨 CORREÇÃO: fk_name deve ser o nome do campo no modelo Avatar
-    fk_name = 'user' 
+    verbose_name_plural = 'Avatar' # 🚨 CORREÇÃO: Nome da aba
+    fk_name = 'user'
     max_num = 1
     
-    form = AvatarInlineForm # 🚨 MUDANÇA: Form AvatarInlineForm
+    form = AvatarInlineForm # 🚨 CORREÇÃO: Form AvatarInlineForm
     
-    # Campos que exibem o upload e a prévia do avatar
+    # Esta linha é CRUCIAL para a miniatura aparecer: 
+    # 'user_avatar' é a property definida no models.py
     fields = (('avatar_upload', 'user_avatar'), 'avatar_name', 'avatar_content_type')
     readonly_fields = ('user_avatar', 'avatar_name', 'avatar_content_type')
     
@@ -28,12 +28,7 @@ class AvatarInline(admin.StackedInline): # 🚨 MUDANÇA: Renomeado para AvatarI
 
 # 2. Define o Admin customizado para o modelo User (CustomUserAdmin)
 class CustomUserAdmin(UserAdmin):
-    """
-    Substitui o UserAdmin padrão para adicionar:
-    1. O AvatarInline (aba 'Avatar').
-    2. O ID na aba 'General' na edição.
-    """
-    inlines = (AvatarInline,) # 🚨 MUDANÇA: Usa AvatarInline
+    inlines = (AvatarInline,) # 🚨 CORREÇÃO: Usa AvatarInline
     
     readonly_fields = UserAdmin.readonly_fields + ('id',)
 
@@ -59,7 +54,7 @@ class CustomUserAdmin(UserAdmin):
         return super().get_formsets_with_inlines(request, obj)
 
 
-#  3. REGISTRO FORÇADO: SOLUÇÃO FINAL PARA O AlreadyRegistered
+# 3. REGISTRO FORÇADO:
 if User in admin.site._registry:
     del admin.site._registry[User]
     
