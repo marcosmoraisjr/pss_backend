@@ -246,7 +246,7 @@ JAZZMIN_SETTINGS = {
     "index_title": "Iníciooooo",   # Muda o texto do Dashboard
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "Métricas", "url": "/admin/dashboard/", "new_tab": False},
+        {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/"},
     ],
