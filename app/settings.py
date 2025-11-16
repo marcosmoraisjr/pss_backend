@@ -235,7 +235,7 @@ DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://admin.portosegurodasorte.com
 # ===== Jazzmin (branding) =====
 JAZZMIN_SETTINGS = {
     "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css",
-    "custom_js": "js/rename_dashboard.js",
+    "custom_js": "js/sidebar.js",
     "user_avatar": "api/v1/avatar/me/", 
     "site_header": "Painel de Controle", # Altera o texto principal acima do "marcosmorais"
     "site_title": "PSS - Administração", # Altera o texto na aba do navegador
