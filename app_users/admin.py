@@ -1,6 +1,7 @@
 # app_users/admin.py
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
+# Mantenha a importação do GroupAdmin, pois ele é usado como base para CustomGroupAdmin
+from django.contrib.auth.admin import UserAdmin, GroupAdmin 
 from django.contrib.auth.models import User, Group
 from django.utils.html import format_html, escape
 from django.urls import reverse
@@ -9,32 +10,24 @@ from .models import Avatar
 from .forms import AvatarInlineForm
 
 # =====================================================================
-# DESREGISTRA O ADMIN PADRÃO DO GROUP
+# CUSTOMIZAÇÃO SIMPLES DO GRUPO: ID antes do Nome na lista
 # =====================================================================
-admin.site.unregister(Group)
 
-# =====================================================================
-# ADMIN CUSTOMIZADO PARA GRUPOS
-# =====================================================================
-class CustomGroupAdmin(admin.ModelAdmin):
-    list_display = ('styled_id', 'name')
-    ordering = ('id',)
+# Desregistra o administrador padrão/anterior do Group
+if Group in admin.site._registry:
+    admin.site.unregister(Group)
 
-    @admin.display(description="ID")
-    def styled_id(self, obj):
-        """
-        Exibe o ID com largura fixa de 40px, centralizado.
-        """
-        return format_html(
-            '<span style="display:inline-block; width:40px; text-align:center;">{}</span>',
-            obj.id
-        )
+# Cria uma classe que herda do GroupAdmin padrão e customiza apenas o list_display
+class CustomGroupAdmin(GroupAdmin):
+    list_display = ('id', 'name') # <--- Apenas adiciona o 'id' antes de 'name'
 
-# =====================================================================
-# REGISTRA O GROUP COM O ADMIN CUSTOMIZADO
-# =====================================================================
+# Registra o Group com a customização
 admin.site.register(Group, CustomGroupAdmin)
 
+
+# =====================================================================
+# CUSTOMIZAÇÃO DO MODELO USER (PERMANECE INALTERADA)
+# =====================================================================
 
 # 1. Define o StackedInline para o modelo Avatar (A ABA DE FOTO)
 class AvatarInline(admin.StackedInline):
@@ -68,7 +61,7 @@ class CustomUserAdmin(UserAdmin):
     # Configuração das colunas para a LISTA de usuários
     list_display = (
         'avatar_list_display', 
-        'id',                  
+        'id',             
         'username', 
         'email', 
         'first_name', 

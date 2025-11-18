@@ -4,7 +4,9 @@ from django.utils.html import format_html
 from django.db import transaction, models
 from django import forms
 from django.conf import settings
-from django.urls import reverse
+from django.urls import reverse, path
+from django.shortcuts import redirect
+from django.utils.translation import gettext_lazy as _
 
 import re
 from decimal import Decimal, InvalidOperation
@@ -15,9 +17,23 @@ from .models import Raffle, RaffleNumber, RaffleSellerLink
 RaffleNumber._meta.verbose_name = "Número por Rifa"
 RaffleNumber._meta.verbose_name_plural = "Números por Rifa"
 
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
+# ADIÇÃO: CONFIGURAÇÃO DE GRUPOS AUTORIZADOS E HELPER
+# ----------------------------------------------------------------------------- 
+# Configure aqui os nomes dos grupos que poderão executar o recalculo.
+ALLOWED_GROUPS = ("raffle_admins", "finance")
+
+def user_in_allowed_group(user):
+    """Retorna True se user for superuser ou pertencer a um dos ALLOWED_GROUPS."""
+    if user is None:
+        return False
+    if user.is_active and user.is_superuser:
+        return True
+    return user.groups.filter(name__in=ALLOWED_GROUPS).exists()
+
+# ----------------------------------------------------------------------------- 
 # Helpers de parse para o form da Rifa
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 def _parse_int(raw, *, allow_blank=False):
     if raw in (None, ""):
         if allow_blank:
@@ -47,9 +63,9 @@ def _parse_brl_decimal(raw):
         raise InvalidOperation("Formato inválido")
     return Decimal(s)
 
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 # Form do Admin da Rifa
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 class RaffleAdminForm(forms.ModelForm):
     digits = forms.CharField(
         required=True,
@@ -115,9 +131,9 @@ class RaffleAdminForm(forms.ModelForm):
             raise forms.ValidationError("O preço deve ser maior que 0.")
         return val.quantize(Decimal("0.01"))
 
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 # Inline: Links de Vendedor dentro de Rifa
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 class RaffleSellerLinkInline(admin.TabularInline):
     model = RaffleSellerLink
     extra = 0
@@ -160,8 +176,6 @@ class RaffleSellerLinkInline(admin.TabularInline):
         base_url = getattr(settings, "PLATFORM_URL", "")
         url = f"{base_url}/r/{obj.code}/"
         return url
-
-        
     seller_url_ro.short_description = "Link do vendedor"
 
     def attributed_orders_ro(self, obj):
@@ -186,9 +200,9 @@ class RaffleSellerLinkInline(admin.TabularInline):
         )
     actions_ro.short_description = "Ações"
 
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 # Admin da Rifa
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 @admin.register(Raffle)
 class RaffleAdmin(admin.ModelAdmin):
     form = RaffleAdminForm
@@ -241,7 +255,8 @@ class RaffleAdmin(admin.ModelAdmin):
         ("Controle", {"fields": ("created_by", "created_at", "updated_at")}),
     )
 
-    actions = ["gerar_bilhetes_por_digitos"]
+    # ADIÇÃO: adicionamos a ação de recalcular ao conjunto de actions, sem remover a existente
+    actions = ["gerar_bilhetes_por_digitos", "action_recalculate_selected_total_revenue"]
 
     class Media:
         js = (
@@ -328,9 +343,116 @@ class RaffleAdmin(admin.ModelAdmin):
         self.message_user(request, msg, level=messages.SUCCESS)
     gerar_bilhetes_por_digitos.short_description = "Gerar/sincronizar bilhetes"
 
-# -----------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
+    # ADIÇÃO: urls e view para recalcular TODOS os total_revenue (botão global)
+    # -------------------------------------------------------------------------
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                "recalculate-total-revenue/",
+                self.admin_site.admin_view(self.view_recalculate_all_total_revenue),
+                name="app_raffles_recalculate_total_revenue",
+            ),
+        ]
+        return custom_urls + urls
+
+    def changelist_view(self, request, extra_context=None):
+        """
+        Injeta a URL do botão no contexto para que templates customizados possam mostrar o botão.
+        """
+        if extra_context is None:
+            extra_context = {}
+        extra_context["recalculate_all_url"] = reverse("admin:app_raffles_recalculate_total_revenue")
+        extra_context["can_recalculate"] = user_in_allowed_group(request.user)
+        return super().changelist_view(request, extra_context=extra_context)
+
+    def view_recalculate_all_total_revenue(self, request):
+        """View que recalcula o total_revenue para todas as rifas (usuários autorizados apenas)."""
+        if not user_in_allowed_group(request.user):
+            self.message_user(request, _("Você não tem permissão para executar esta ação."), level=messages.ERROR)
+            return redirect("..")
+
+        processed = 0
+        errors = 0
+
+        try:
+            # Seleciona todas as rifas e trava linha por linha dentro da transação
+            with transaction.atomic():
+                for raffle in Raffle.objects.all().select_for_update():
+                    try:
+                        sold_count = RaffleNumber.objects.filter(raffle=raffle, sold_to_user__isnull=False).count()
+                        new_total = (Decimal(sold_count) * (raffle.ticket_price or Decimal("0.00"))).quantize(Decimal("0.01"))
+                        if raffle.total_revenue != new_total:
+                            raffle.total_revenue = new_total
+                            raffle.save(update_fields=["total_revenue"])
+                        processed += 1
+                    except Exception:
+                        errors += 1
+                        continue
+        except Exception as e:
+            self.message_user(request, _("Erro ao realizar transação: %(err)s") % {"err": str(e)}, level=messages.ERROR)
+            return redirect("..")
+
+        if errors:
+            self.message_user(
+                request,
+                _("Recalculo concluído. Rifas processadas: %(ok)d. Erros: %(err)d.") % {"ok": processed, "err": errors},
+                level=messages.WARNING,
+            )
+        else:
+            self.message_user(
+                request,
+                _("Recalculo concluído com sucesso. Rifas processadas: %(ok)d.") % {"ok": processed},
+                level=messages.SUCCESS,
+            )
+        return redirect("..")
+
+    # -------------------------------------------------------------------------
+    # ADIÇÃO: ação para recalcular total_revenue das rifas selecionadas
+    # -------------------------------------------------------------------------
+    @admin.action(description="Recalcular total_arrecadado das rifas selecionadas")
+    def action_recalculate_selected_total_revenue(self, request, queryset):
+        if not user_in_allowed_group(request.user):
+            self.message_user(request, _("Você não tem permissão para executar esta ação."), level=messages.ERROR)
+            return
+
+        updated = 0
+        errors = 0
+
+        try:
+            with transaction.atomic():
+                for raffle in queryset.select_for_update():
+                    try:
+                        sold_count = RaffleNumber.objects.filter(raffle=raffle, sold_to_user__isnull=False).count()
+                        new_total = (Decimal(sold_count) * (raffle.ticket_price or Decimal("0.00"))).quantize(Decimal("0.01"))
+                        if raffle.total_revenue != new_total:
+                            raffle.total_revenue = new_total
+                            raffle.save(update_fields=["total_revenue"])
+                        updated += 1
+                    except Exception:
+                        errors += 1
+                        continue
+        except Exception as e:
+            self.message_user(request, _("Erro ao realizar transação: %(err)s") % {"err": str(e)}, level=messages.ERROR)
+            return
+
+        if errors:
+            self.message_user(
+                request,
+                _("Recalculo concluído. Rifas processadas: %(ok)d. Erros: %(err)d.") % {"ok": updated, "err": errors},
+                level=messages.WARNING,
+            )
+        else:
+            self.message_user(
+                request,
+                _("Recalculo concluído com sucesso. Rifas processadas: %(ok)d.") % {"ok": updated},
+                level=messages.SUCCESS,
+            )
+
+# ----------------------------------------------------------------------------- 
 # Admin de Números
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 @admin.register(RaffleNumber)
 class RaffleNumberAdmin(admin.ModelAdmin):
     list_display = ("id", "numero_formatado", "raffle", "status_badge", "reserved_until", "sold_to_user")
@@ -360,9 +482,9 @@ class RaffleNumberAdmin(admin.ModelAdmin):
             color, label
         )
 
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 # Admin de links de vendedores
-# -----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------- 
 @admin.register(RaffleSellerLink)
 class RaffleSellerLinkAdmin(admin.ModelAdmin):
     list_display = (
@@ -428,7 +550,6 @@ class RaffleSellerLinkAdmin(admin.ModelAdmin):
             return "—"
         base_url = getattr(settings, "PLATFORM_URL", "").rstrip("/")
         url = f"{base_url}/r/{obj.code}/"
-        # Mostra um link clicável
         return format_html('<a href="{}" target="_blank">{}</a>', url, url)
     seller_url_ro.short_description = "Link do vendedor"
     seller_url_ro.admin_order_field = "code"
