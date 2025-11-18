@@ -251,11 +251,12 @@ JAZZMIN_SETTINGS = {
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/"},
     ],
     "usermenu_links": [
-            # Adicione um link que faz o mesmo que o Dashboard (link para admin:index)
-            {"name": "Meu Painel", "url": "admin:index", "icon": "fas fa-home"},
-            # O link padrão do dashboard pode ser influenciado pela ordem
-        ],
-        # Outra forma: Influenciar o menu lateral com order_with_respect_to
+        # 1. Minha Conta (SOBRESCRIVE o "Account" e aponta para Alterar Senha)
+        {"name": "Minha Conta", "url": "admin:password_change", "icon": "fas fa-user-cog"},
+        # 2. Meu Painel (Link de navegação)
+        {"name": "Meu Painel", "url": "admin:index", "icon": "fas fa-home"},
+    ],
+     # Outra forma: Influenciar o menu lateral com order_with_respect_to
     "order_with_respect_to": ["admin:index", "auth", "rifas"],
     "show_sidebar": True,
     "show_sidebar_user_panel": True, 
