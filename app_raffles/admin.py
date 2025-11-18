@@ -209,7 +209,7 @@ class RaffleAdmin(admin.ModelAdmin):
         "title",
         "categoria_pt",
         "preco_bilhete_pt",
-        
+        "total_arrecadado_pt", #total_arrecadado_pt
         "inicio",
         "fim",
         "number_min",
@@ -263,6 +263,15 @@ class RaffleAdmin(admin.ModelAdmin):
             return "R$ 0,00"
     preco_bilhete_pt.short_description = "Preço do bilhete"
     preco_bilhete_pt.admin_order_field = "ticket_price"
+
+    def total_arrecadado_pt(self, obj):
+        try:
+            val = obj.total_revenue or 0
+            return f"R$ {val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        except Exception:
+            return "R$ 0,00"
+    total_arrecadado_pt.short_description = "Total Arrecadado"
+    total_arrecadado_pt.admin_order_field = "total_revenue"
 
     def status_badge(self, obj: Raffle):
         mapping = {
