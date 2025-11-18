@@ -1,49 +1,58 @@
 # app_raffles/models.py
-from django.db import models
+import os
+import secrets
+from decimal import Decimal
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db import models, transaction
 from django.utils import timezone
+
 from PIL import Image, ImageOps
-import secrets
-from urllib.parse import urlencode
-import os # LINHA ADICIONADA: Importar o módulo os
 
 # ====================================================================
-# FUNÇÕES PARA UPLOAD CUSTOMIZADO (ADICIONADAS)
+# FUNÇÕES PARA UPLOAD CUSTOMIZADO
 # ====================================================================
 
 def get_raffle_image_path(instance, filename, image_num):
     """
-    Gera o caminho de upload: raffles/{pk}/imagem{numero}.png
-    Usa o PK da rifa para criar uma pasta de arquivo por objeto (melhor organização).
-    Se a rifa for nova (sem PK), usa a data para o path inicial, mas o nome 'imagem{numero}.png' é mantido.
+    Gera o caminho de upload: raffles/{pk_or_date}/imagem{numero}.png
+    Usa o PK da rifa para criar uma pasta por objeto; se ainda não houver PK,
+    usa ano/mes como pasta temporária para evitar colisões.
     """
-    # Usa o PK da rifa para a pasta, ou a data do upload se ainda não foi salva (para evitar colisão temporária)
-    pk_folder = str(instance.pk) if instance.pk else timezone.now().strftime("%Y/%m")
+    pk_folder = str(instance.pk) if getattr(instance, "pk", None) else timezone.now().strftime("%Y/%m")
     new_filename = f"imagem{image_num}.png"
     return os.path.join(f"raffles/{pk_folder}", new_filename)
+
 
 def raffle_image_1_path(instance, filename):
     return get_raffle_image_path(instance, filename, 1)
 
+
 def raffle_image_2_path(instance, filename):
     return get_raffle_image_path(instance, filename, 2)
+
 
 def raffle_image_3_path(instance, filename):
     return get_raffle_image_path(instance, filename, 3)
 
+
 def raffle_image_4_path(instance, filename):
     return get_raffle_image_path(instance, filename, 4)
 
+
 def raffle_image_5_path(instance, filename):
     return get_raffle_image_path(instance, filename, 5)
+
 
 # ====================================================================
 
 class Raffle(models.Model):
     """
-    Item rifado com imagens, regras e status.
+    Modelo principal da Rifa.
     """
+
     class Status(models.TextChoices):
         ATIVA = "ACTIVE", "Ativa"
         ENCERRADA = "CLOSED", "Encerrada"
@@ -56,6 +65,7 @@ class Raffle(models.Model):
         MOTOS = "MOTORCYCLES", "Motos"
         OUTROS = "OTHER", "Outros"
 
+    # Quem criou
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -63,14 +73,12 @@ class Raffle(models.Model):
         verbose_name="Criado por",
     )
 
-    # Produto
+    # Produto / dados
     title = models.CharField("Título", max_length=150)
     description = models.TextField("Descrição", blank=True)
-    category = models.CharField(
-        "Categoria", max_length=20, choices=Category.choices, default=Category.OUTROS
-    )
+    category = models.CharField("Categoria", max_length=20, choices=Category.choices, default=Category.OUTROS)
 
-    # Imagens opcionais - LINHAS ALTERADAS
+    # Imagens opcionais
     image_1 = models.ImageField("Imagem 1", upload_to=raffle_image_1_path, null=True, blank=True)
     image_2 = models.ImageField("Imagem 2", upload_to=raffle_image_2_path, null=True, blank=True)
     image_3 = models.ImageField("Imagem 3", upload_to=raffle_image_3_path, null=True, blank=True)
@@ -79,12 +87,12 @@ class Raffle(models.Model):
 
     # Regras
     digits = models.PositiveSmallIntegerField(
-        "Quantidade de dígitos", help_text="Número de dígitos do bilhete (1 a 9)."
+        "Quantidade de dígitos",
+        help_text="Número de dígitos do bilhete (1 a 9)."
     )
     number_min = models.PositiveIntegerField("Número mínimo", default=0)
     number_max = models.PositiveIntegerField("Número máximo")
 
-    # PREÇO em R$ (decimal, usado no Admin com máscara BRL)
     ticket_price = models.DecimalField(
         "Preço do bilhete (R$)",
         max_digits=10,
@@ -98,20 +106,18 @@ class Raffle(models.Model):
         help_text="Limite opcional de bilhetes por usuário."
     )
 
-    # VALOR TOTAL ARRECADADO (decimal, usado no Admin com máscara BRL)
+    # Valor total arrecadado
     total_revenue = models.DecimalField(
         "Total arrecadado (R$)",
         max_digits=12,
         decimal_places=2,
-        default=0
+        default=Decimal("0.00")
     )
 
     # Datas e status
     start_date = models.DateTimeField("Início")
     end_date = models.DateTimeField("Fim")
-    status = models.CharField(
-        "Status", max_length=10, choices=Status.choices, default=Status.ATIVA
-    )
+    status = models.CharField("Status", max_length=10, choices=Status.choices, default=Status.ATIVA)
 
     # Resultado
     winner_number = models.PositiveIntegerField("Número vencedor", null=True, blank=True)
@@ -138,6 +144,7 @@ class Raffle(models.Model):
     # ======= Validações =======
     def clean(self):
         super().clean()
+
         if self.number_min is None:
             self.number_min = 0
         if self.number_max is None:
@@ -145,11 +152,13 @@ class Raffle(models.Model):
         if self.number_min > self.number_max:
             raise ValidationError({"number_max": "O número máximo deve ser maior ou igual ao mínimo."})
 
-        max_len = len(str(int(self.number_max)))
-        if self.digits is None or self.digits != max_len:
-            self.digits = max_len
-        if not (1 <= int(self.digits) <= 9):
-            raise ValidationError({"digits": "A quantidade de dígitos deve estar entre 1 e 9."})
+        # Ajusta digits automaticamente com base no número máximo
+        try:
+            max_len = len(str(int(self.number_max)))
+            if self.digits is None or self.digits != max_len:
+                self.digits = max_len
+        except Exception:
+            pass
 
         if not self.start_date:
             raise ValidationError({"start_date": "Informe a data de início."})
@@ -166,17 +175,24 @@ class Raffle(models.Model):
 
     # ======= Salvamento =======
     def save(self, *args, **kwargs):
+        # valida antes de salvar
         self.full_clean()
         super().save(*args, **kwargs)
+        # redimensiona imagens após salvar (se houver)
         self._resize_all_images()
+        # sincroniza números somente se não cancelada
         if self.status != self.Status.CANCELADA:
             self.sync_numbers_to_range()
 
     def _resize_all_images(self):
         for field_name in ("image_1", "image_2", "image_3", "image_4", "image_5"):
             field_file = getattr(self, field_name, None)
-            if field_file and field_file.name:
-                self._resize_one_image(field_file.path, (800, 600))
+            if field_file and getattr(field_file, "path", None):
+                try:
+                    self._resize_one_image(field_file.path, (800, 600))
+                except Exception:
+                    # se qualquer imagem falhar, continua sem interromper
+                    continue
 
     @staticmethod
     def _resize_one_image(path: str, frame_size: tuple[int, int]):
@@ -185,22 +201,28 @@ class Raffle(models.Model):
                 img = ImageOps.exif_transpose(img)
                 img.thumbnail(frame_size, Image.Resampling.LANCZOS)
                 save_kwargs = {"optimize": True}
-                if img.format in ("JPEG", "JPG"):
+                fmt = img.format.upper() if getattr(img, "format", None) else None
+                if fmt in ("JPEG", "JPG"):
                     save_kwargs["quality"] = 85
                 img.save(path, **save_kwargs)
         except Exception:
+            # Não propagar erro de imagem
             pass
 
-    # Formatação
+    # Formatação de números
     def digits_zero_format(self) -> str:
         return f"{{:0{self.digits}d}}"
 
     def format_number(self, n: int) -> str:
         return self.digits_zero_format().format(n)
 
-    # Geração/sincronização
+    # Geração / sincronização de números
     def generate_numbers_by_digits(self, batch_size: int = 10000) -> int:
-        from .models import RaffleNumber
+        """
+        Cria RaffleNumber em blocos para cobrir a faixa [number_min .. number_max].
+        Retorna total previsto de números.
+        """
+        from .models import RaffleNumber  # import local para evitar referência circular
         start, end = int(self.number_min), int(self.number_max)
         total = end - start + 1
         current = start
@@ -231,8 +253,11 @@ class Raffle(models.Model):
         ).filter(
             models.Q(reserved_until__isnull=True) | models.Q(reserved_until__lte=now)
         ).delete()
-        
-        
+
+
+# ====================================================================
+# RaffleNumber
+# ====================================================================
 
 class RaffleNumber(models.Model):
     raffle = models.ForeignKey(
@@ -264,7 +289,7 @@ class RaffleNumber(models.Model):
 
     @property
     def is_reserved(self) -> bool:
-        return self.reserved_until and self.reserved_until > timezone.now()
+        return bool(self.reserved_until and self.reserved_until > timezone.now())
 
     @property
     def is_sold(self) -> bool:
@@ -274,13 +299,93 @@ class RaffleNumber(models.Model):
     def is_free(self) -> bool:
         return not self.is_sold and not self.is_reserved
 
+    # ============================
+    # Atualização automática do total arrecadado na Raffle
+    # ============================
+    def save(self, *args, **kwargs):
+        """
+        Detecta transições no campo sold_to_user:
+         - None -> user_id  : incrementa total_revenue do raffle pelo ticket_price
+         - user_id -> None  : decrementa total_revenue do raffle pelo ticket_price
+        Usa select_for_update() dentro de transaction.atomic() para evitar race-conditions.
+        """
+        previous_sold_id = None
+        if self.pk:
+            try:
+                previous_sold_id = RaffleNumber.objects.filter(pk=self.pk).values_list('sold_to_user_id', flat=True).first()
+            except Exception:
+                previous_sold_id = None
+
+        super().save(*args, **kwargs)
+
+        current_sold_id = self.sold_to_user_id
+
+        # Se houve transição de não vendido -> vendido
+        if previous_sold_id in (None, "") and current_sold_id not in (None, ""):
+            try:
+                with transaction.atomic():
+                    raffle = Raffle.objects.select_for_update().get(pk=self.raffle_id)
+                    ticket_price = raffle.ticket_price or Decimal("0.00")
+                    current_total = raffle.total_revenue or Decimal("0.00")
+                    raffle.total_revenue = (Decimal(current_total) + Decimal(ticket_price)).quantize(Decimal("0.01"))
+                    raffle.save(update_fields=["total_revenue"])
+            except Exception:
+                # Não propagar erro para não quebrar fluxo de criação/atualização do número
+                pass
+
+        # Se houve transição de vendido -> não vendido (ex.: cancelar venda)
+        elif previous_sold_id not in (None, "") and current_sold_id in (None, ""):
+            try:
+                with transaction.atomic():
+                    raffle = Raffle.objects.select_for_update().get(pk=self.raffle_id)
+                    ticket_price = raffle.ticket_price or Decimal("0.00")
+                    current_total = raffle.total_revenue or Decimal("0.00")
+                    new_total = Decimal(current_total) - Decimal(ticket_price)
+                    if new_total < Decimal("0.00"):
+                        new_total = Decimal("0.00")
+                    raffle.total_revenue = new_total.quantize(Decimal("0.01"))
+                    raffle.save(update_fields=["total_revenue"])
+            except Exception:
+                pass
+
+    def delete(self, *args, **kwargs):
+        """
+        Ao deletar um número que esteja vendido, decrementa-se o total arrecadado.
+        """
+        was_sold = self.sold_to_user_id not in (None, "")
+        raffle_id = self.raffle_id
+        ticket_price = None
+        # captura ticket_price antes de deletar
+        try:
+            ticket_price = self.raffle.ticket_price if hasattr(self, "raffle") and self.raffle else None
+        except Exception:
+            ticket_price = None
+
+        super().delete(*args, **kwargs)
+
+        if was_sold:
+            try:
+                with transaction.atomic():
+                    raffle = Raffle.objects.select_for_update().get(pk=raffle_id)
+                    tp = ticket_price or (raffle.ticket_price if raffle else Decimal("0.00"))
+                    current_total = raffle.total_revenue or Decimal("0.00")
+                    new_total = Decimal(current_total) - Decimal(tp)
+                    if new_total < Decimal("0.00"):
+                        new_total = Decimal("0.00")
+                    raffle.total_revenue = new_total.quantize(Decimal("0.01"))
+                    raffle.save(update_fields=["total_revenue"])
+            except Exception:
+                pass
 
 
+# ====================================================================
+# RaffleSellerLink (SEM max_uses)
+# ====================================================================
 
 class RaffleSellerLink(models.Model):
     """
     Link único para um vendedor divulgar a rifa.
-    Associado opcionalmente a um usuário do sistema.
+    Implementação compatível com o admin.py existente, sem campos extras que exijam migração.
     """
     raffle = models.ForeignKey(
         Raffle, on_delete=models.CASCADE, related_name="seller_links", verbose_name="Rifa"
@@ -293,7 +398,7 @@ class RaffleSellerLink(models.Model):
         verbose_name="Vendedor",
     )
 
-    code = models.SlugField("Código do link", max_length=24)
+    code = models.SlugField("Código do link", max_length=24, blank=True)
 
     commission_percent = models.DecimalField(
         "Comissão (%)", max_digits=5, decimal_places=2, null=True, blank=True,
@@ -323,11 +428,12 @@ class RaffleSellerLink(models.Model):
 
     def __str__(self):
         user = self.seller_user
-        seller_display = user.get_full_name() or user.username if user else "Vendedor"
+        seller_display = (user.get_full_name() or user.username) if user else "Vendedor"
         return f"{seller_display} [{self.code}] - {self.raffle.title}"
 
     def clean(self):
         super().clean()
+        # Mantém a exigência de seller_user conforme versão original
         if not self.seller_user:
             raise ValidationError({"seller_user": "Associe um usuário vendedor."})
         if self.commission_percent is not None:
@@ -358,30 +464,26 @@ class RaffleSellerLink(models.Model):
 
     @property
     def can_use(self) -> bool:
-        if not self.is_active or self.is_expired:
-            return False
-        if self.max_uses is not None and self.attributed_orders >= self.max_uses:
-            return False
-        return True
+        # Lógica simples e compatível: ativo e não expirado
+        return self.is_active and not self.is_expired
 
     def get_public_url(self, request=None, base_url: str | None = None) -> str:
         """
         Retorna a URL pública da rifa com o código do vendedor incluído como parâmetro.
-        Exemplo: https://site.com/rifa/123/?seller=abc123
         """
         if base_url:
             base = base_url
         elif request:
             scheme = request.scheme
             host = request.get_host()
-            base = f"{scheme}://{host}{self.raffle.get_absolute_url() if hasattr(self.raffle, 'get_absolute_url') else ''}"
+            path = self.raffle.get_absolute_url() if hasattr(self.raffle, "get_absolute_url") else f"/raffles/{self.raffle.pk}/"
+            base = f"{scheme}://{host}{path}"
         else:
             if hasattr(self.raffle, "get_public_base_url"):
                 base = self.raffle.get_public_base_url()
             else:
                 base = f"/raffles/{self.raffle.pk}/"
 
-        from urllib.parse import urlencode
         params = {"seller": self.code}
         sep = "&" if "?" in base else "?"
         return f"{base}{sep}{urlencode(params)}"
