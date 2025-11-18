@@ -6,6 +6,39 @@ from django.utils import timezone
 from PIL import Image, ImageOps
 import secrets
 from urllib.parse import urlencode
+import os # LINHA ADICIONADA: Importar o módulo os
+
+# ====================================================================
+# FUNÇÕES PARA UPLOAD CUSTOMIZADO (ADICIONADAS)
+# ====================================================================
+
+def get_raffle_image_path(instance, filename, image_num):
+    """
+    Gera o caminho de upload: raffles/{pk}/imagem{numero}.png
+    Usa o PK da rifa para criar uma pasta de arquivo por objeto (melhor organização).
+    Se a rifa for nova (sem PK), usa a data para o path inicial, mas o nome 'imagem{numero}.png' é mantido.
+    """
+    # Usa o PK da rifa para a pasta, ou a data do upload se ainda não foi salva (para evitar colisão temporária)
+    pk_folder = str(instance.pk) if instance.pk else timezone.now().strftime("%Y/%m")
+    new_filename = f"imagem{image_num}.png"
+    return os.path.join(f"raffles/{pk_folder}", new_filename)
+
+def raffle_image_1_path(instance, filename):
+    return get_raffle_image_path(instance, filename, 1)
+
+def raffle_image_2_path(instance, filename):
+    return get_raffle_image_path(instance, filename, 2)
+
+def raffle_image_3_path(instance, filename):
+    return get_raffle_image_path(instance, filename, 3)
+
+def raffle_image_4_path(instance, filename):
+    return get_raffle_image_path(instance, filename, 4)
+
+def raffle_image_5_path(instance, filename):
+    return get_raffle_image_path(instance, filename, 5)
+
+# ====================================================================
 
 class Raffle(models.Model):
     """
@@ -15,7 +48,7 @@ class Raffle(models.Model):
         ATIVA = "ACTIVE", "Ativa"
         ENCERRADA = "CLOSED", "Encerrada"
         SORTEADA = "DRAWN", "Sorteada"
-        CANCELADA = "CANCELLED", "Cancelada"
+        CANCELADA = "CANCELADA", "Cancelada"
 
     class Category(models.TextChoices):
         ELETRONICOS = "ELETRONICS", "Eletrônicos"
@@ -37,12 +70,12 @@ class Raffle(models.Model):
         "Categoria", max_length=20, choices=Category.choices, default=Category.OUTROS
     )
 
-    # Imagens opcionais
-    image_1 = models.ImageField("Imagem 1", upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_2 = models.ImageField("Imagem 2", upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_3 = models.ImageField("Imagem 3", upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_4 = models.ImageField("Imagem 4", upload_to="raffles/%Y/%m/", null=True, blank=True)
-    image_5 = models.ImageField("Imagem 5", upload_to="raffles/%Y/%m/", null=True, blank=True)
+    # Imagens opcionais - LINHAS ALTERADAS
+    image_1 = models.ImageField("Imagem 1", upload_to=raffle_image_1_path, null=True, blank=True)
+    image_2 = models.ImageField("Imagem 2", upload_to=raffle_image_2_path, null=True, blank=True)
+    image_3 = models.ImageField("Imagem 3", upload_to=raffle_image_3_path, null=True, blank=True)
+    image_4 = models.ImageField("Imagem 4", upload_to=raffle_image_4_path, null=True, blank=True)
+    image_5 = models.ImageField("Imagem 5", upload_to=raffle_image_5_path, null=True, blank=True)
 
     # Regras
     digits = models.PositiveSmallIntegerField(
