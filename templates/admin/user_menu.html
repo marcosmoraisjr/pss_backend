@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% block userlinks %}
+<div id="user-tools">
+  <strong>{{ user.get_username }}</strong>
+  |
+  <a href="{% url 'admin:password_change' %}">
+    {% trans "Minha Conta" %}
+  </a>
+  |
+  <a href="{% url 'admin:index' %}">
+    {% trans "Meu Painel" %}
+  </a>
+  |
+  <a href="{% url 'admin:password_change' %}">
+    {% trans "Alterar Senha" %}
+  </a>
+  |
+  <a href="{% url 'admin:logout' %}" class="text-danger">
+    {% trans "Encerrar Sessão" %}
+  </a>
+</div>
+{% endblock %}

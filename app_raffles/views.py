@@ -187,3 +187,43 @@ class RaffleViewSet(viewsets.ModelViewSet):
             return Response(payload, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"detail": "Erro ao gerar métricas: " + str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    # ------------------------------------------------------------
+    # ADIÇÃO: action para recalcular total_revenue de todas as rifas
+    # ------------------------------------------------------------
+    @action(detail=False, methods=["post"], url_path="recalculate-totals", url_name="recalculate_totals",
+            permission_classes=[permissions.IsAdminUser])
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Recalcular total_arrecadado (todas as rifas)")
+    def recalculate_totals(self, request):
+        """
+        Recalcula o campo `total_revenue` para todas as rifas, com proteção por transação.
+        Somente usuários administradores (IsAdminUser) podem executar.
+        Retorna JSON com contagem de rifas processadas e possíveis erros.
+        Rota: POST .../rifas/recalculate-totals/
+        """
+        from decimal import Decimal
+
+        processed = 0
+        errors = 0
+
+        try:
+            with transaction.atomic():
+                # escolhe rifas e faz select_for_update para evitar races
+                for raffle in Raffle.objects.all().select_for_update():
+                    try:
+                        sold_count = raffle.numbers.filter(sold_to_user__isnull=False).count()
+                        new_total = (Decimal(sold_count) * (raffle.ticket_price or Decimal("0.00"))).quantize(Decimal("0.01"))
+                        if raffle.total_revenue != new_total:
+                            raffle.total_revenue = new_total
+                            raffle.save(update_fields=["total_revenue"])
+                        processed += 1
+                    except Exception:
+                        errors += 1
+                        continue
+        except Exception as e:
+            return Response({"detail": f"Erro ao executar transação: {e}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        return Response({"status": "ok", "processed": processed, "errors": errors}, status=status.HTTP_200_OK)
+
+        
+        

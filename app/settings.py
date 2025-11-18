@@ -250,12 +250,17 @@ JAZZMIN_SETTINGS = {
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/"},
     ],
-    "usermenu_links": [
-        # 1. Minha Conta (SOBRESCRIVE o "Account" e aponta para Alterar Senha)
-        {"name": "Minha Conta", "url": "admin:password_change", "icon": "fas fa-user-cog"},
-        # 2. Meu Painel (Link de navegação)
-        {"name": "Meu Painel", "url": "admin:index", "icon": "fas fa-home"},
-    ],
+    "usermenu_links": [],
+    #"usermenu_links": [
+    #    # 1. Minha Conta (sobrescreve o "Account" e aponta para Alterar Senha)
+    #    {"name": "Minha Conta", "url": "admin:password_change", "icon": "fas fa-user-cog"},
+    #    # 2. Meu Painel
+    #    {"name": "Meu Painel", "url": "admin:index", "icon": "fas fa-home"},
+    #    # 3. Alterar Senha
+    #    {"name": "Alterar Senha", "url": "admin:password_change", "icon": "fas fa-key"},
+    #    # 4. Encerrar Sessão
+    #    {"name": "Sair", "url": "admin:logout", "icon": "fas fa-sign-out-alt"},
+    #],
      # Outra forma: Influenciar o menu lateral com order_with_respect_to
     "order_with_respect_to": ["admin:index", "auth", "rifas"],
     "show_sidebar": True,

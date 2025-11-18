@@ -13,15 +13,3 @@ footer .float-right { display: none !important; }
   border: 1px solid rgba(255,255,255,0.35);
 }
 
-/*serve para o btn-recalcular totais*/
-.btn-recalculate {
-    background-color: #007bff; /* azul */
-    color: white;
-    padding: 6px 12px;
-    border-radius: 4px;
-    text-decoration: none;
-    font-weight: bold;
-}
-.btn-recalculate:hover {
-    background-color: #0056b3; /* azul mais escuro */
-}
