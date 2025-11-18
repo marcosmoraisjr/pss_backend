@@ -23,6 +23,8 @@ RaffleNumber._meta.verbose_name_plural = "Números por Rifa"
 # Configure aqui os nomes dos grupos que poderão executar o recalculo.
 ALLOWED_GROUPS = ("raffle_admins", "finance")
 
+
+
 def user_in_allowed_group(user):
     """Retorna True se user for superuser ou pertencer a um dos ALLOWED_GROUPS."""
     if user is None:
