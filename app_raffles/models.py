@@ -98,6 +98,14 @@ class Raffle(models.Model):
         help_text="Limite opcional de bilhetes por usuário."
     )
 
+    # VALOR TOTAL ARRECADADO (decimal, usado no Admin com máscara BRL)
+    total_revenue = models.DecimalField(
+        "Total arrecadado (R$)",
+        max_digits=12,
+        decimal_places=2,
+        default=0
+    )
+
     # Datas e status
     start_date = models.DateTimeField("Início")
     end_date = models.DateTimeField("Fim")

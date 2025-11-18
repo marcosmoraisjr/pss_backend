@@ -209,6 +209,7 @@ class RaffleAdmin(admin.ModelAdmin):
         "title",
         "categoria_pt",
         "preco_bilhete_pt",
+        
         "inicio",
         "fim",
         "number_min",
