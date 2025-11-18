@@ -207,6 +207,8 @@ class RaffleSellerLinkInline(admin.TabularInline):
 # ----------------------------------------------------------------------------- 
 @admin.register(Raffle)
 class RaffleAdmin(admin.ModelAdmin):
+    list_per_page = 5
+    
     form = RaffleAdminForm
 
     # Mantém TextInput para DecimalField, mas os nossos campos já são CharField
@@ -457,6 +459,7 @@ class RaffleAdmin(admin.ModelAdmin):
 # ----------------------------------------------------------------------------- 
 @admin.register(RaffleNumber)
 class RaffleNumberAdmin(admin.ModelAdmin):
+    list_per_page = 5
     list_display = ("id", "numero_formatado", "raffle", "status_badge", "reserved_until", "sold_to_user")
     list_display_links = ("id", "numero_formatado")
     search_fields = ("number_value", "raffle__title", "sold_to_user__username")
@@ -489,6 +492,7 @@ class RaffleNumberAdmin(admin.ModelAdmin):
 # ----------------------------------------------------------------------------- 
 @admin.register(RaffleSellerLink)
 class RaffleSellerLinkAdmin(admin.ModelAdmin):
+    list_per_page = 5
     list_display = (
         "id",
         "raffle_name",

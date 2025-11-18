@@ -56,6 +56,7 @@ class AvatarInline(admin.StackedInline):
 
 # 2. Define o Admin customizado para o modelo User (CustomUserAdmin)
 class CustomUserAdmin(UserAdmin):
+    list_per_page = 5
     inlines = (AvatarInline,) 
     
     # Configuração das colunas para a LISTA de usuários
