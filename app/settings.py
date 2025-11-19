@@ -227,7 +227,7 @@ JAZZMIN_SETTINGS = {
         "auth.group": "vertical_tabs"
     },
     
-    "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css",
+    "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css, css/custom_fonts.css",
     "custom_js": "js/sidebar.js",
 }
 
@@ -236,7 +236,7 @@ JAZZMIN_UI_TWEAKS = {
     #"show_ui_builder": True, #ltere temporariamente para True para acessar o construtor UI
     #"theme": "flatly",         # campeão de popularidade
     #"theme": "lumen", 
-    "theme": "litera", 
+    #"theme": "litera", 
     #"theme": "simplex", 
     #"theme": "cosmo",          # segundo mais utilizado
     #"theme": "materia", 
