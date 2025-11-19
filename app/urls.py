@@ -61,6 +61,9 @@ urlpatterns = [
     # Rota principal do Django Admin.
     path("admin/", admin.site.urls),
 
+    # seleção de idioma
+    path('i18n/', include('django.conf.urls.i18n')),
+
     # =======================================================
     # 2. ROTAS DE AUTENTICAÇÃO
     # =======================================================
