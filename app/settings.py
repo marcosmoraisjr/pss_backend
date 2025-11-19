@@ -232,7 +232,19 @@ JAZZMIN_SETTINGS = {
 }
 
 JAZZMIN_UI_TWEAKS = {
-    "theme": "flatly",
+    
+    #"show_ui_builder": True, #ltere temporariamente para True para acessar o construtor UI
+    #"theme": "flatly",         # campeão de popularidade
+    #"theme": "lumen", 
+    "theme": "litera", 
+    #"theme": "simplex", 
+    #"theme": "cosmo",          # segundo mais utilizado
+    #"theme": "materia", 
+    #"theme": "darkly",         # Favorito dos Desenvolvedores
+    #"theme": "solar", 
+    #"theme": "cyborg", 
+    #"theme": "cerulean",       # Antes da moda do design "Flat", este era o rei. 
+
     "layout": "sidebar-mini",
     "layout_boxed": False,
     "navbar": "navbar-dark",
