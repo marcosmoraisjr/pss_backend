@@ -19,20 +19,19 @@ from .views import admin_dashboard_view, dashboard_metrics
 # --- IMPORTAÇÕES DE MÓDULOS DE URL PARA SWAGGER ---
 # Importa os módulos de URL diretamente para que o Swagger possa inspecioná-los.
 import app_core.urls
-import app_users.urls # <<--- IMPORTADO
+import app_users.urls
 import app_raffles.urls
 
 
 # --- CONFIGURAÇÃO DRF-YASG (SWAGGER/OPENAPI) ---
 # Lista explícita de padrões de URL que o Swagger deve documentar.
-# É crucial para incluir rotas de função (como o avatar) que estão em 'include()'.
 API_PATTERNS = [
+    # NÃO COLOQUE REDIRECT AQUI (não funciona para o Django)
     path("api/v1/", include(app_core.urls)),
-    path("api/v1/", include(app_users.urls)), # <<--- INCLUSÃO EXPLÍCITA
+    path("api/v1/", include(app_users.urls)),
     path("api/v1/", include(app_raffles.urls)),
 ]
 
-# Define a view do schema para a documentação da API.
 schema_view = get_schema_view(
     openapi.Info(
         title="Porto Seguro da Sorte API",
@@ -40,9 +39,7 @@ schema_view = get_schema_view(
         description="Endpoints para manipulação do modelo de Usuário nativo do Django e APIs customizadas do projeto.",
     ),
     public=True,
-    # Acesso à documentação (schema) requer que o usuário esteja autenticado.
     permission_classes=[IsAuthenticated],
-    # INCLUI O ARGUMENTO 'PATTERNS' QUE FORÇA A INSPEÇÃO DE TODAS AS ROTAS DO SEU API/V1
     patterns=API_PATTERNS,
 )
 
@@ -73,9 +70,17 @@ urlpatterns = [
 
     # =======================================================
     # 3. ROTAS DA API (VERSÃO V1)
-    #
-    # Estas rotas permanecem para o roteamento do Django funcionar.
     # =======================================================
+
+    #   REDIRECT para swagger
+    #   Ele precisa vir ANTES de qualquer include("api/v1/")
+    path(
+        "api/v1/",
+        RedirectView.as_view(pattern_name="schema-swagger-ui", permanent=False),
+        name="api-root-redirect",
+    ),
+
+    # Inclui as rotas da API normalmente (mantido)
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
@@ -91,6 +96,7 @@ urlpatterns = [
         schema_view.without_ui(cache_timeout=0),
         name="schema-json",
     ),
+
     # Rota para a interface gráfica (Swagger UI).
     path(
         "api/v1/swagger/",

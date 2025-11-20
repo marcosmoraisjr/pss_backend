@@ -173,16 +173,20 @@ JAZZMIN_SETTINGS = {
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
         {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
-        {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "new_tab": True},
+        {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
     ],
 
     # Menu do Usuário
     "usermenu_links": [
-        {"model": "auth.user"},
-        {"name": "Minha Conta", "url": "admin:password_change", "icon": "fas fa-user-cog"},
-        {"name": "Meu Painel", "url": "admin:index", "icon": "fas fa-home"},
-        {"name": "Alterar Senha", "url": "admin:password_change", "icon": "fas fa-key"},
-        {"name": "Sair", "url": "admin:logout", "icon": "fas fa-sign-out-alt"},
+        {"name": "Painel Principal", "url": "admin:index", "icon": "fas fa-home"},
+        {"name": "Dashboard", "url": "/admin/dashboard/", "icon": "fas fa-chart-line"},
+
+        #{"model": "auth.user"},
+        #{"model": "auth.user"},
+        #{"model": "auth.group"},
+        #  {"name": "Minha Conta", "url": "admin:password_change", "icon": "fas fa-user-cog"},
+        #{"name": "Alterar Senha", "url": "admin:password_change", "icon": "fas fa-key"},
+        #{"name": "Sair", "url": "admin:logout", "icon": "fas fa-sign-out-alt"},
     ],
 
     # Sidebar e Navegação

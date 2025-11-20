@@ -5,6 +5,4 @@ venv
 .venv
 *.venv
 .marcos
-.rename_project.py
-.backup_postgres.py
 README.md
