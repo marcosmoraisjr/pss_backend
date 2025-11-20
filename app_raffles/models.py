@@ -53,6 +53,7 @@ class Raffle(models.Model):
     Modelo principal da Rifa.
     """
 
+
     class Status(models.TextChoices):
         ATIVA = "ACTIVE", "Ativa"
         ENCERRADA = "CLOSED", "Encerrada"
@@ -74,8 +75,29 @@ class Raffle(models.Model):
     )
 
     # Produto / dados
-    title = models.CharField("Título", max_length=150)
-    description = models.TextField("Descrição", blank=True)
+    title = models.CharField("Título", default="ESCREVA O TÍTULO DA RIFA",max_length=150)
+    #description = models.TextField("Descrição", blank=True)
+    description = models.TextField("Descrição", 
+    default="""PREENCHA OS DADOS ABAIXO:
+    
+    🎁 DETALHES DO PRÊMIO:
+    - MODELO: Honda Civic 2022
+    - COR: Azul Metálico
+    - MOTOR: 2.0 Flex, câmbio CVT
+    - OBSERVAÇÕES: multimídia touchscreen, câmera de ré, ar digital, rodas aro 17, bancos em couro
+    - QUILOMETRAGEM: ZERO KM
+    - DOCUMENTAÇÃO: 100% regularizada
+
+    ✅ TRANSPARENCIA E GARANTIA:
+    - Todos os participantes receberão confirmação por e-mail/WhatsApp.
+    - O sorteio será é realizado pela loteria federal.
+    - O vencedor será anunciado publicamente.
+
+    🍀 GARANTA JÁ SEUS NÚMEROS!
+    - Fale agora pelo WhatsApp: https://wa.me/557399509401?text=Quero%20participar%20da%20rifa%20do%20Civic%20azul%20met%C3%A1lico!
+    """
+    )
+
     category = models.CharField("Categoria", max_length=20, choices=Category.choices, default=Category.OUTROS)
 
     # Imagens opcionais
