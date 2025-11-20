@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 1 (AUTO-INCREMENTO)
-Data de Atualização..: 20/11/2025 14:36:17
+Versão...............: 2 (AUTO-INCREMENTO)
+Data de Atualização..: 20/11/2025 14:41:25
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -78,6 +78,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 ├── 📄 README.md
 ├── 📂 django
 │   ├── 📄 .env.example
+│   ├── 📄 .env_modelo
 │   ├── 📄 Dockerfile
 │   ├── 🗂️ app
 │   ├── 📂 app_core
