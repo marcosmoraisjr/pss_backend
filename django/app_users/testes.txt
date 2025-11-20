@@ -1,6 +1,6 @@
 Executar os testes no terminal, na raiz do seu projeto Django:
-python manage.py test app_users
-python manage.py test app_users > test_results_app_users.txt
+python manage.py test app_users -v2 > test_results_app_users.txt
+type test_results_app_users.txt
 
 AvatarSignalTests	Garante que o objeto Avatar é criado junto com o User.	models.py, signals.py
 UserSerializerTests	Garante que a senha é hasheada na criação e atualização do usuário.	serializers.py

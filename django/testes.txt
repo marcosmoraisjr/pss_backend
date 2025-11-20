@@ -1,0 +1,6 @@
+Comandos principais
+python manage.py test → executa todos os testes da aplicação.
+
+python manage.py test app_nome → executa apenas os testes de um app específico.
+
+coverage run manage.py test && coverage report → mede a cobertura de código dos testes.
