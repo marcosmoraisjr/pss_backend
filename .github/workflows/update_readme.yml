@@ -1,4 +1,4 @@
-name: Executar update-readme.py
+name: Executar update_readme.py
 
 on:
   push:
@@ -42,8 +42,8 @@ jobs:
       - name: Instalar dependências necessárias para o script
         run: pip install pytz
 
-      - name: Executar update-readme.py
-        run: python .github/workflows/update-readme.py
+      - name: Executar update_readme.py
+        run: python .github/workflows/update_readme.py
 
       - name: Configurar Git
         run: |
