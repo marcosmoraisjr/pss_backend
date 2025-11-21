@@ -14,7 +14,12 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import AllowAny
 
 # JWT
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+    TokenVerifyView,
+    TokenBlacklistView,
+)
 
 # Views locais
 from .views_contact import contato_suporte_admin
@@ -29,8 +34,6 @@ import app_raffles.urls
 # ============================
 #  CONFIGURAÇÃO API_PATTERNS
 # ============================
-# Lista explícita de padrões de URL que o Swagger deve documentar.
-# Apenas documenta — não afeta o funcionamento real.
 API_PATTERNS = [
     path("api/v1/", include(app_core.urls)),
     path("api/v1/", include(app_users.urls)),
@@ -40,16 +43,55 @@ API_PATTERNS = [
     path("api/v1/auth/", include("django.contrib.auth.urls")),
     path("api/v1/auth/", include("rest_framework.urls")),
 
-    # --- ROTAS JWT com TAG "Autenticação" ---
+    # --- ROTAS JWT com TAG "Autenticação" + Descrição ---
     path(
         "api/v1/auth/token/",
-        swagger_auto_schema(methods=["post"], tags=["Autenticação"])(TokenObtainPairView.as_view()),
+        swagger_auto_schema(
+            methods=["post"],
+            tags=["Autenticação"],
+            operation_description=(
+                "Gera **Access Token** e **Refresh Token** a partir de credenciais "
+                "válidas (`username` e `password`).\n\n"
+                "**Use este endpoint para fazer login no sistema.**"
+            ),
+        )(TokenObtainPairView.as_view()),
         name="token_obtain_pair",
     ),
     path(
         "api/v1/auth/token/refresh/",
-        swagger_auto_schema(methods=["post"], tags=["Autenticação"])(TokenRefreshView.as_view()),
+        swagger_auto_schema(
+            methods=["post"],
+            tags=["Autenticação"],
+            operation_description=(
+                "Recebe um **Refresh Token** válido e retorna um novo **Access Token**.\n\n"
+                "Use este endpoint para **renovar sessões** sem precisar refazer login."
+            ),
+        )(TokenRefreshView.as_view()),
         name="token_refresh",
+    ),
+    path(
+        "api/v1/auth/token/verify/",
+        swagger_auto_schema(
+            methods=["post"],
+            tags=["Autenticação"],
+            operation_description=(
+                "Verifica se um **Access Token** é válido e não expirou.\n\n"
+                "Útil para confirmar autenticação do cliente."
+            ),
+        )(TokenVerifyView.as_view()),
+        name="token_verify",
+    ),
+    path(
+        "api/v1/auth/token/blacklist/",
+        swagger_auto_schema(
+            methods=["post"],
+            tags=["Autenticação"],
+            operation_description=(
+                "Adiciona um **Refresh Token** à lista de bloqueados, tornando-o inválido.\n\n"
+                "**Use este endpoint para logout seguro**, impedindo reutilização."
+            ),
+        )(TokenBlacklistView.as_view()),
+        name="token_blacklist",
     ),
 ]
 
@@ -64,7 +106,7 @@ schema_view = get_schema_view(
         description="Endpoints para manipulação do modelo de Usuário nativo do Django e APIs customizadas do projeto.",
     ),
     public=True,
-    permission_classes=[AllowAny],   # permite que o NEXT consuma o schema
+    permission_classes=[AllowAny],
     patterns=API_PATTERNS,
 )
 
@@ -74,39 +116,21 @@ schema_view = get_schema_view(
 # ============================
 urlpatterns = [
 
-    # Raiz => admin login
-    path(
-        "",
-        RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False),
-        name="root_redirect"
-    ),
+    path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root_redirect"),
 
-    # Contato/Suporte no Admin
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
 
-    # Dashboard personalizado
-    path(
-        'admin/dashboard/',
-        include('app_dashboard.urls', namespace='app_dashboard')
-    ),
+    path('admin/dashboard/', include('app_dashboard.urls', namespace='app_dashboard')),
 
-    # Admin
     path("admin/", admin.site.urls),
 
-    # i18n
     path('i18n/', include('django.conf.urls.i18n')),
 
-    # =======================================================
-    # ROTAS DE AUTENTICAÇÃO (compatibilidade)
-    # =======================================================
+    # Autenticação Django/DRF
     path("accounts/", include("django.contrib.auth.urls")),
     path("api-auth/", include("rest_framework.urls")),
 
-    # =======================================================
-    # ROTAS DA API (VERSÃO V1)
-    # =======================================================
-
-    # Redirect da raiz da API para o Swagger UI
+    # Redirect raiz API → Swagger
     path(
         "api/v1/",
         RedirectView.as_view(pattern_name="schema-swagger-ui", permanent=False),
@@ -118,18 +142,12 @@ urlpatterns = [
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
 
-    # =======================================================
-    # DOCUMENTAÇÃO (SWAGGER / drf-yasg)
-    # =======================================================
-
-    # JSON/YAML
+    # Documentação
     re_path(
         r"^api/v1/swagger(?P<format>\.json|\.yaml)$",
         schema_view.without_ui(cache_timeout=0),
         name="schema-json",
     ),
-
-    # UI Swagger
     path(
         "api/v1/swagger/",
         schema_view.with_ui("swagger", cache_timeout=0),
@@ -138,6 +156,5 @@ urlpatterns = [
 ]
 
 
-# Arquivos estáticos e mídia (DEBUG)
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

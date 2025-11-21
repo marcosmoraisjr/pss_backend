@@ -61,6 +61,10 @@ INSTALLED_APPS = [
     "rest_framework",       # APIs REST/CRUD
     "corsheaders",          # CORS
     "drf_yasg",             # Swagger
+    
+    "rest_framework_simplejwt",  # JWT Auth
+    "rest_framework_simplejwt.token_blacklist",  # JWT Blacklist
+    "whitenoise.runserver_nostatic",  # WhiteNoise para servir arquivos estááticos  
 
     # 4. Apps de Domínio
     "app_dashboard",        # Métricas e gráficos
