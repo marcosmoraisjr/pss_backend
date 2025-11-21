@@ -1,110 +1,112 @@
 #!/usr/bin/env python3
-r"""
-exec_backup_postgres.py
-
-================================================================================
-BACKUP DO BANCO POSTGRESQL – VIA PYTHON + PSYCOPG2 (SEM DOCKER)
-================================================================================
-
-Este script gera um arquivo de backup .sql (ou .sql.gz) diretamente pelo Python,
-conectando ao banco PostgreSQL através da biblioteca psycopg2.
-
-O arquivo de backup é sempre criado **no mesmo diretório onde o script está**,
-por exemplo:
-
-    django/backups/backup_YYYY-MM-DD_HH-MM-SS.sql
-
-O backup contém:
-- Estrutura básica das tabelas (CREATE TABLE)
-- Dados exportados via COPY (rápido e eficiente)
-- Ajuste das sequences (SELECT setval)
-
-USO:
-    cd django/backups
-    python .exec_backup_postgres.py             # gera backup .sql
-    python .exec_backup_postgres.py --gzip      # gera backup .sql.gz
-    python .exec_backup_postgres.py --out nome.sql  # nome customizado
-
-================================================================================
+# coding: utf-8
 """
+exec_backup_postgres.py - versão para depuração com variáveis DB_*
 
+Funcionalidades:
+- Bloco de configuração com DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD (variáveis de ambiente)
+- --gzip, --out, --schema, --skip-table, --skip-errors
+- --list-tables (mostra e sai), --table (dump apenas uma tabela)
+- --verbose (logs no console), --log-file (grava log completo)
+- fallback COPY -> SELECT com tratamento de bytea, NULL, user-defined types
+- logs de erro por tabela (traceback) para facilitar diagnóstico
+"""
 import os
 import sys
-import argparsecls
+import argparse
 import datetime
 import gzip
 import io
+import traceback
 
 try:
     import psycopg2
     from psycopg2 import sql
-except Exception as e:
+except Exception:
     print("ERRO: psycopg2 não encontrado. Instale com: pip install psycopg2-binary", file=sys.stderr)
     raise
 
-# ----------------- CONFIGURAÇÃO PADRÃO (pode usar variáveis de ambiente) -----------------
+# ---------------- CONFIGURAÇÃO (pode usar variáveis de ambiente) ----------------
+DB_HOST = os.environ.get("DB_HOST", "45.236.189.2")
+DB_PORT = int(os.environ.get("DB_PORT", "5434"))
+DB_NAME = os.environ.get("DB_NAME", "pss_db")
+DB_USER = os.environ.get("DB_USER", "pss_user")
+DB_PASSWORD = os.environ.get("DB_PASSWORD", "pss_password_123")
+# ------------------------------------------------------------------------------
+
 DB = {
-    "dbname": os.environ.get("DB_NAME", os.environ.get("PGDATABASE", "pss_db")),
-    "user": os.environ.get("DB_USER", os.environ.get("PGUSER", "pss_user")),
-    "password": os.environ.get("DB_PASSWORD", os.environ.get("PGPASSWORD", "pss_password_123")),
-    "host": os.environ.get("DB_HOST", "45.236.189.2"),
-    "port": int(os.environ.get("DB_PORT", "5434")),
+    "host": DB_HOST,
+    "port": DB_PORT,
+    "dbname": DB_NAME,
+    "user": DB_USER,
+    "password": DB_PASSWORD,
 }
-# ----------------------------------------------------------------------------------------
+
+def dbg(msg, verbose=False, logf=None):
+    if verbose:
+        print(msg)
+    if logf:
+        try:
+            logf.write(f"{datetime.datetime.now().isoformat()} {msg}\n")
+            logf.flush()
+        except Exception:
+            pass
 
 def quote_ident(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 def open_output(path: str, gzip_mode: bool):
     if gzip_mode:
-        return gzip.open(path, "wt", encoding="utf-8")
+        return gzip.open(path, "wt", encoding="utf-8", errors="replace", newline="\n")
     else:
-        return open(path, "w", encoding="utf-8")
+        return open(path, "w", encoding="utf-8", errors="replace", newline="\n")
 
-def detect_tables(cur):
-    cur.execute("""
+def detect_tables(cur, schema):
+    cur.execute(sql.SQL("""
         SELECT table_name
         FROM information_schema.tables
-        WHERE table_schema = 'public'
+        WHERE table_schema = %s
           AND table_type = 'BASE TABLE'
         ORDER BY table_name;
-    """)
+    """), [schema])
     return [r[0] for r in cur.fetchall()]
 
-def get_columns(cur, table):
+def get_columns(cur, schema, table):
     cur.execute(sql.SQL("""
-        SELECT column_name, data_type, character_maximum_length, is_nullable, column_default
+        SELECT column_name, data_type, udt_name, character_maximum_length, is_nullable, column_default
         FROM information_schema.columns
-        WHERE table_schema='public' AND table_name=%s
+        WHERE table_schema=%s AND table_name=%s
         ORDER BY ordinal_position;
-    """), [table])
+    """), [schema, table])
     return cur.fetchall()
 
-def find_serial_columns(cur):
-    cur.execute("""
+def find_serial_columns(cur, schema):
+    cur.execute(sql.SQL("""
         SELECT table_name, column_name
         FROM information_schema.columns
-        WHERE table_schema = 'public'
+        WHERE table_schema = %s
           AND column_default LIKE 'nextval(%'
-    """)
+    """), [schema])
     found = []
     for table, col in cur.fetchall():
-        cur.execute("SELECT pg_get_serial_sequence(%s, %s)", (f'public.{table}', col))
+        cur.execute("SELECT pg_get_serial_sequence(%s, %s)", (f'{schema}.{table}', col))
         seq = cur.fetchone()[0]
         if seq:
             found.append((table, col, seq))
     return found
 
-def write_table_schema(target, cur, table):
-    cols = get_columns(cur, table)
-    target.write(f"\n-- Tabela: {table}\n")
-    target.write(f"DROP TABLE IF EXISTS {quote_ident(table)} CASCADE;\n")
-    target.write(f"CREATE TABLE {quote_ident(table)} (\n")
+def write_table_schema(target, cur, schema, table):
+    cols = get_columns(cur, schema, table)
+    target.write(f"\n-- Tabela: {schema}.{table}\n")
+    target.write(f"DROP TABLE IF EXISTS {quote_ident(schema)}.{quote_ident(table)} CASCADE;\n")
+    target.write(f"CREATE TABLE {quote_ident(schema)}.{quote_ident(table)} (\n")
     col_lines = []
-    for col_name, data_type, char_max, is_nullable, col_default in cols:
+    for col_name, data_type, udt_name, char_max, is_nullable, col_default in cols:
         typ = data_type
         if char_max and data_type in ("character varying", "varchar", "character"):
             typ = f"varchar({char_max})"
+        elif data_type == 'USER-DEFINED':
+            typ = udt_name
         line = f"  {quote_ident(col_name)} {typ}"
         if is_nullable == 'NO':
             line += " NOT NULL"
@@ -113,6 +115,7 @@ def write_table_schema(target, cur, table):
         col_lines.append(line)
     target.write(",\n".join(col_lines) + "\n);\n")
 
+    # Primary key
     cur.execute(sql.SQL("""
         SELECT kcu.column_name
         FROM information_schema.table_constraints tco
@@ -120,96 +123,144 @@ def write_table_schema(target, cur, table):
           ON kcu.constraint_name = tco.constraint_name
          AND kcu.constraint_schema = tco.constraint_schema
         WHERE tco.constraint_type = 'PRIMARY KEY'
-          AND kcu.table_schema = 'public'
+          AND kcu.table_schema = %s
           AND kcu.table_name = %s
         ORDER BY kcu.ordinal_position;
-    """), [table])
+    """), [schema, table])
     pkcols = [r[0] for r in cur.fetchall()]
     if pkcols:
         pkcols_quoted = ", ".join(quote_ident(c) for c in pkcols)
-        target.write(f"ALTER TABLE {quote_ident(table)} ADD PRIMARY KEY ({pkcols_quoted});\n")
+        target.write(f"ALTER TABLE {quote_ident(schema)}.{quote_ident(table)} ADD PRIMARY KEY ({pkcols_quoted});\n")
 
-def export_table_data_copy(target, cur, table):
-    cur.execute(sql.SQL("SELECT * FROM {} LIMIT 0").format(sql.Identifier(table)))
+def safe_text_for_csv(value):
+    if value is None:
+        return ''
+    if isinstance(value, (bytes, bytearray)):
+        # Representa bytea como \xhex (psql compatible)
+        return '\\x' + value.hex()
+    s = str(value)
+    if any(ch in s for ch in [',', '"', '\n', '\r']):
+        s = '"' + s.replace('"', '""') + '"'
+    return s
+
+def export_table_data_copy(target, cur, schema, table, verbose=False, logf=None):
+    cur.execute(sql.SQL("SELECT * FROM {}.{} LIMIT 0").format(sql.Identifier(schema), sql.Identifier(table)))
     columns = [desc[0] for desc in cur.description]
     if not columns:
         return
-    # escreve header COPY ... FROM stdin WITH CSV;
-    cols_for_copy = ", ".join(quote_ident(c) for c in columns)
-    target.write(f"\n-- Dados: {table}\n")
-    # Escrevemos o comando COPY tal como o psql espera para o restore
-    # Usaremos o próprio cur.copy_expert("COPY ... TO STDOUT WITH CSV", target)
-    # Porém, copy_expert precisa escrever para um file-like binário/text; ele aceita file-like de texto.
-    copy_cmd = f"COPY {quote_ident(table)} ({', '.join(columns)}) TO STDOUT WITH CSV"
+    copy_cmd = f"COPY {quote_ident(schema)}.{quote_ident(table)} ({', '.join(quote_ident(c) for c in columns)}) TO STDOUT WITH CSV"
+    target.write(f"\n-- Dados: {schema}.{table}\n")
     try:
-        # copia diretamente para o arquivo (target: file-like texto)
+        dbg(f"    tentando COPY for {schema}.{table}", verbose, logf)
         cur.copy_expert(copy_cmd, target)
+        target.write("\\.\n")
     except Exception as e:
-        # fallback: SELECT e escrever CSV manualmente (menos eficiente)
-        print(f"Aviso: COPY para tabela {table} falhou ({e}). Fazendo fallback com SELECT/format manual.")
-        cur.execute(sql.SQL("SELECT * FROM {}").format(sql.Identifier(table)))
+        dbg(f"    WARNING: COPY falhou para {schema}.{table}: {e}", verbose, logf)
+        dbg("    fallback para SELECT/CSV", verbose, logf)
+        cur.execute(sql.SQL("SELECT * FROM {}.{}").format(sql.Identifier(schema), sql.Identifier(table)))
         rows = cur.fetchall()
         for row in rows:
-            vals = []
-            for v in row:
-                if v is None:
-                    vals.append("")
-                else:
-                    s = str(v).replace('"', '""')
-                    if any(ch in s for ch in [',', '"', '\n', '\r']):
-                        s = f'"{s}"'
-                    vals.append(s)
+            vals = [safe_text_for_csv(v) for v in row]
             target.write(",".join(vals) + "\n")
-    # finalizador compatível com psql (quando restaurar via psql, usaria COPY ... FROM stdin; ... \.)
-    target.write("\\.\n")
+        target.write("\\.\n")
 
-def write_sequences_setval(target, cur):
-    serials = find_serial_columns(cur)
+def write_sequences_setval(target, cur, schema):
+    serials = find_serial_columns(cur, schema)
     if not serials:
         return
     target.write("\n-- Ajuste de sequences\n")
     for table, col, seq in serials:
         try:
-            cur.execute(sql.SQL("SELECT COALESCE(MAX({col}), 0) FROM {table}").format(
+            cur.execute(sql.SQL("SELECT COALESCE(MAX({col}), 0) FROM {schema}.{table}").format(
                 col=sql.Identifier(col),
+                schema=sql.Identifier(schema),
                 table=sql.Identifier(table)
             ))
             maxv = cur.fetchone()[0] or 0
             target.write(f"SELECT setval('{seq}', {maxv}, true);\n")
         except Exception as e:
-            target.write(f"-- NOTE: falha ao ajustar sequence para {table}.{col}: {e}\n")
+            target.write(f"-- NOTE: falha ao ajustar sequence para {schema}.{table}.{col}: {e}\n")
 
-def dump_database(out_path: str, gzip_mode: bool):
+def dump_database(out_path: str, gzip_mode: bool, schema: str, skip_tables:set, skip_errors: bool, single_table: str or None, verbose: bool=False, log_path: str or None=None):
     conn = None
+    logf = None
+    if log_path:
+        logf = open(log_path, "a", encoding="utf-8", errors="replace")
+        dbg("=== Iniciando log de backup ===", verbose, logf)
     try:
-        print(f"🔄 Conectando ao PostgreSQL em {DB['host']}:{DB['port']}...")
+        dbg(f"Conectando a {DB['host']}:{DB['port']} db={DB['dbname']} user={DB['user']}", verbose, logf)
         conn = psycopg2.connect(**DB)
         cur = conn.cursor()
 
-        tables = detect_tables(cur)
-        print(f"📥 Tabelas detectadas: {len(tables)}")
+        tables = detect_tables(cur, schema)
+        dbg(f"Tabelas detectadas ({len(tables)}): {tables}", verbose, logf)
 
-        print(f"📦 Iniciando dump para: {out_path} (gzip={gzip_mode})")
+        if single_table:
+            if single_table not in tables:
+                raise RuntimeError(f"Tabela '{single_table}' não encontrada no schema '{schema}'.")
+            tables = [single_table]
+
+        dbg(f"Iniciando dump para: {out_path} (gzip={gzip_mode})", verbose, logf)
         with open_output(out_path, gzip_mode) as f:
-            f.write("-- Backup gerado via exec_backup_postgres.py\n")
+            f.write("-- Backup gerado via exec_backup_postgres.py (debug)\n")
             f.write(f"-- Data: {datetime.datetime.now().isoformat()}\n\n")
             # Schema
             for table in tables:
-                print("📐 Escrevendo schema de:", table)
-                write_table_schema(f, cur, table)
+                if table in skip_tables:
+                    dbg(f"Pulando tabela (skip): {table}", verbose, logf)
+                    f.write(f"\n-- SKIPPED TABLE: {schema}.{table}\n")
+                    continue
+                try:
+                    dbg(f"Escrevendo schema de: {schema}.{table}", verbose, logf)
+                    write_table_schema(f, cur, schema, table)
+                except Exception as e:
+                    dbg(f"ERRO ao escrever schema de {schema}.{table}: {e}", verbose, logf)
+                    if logf:
+                        logf.write("TRACEBACK schema:\n")
+                        traceback.print_exc(file=logf)
+                    if skip_errors:
+                        f.write(f"\n-- ERROR WRITING SCHEMA {schema}.{table}: {e}\n")
+                        continue
+                    else:
+                        raise
 
-            # Dados via COPY
+            # Dados via COPY/SELECT
             for table in tables:
-                print("💾 Exportando dados (COPY) de:", table)
-                export_table_data_copy(f, cur, table)
+                if table in skip_tables:
+                    continue
+                try:
+                    dbg(f"Exportando dados de: {schema}.{table}", verbose, logf)
+                    export_table_data_copy(f, cur, schema, table, verbose=verbose, logf=logf)
+                except Exception as e:
+                    dbg(f"ERRO ao exportar dados de {schema}.{table}: {e}", verbose, logf)
+                    if logf:
+                        logf.write("TRACEBACK export:\n")
+                        traceback.print_exc(file=logf)
+                    if skip_errors:
+                        f.write(f"\n-- ERROR EXPORTING DATA {schema}.{table}: {e}\n")
+                        continue
+                    else:
+                        raise
 
             # Sequences
-            print("🔁 Ajustando sequences...")
-            write_sequences_setval(f, cur)
+            dbg("Ajustando sequences...", verbose, logf)
+            try:
+                write_sequences_setval(f, cur, schema)
+            except Exception as e:
+                dbg(f"ERRO ao ajustar sequences: {e}", verbose, logf)
+                if logf:
+                    logf.write("TRACEBACK sequences:\n")
+                    traceback.print_exc(file=logf)
+                if not skip_errors:
+                    raise
 
-        print("✅ Backup finalizado:", out_path)
+        dbg(f"Backup finalizado: {out_path}", verbose, logf)
     except Exception as e:
-        print("❌ ERRO durante o backup:", e, file=sys.stderr)
+        dbg(f"ERRO durante o backup: {e}", True, logf)
+        if logf:
+            logf.write("TRACEBACK geral:\n")
+            traceback.print_exc(file=logf)
+            logf.close()
         if os.path.exists(out_path):
             try:
                 os.remove(out_path)
@@ -219,15 +270,41 @@ def dump_database(out_path: str, gzip_mode: bool):
     finally:
         if conn:
             conn.close()
+        if logf and not logf.closed:
+            logf.close()
+
+def list_tables_and_exit(schema):
+    try:
+        conn = psycopg2.connect(**DB)
+        cur = conn.cursor()
+        tables = detect_tables(cur, schema)
+        print(f"Tabelas no schema '{schema}':")
+        for t in tables:
+            print(" -", t)
+        conn.close()
+    except Exception as e:
+        print("Falha ao listar tabelas:", e, file=sys.stderr)
+        raise
+    sys.exit(0)
 
 def main():
-    parser = argparse.ArgumentParser(description="Backup PostgreSQL (via psycopg2).")
+    parser = argparse.ArgumentParser(description="Backup PostgreSQL (psycopg2) - debug-friendly")
     parser.add_argument("--gzip", action="store_true", help="Compress output .sql into .sql.gz")
     parser.add_argument("--out", help="Nome do arquivo de saída (opcional). Por padrão: backup_YYYY-MM-DD_HH-MM-SS.sql(.gz)")
+    parser.add_argument("--schema", default="public", help="Schema a exportar (padrão: public)")
+    parser.add_argument("--skip-table", action="append", default=[], help="Nome de tabela a pular (pode repetir)")
+    parser.add_argument("--skip-errors", action="store_true", help="Continuar se houver erros em tabelas individuais")
+    parser.add_argument("--list-tables", action="store_true", help="Listar tabelas detectadas e sair")
+    parser.add_argument("--table", help="Exportar apenas uma tabela específica (ignora as outras)")
+    parser.add_argument("--verbose", action="store_true", help="Mostrar logs verbosos no console")
+    parser.add_argument("--log-file", help="Arquivo de log para gravar erros e DEBUG")
     args = parser.parse_args()
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(script_dir, exist_ok=True)
+
+    if args.list_tables:
+        list_tables_and_exit(args.schema)
 
     ts = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     default_name = f"backup_{ts}.sql"
@@ -237,9 +314,9 @@ def main():
     outpath = os.path.join(script_dir, outname)
 
     try:
-        dump_database(outpath, gzip_mode=args.gzip)
+        dump_database(outpath, gzip_mode=args.gzip, schema=args.schema, skip_tables=set(args.skip_table), skip_errors=args.skip_errors, single_table=args.table, verbose=args.verbose, log_path=args.log_file)
     except Exception:
-        print("❌ Backup interrompido com erro.", file=sys.stderr)
+        print("❌ Backup interrompido com erro. Veja o log (se especificado) ou a saída acima.", file=sys.stderr)
         sys.exit(1)
 
 if __name__ == "__main__":
