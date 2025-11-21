@@ -316,11 +316,11 @@ SWAGGER_SETTINGS = {
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
     "TAGS": [
+        {"name": "Autenticação", "description": "Token/login/logout/refresh/me"},
         {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
         {"name": "Grupos", "description": "Endpoints de gerenciamento de permissões."},
         {"name": "Rifas", "description": "Rotas relacionadas a rifas."},
         {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."},
-        {"name": "Autenticação", "description": "Token, refresh, login, logout e endpoints relacionados."},  # <-- ADICIONE
     ]
 }
 

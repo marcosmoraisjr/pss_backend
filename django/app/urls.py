@@ -26,11 +26,10 @@ import app_raffles.urls
 # --- CONFIGURAÇÃO DRF-YASG (SWAGGER/OPENAPI) ---
 # Lista explícita de padrões de URL que o Swagger deve documentar.
 API_PATTERNS = [
-    # NÃO COLOQUE REDIRECT AQUI (não funciona para o Django)
-    path("api/v1/", include(app_core.urls)),
-    path("api/v1/", include(app_users.urls)),
-    path("api/v1/", include(app_raffles.urls)),
-    path("api/v1/", include("app_auth.urls")),  # app_auth continua aqui — OK
+    path("api/v1/", include("app_auth.urls")),     # string
+    path("api/v1/", include("app_core.urls")),     # string
+    path("api/v1/", include("app_users.urls")),    # string
+    path("api/v1/", include("app_raffles.urls")),  # string
 ]
 
 schema_view = get_schema_view(
@@ -48,6 +47,9 @@ schema_view = get_schema_view(
 urlpatterns = [
     # Redireciona a rota raiz ("/") diretamente para o login do Django Admin.
     path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root_redirect"),
+
+   # Inclui rotas de auth do projeto (API)
+    path("api/v1/auth/", include("app_auth.urls")),  # Mantido — correto
 
     # Rota customizada de Contato/Suporte dentro do Admin.
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
@@ -67,9 +69,7 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("api-auth/", include("rest_framework.urls")),
 
-    # Inclui rotas de auth do projeto (API)
-    path("api/v1/auth/", include("app_auth.urls")),  # Mantido — correto
-
+  
     # =======================================================
     # 3. ROTAS DA API (VERSÃO V1)
     # =======================================================
@@ -102,7 +102,8 @@ urlpatterns = [
     # Rota para a interface gráfica (Swagger UI).
     path(
         "api/v1/swagger/",
-        schema_view.with_ui("swagger", cache_timeout=0),
+        #schema_view.with_ui("swagger", cache_timeout=0),
+        schema_view.with_ui("swagger", cache_timeout=0, swagger_ui_parameters={"tagsSorter": None}),
         name="schema-swagger-ui",
     ),
 ]

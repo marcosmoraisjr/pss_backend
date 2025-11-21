@@ -44,7 +44,7 @@ class Command(BaseCommand):
             passed = total - failures - skipped - expected_failures - unexpected_successes
 
             self.stdout.write(self.style.SUCCESS("=== Resumo dos testes ==="))
-            self.stdout.write(f"Total ..........: {total}")
+            self.stdout.write(f"Total ...........: {total}")
             self.stdout.write(f"Passaram ........: {passed}")
             self.stdout.write(f"Falharam ........: {failures}")
             self.stdout.write(f"Pulados (skipped): {skipped}")
