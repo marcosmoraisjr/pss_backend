@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 5 (AUTO-INCREMENTO)
-Data de Atualização..: 20/11/2025 21:25:07
+Versão...............: 6 (AUTO-INCREMENTO)
+Data de Atualização..: 20/11/2025 23:55:22
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -81,7 +81,10 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   ├── 📄 .env_modelo
 │   ├── 📄 Dockerfile
 │   ├── 🗂️ app
+│   ├── 📂 app_auth
+│   │   └── 🗂️ migrations
 │   ├── 📂 app_core
+│   │   ├── 🗂️ errors
 │   │   ├── 📂 management
 │   │   │   └── 🗂️ commands
 │   │   └── 🗂️ migrations
@@ -501,14 +504,15 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   ├── 📂 jazzmin
 │   │   │   ├── 📄 includes
 │   │   │   └── 📄 user_menu.html
-│   │   └── 📂 registration
-│   │       ├── 📄 logged_out.html
-│   │       ├── 📄 password_reset_complete.html
-│   │       ├── 📄 password_reset_confirm.html
-│   │       ├── 📄 password_reset_done.html
-│   │       ├── 📄 password_reset_email.html
-│   │       ├── 📄 password_reset_email.txt
-│   │       └── 📄 password_reset_form.html
+│   │   ├── 📂 registration
+│   │   │   ├── 📄 logged_out.html
+│   │   │   ├── 📄 password_reset_complete.html
+│   │   │   ├── 📄 password_reset_confirm.html
+│   │   │   ├── 📄 password_reset_done.html
+│   │   │   ├── 📄 password_reset_email.html
+│   │   │   ├── 📄 password_reset_email.txt
+│   │   │   └── 📄 password_reset_form.html
+│   │   └── 📄 scalar_docs.html
 │   ├── 📄 test_results_app_raffles.txt
 │   ├── 📄 test_results_app_users.txt
 │   ├── 📄 testes.txt
