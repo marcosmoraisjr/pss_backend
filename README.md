@@ -9,9 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-<<<<<<< HEAD
-Versão...............: 5 (AUTO-INCREMENTO)
-Data de Atualização..: 20/11/2025 21:25:07
+Versão...............: 6 (AUTO-INCREMENTO)
+Data de Atualização..: 21/11/2025 11:41:12
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -101,7 +100,6 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   ├── 🗂️ migrations
 │   │   └── 📄 testes.txt
 │   ├── 📂 backups
-│   │   ├── 📄 backup.sql
 │   │   ├── 📄 backup_2025-11-15_09-08-36.sql
 │   │   └── 📄 backup_2025-11-15_16-58-02.sql
 │   ├── 📂 raffles
