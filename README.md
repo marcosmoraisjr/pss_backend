@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 15 (AUTO-INCREMENTO)
-Data de Atualização..: 21/11/2025 17:18:18
+Versão...............: 16 (AUTO-INCREMENTO)
+Data de Atualização..: 21/11/2025 17:43:31
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -542,6 +542,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   ├── 📄 pss_frontend.url
 │   ├── 📄 pss_portifolio.url
 │   └── 📄 repositorios.md
+├── 📄 requirements.txt
 └── 📄 versao.txt
 ```
 ## 📜 Licença
