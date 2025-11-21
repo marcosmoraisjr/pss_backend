@@ -223,12 +223,20 @@ JAZZMIN_SETTINGS = {
     
     # User Avatar (Defina como None ou um campo do model User ex: 'avatar')
     "user_avatar": "api/v1/avatar/me/",
+    #"user_avatar": "none",
 
     # Layout dos Formulários
     "changeform_format": "horizontal_tabs",
+    # As opções de formato que podem ser usadas são:
     "changeform_format_overrides": {
-        "auth.user": "collapsible",
-        "auth.group": "vertical_tabs"
+        #single → Exibe todos os campos em uma única coluna (layout padrão).
+        #horizontal_tabs → Organiza os fieldsets em abas horizontais.
+        #vertical_tabs → Organiza os fieldsets em abas verticais (pode ser colapsável).
+        #collapsible → Permite que os fieldsets sejam recolhidos/expandidos.
+        #carousel → Exibe os fieldsets em formato de carrossel (um por vez, com navegação).
+        #accordion → Mostra os fieldsets em estilo acordeão (expansível).
+        "auth.user": "horizontal_tabs", 
+        "auth.group": "horizontal_tabs"
     },
     
     "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css, css/custom_fonts.css",
