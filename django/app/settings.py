@@ -297,6 +297,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.BasicAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",  # <-- adicionado
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
@@ -308,6 +309,7 @@ SWAGGER_SETTINGS = {
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
     "TAGS": [
+        {"name": "Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},  
         {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
         {"name": "Grupos", "description": "Endpoints de gerenciamento de permissões."},
         {"name": "Rifas", "description": "Rotas relacionadas a rifas."},
