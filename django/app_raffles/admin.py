@@ -76,12 +76,12 @@ class RaffleAdminForm(forms.ModelForm):
     )
     number_min = forms.CharField(
         required=True,
-        label="Número mínimo",
+        label="Bilhete mínimo",
         widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"})
     )
     number_max = forms.CharField(
         required=True,
-        label="Número máximo",
+        label="Bilhete máximo",
         widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"})
     )
     max_tickets_per_user = forms.CharField(

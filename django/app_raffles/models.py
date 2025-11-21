@@ -113,8 +113,8 @@ class Raffle(models.Model):
         null=True,
         blank=True,  # agora opcional; inferido do number_max se não presente
     )
-    number_min = models.PositiveIntegerField("Número mínimo", default=0)
-    number_max = models.PositiveIntegerField("Número máximo")
+    number_min = models.PositiveIntegerField("Bilhete mínimo", default=0)
+    number_max = models.PositiveIntegerField("Bilhete máximo")
 
     ticket_price = models.DecimalField(
         "Preço do bilhete (R$)",
@@ -171,9 +171,9 @@ class Raffle(models.Model):
         if self.number_min is None:
             self.number_min = 0
         if self.number_max is None:
-            raise ValidationError({"number_max": "Informe o número máximo."})
+            raise ValidationError({"number_max": "Informe o número máximo de bilhetes."})
         if self.number_min > self.number_max:
-            raise ValidationError({"number_max": "O número máximo deve ser maior ou igual ao mínimo."})
+            raise ValidationError({"number_max": "O número máximo de bilhetes deve ser maior ou igual ao mínimo."})
 
         # Ajusta digits automaticamente com base no número máximo se não informado
         try:

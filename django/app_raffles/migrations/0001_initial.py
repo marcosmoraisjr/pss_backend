@@ -114,12 +114,12 @@ class Migration(migrations.Migration):
                 (
                     "number_min",
                     models.PositiveIntegerField(
-                        default=0, verbose_name="Número mínimo"
+                        default=0, verbose_name="Bilhete mínimo"
                     ),
                 ),
                 (
                     "number_max",
-                    models.PositiveIntegerField(verbose_name="Número máximo"),
+                    models.PositiveIntegerField(verbose_name="Bilhete máximo"),
                 ),
                 (
                     "ticket_price",
