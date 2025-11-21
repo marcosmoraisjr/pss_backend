@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 6 (AUTO-INCREMENTO)
-Data de Atualização..: 20/11/2025 23:55:22
+Versão...............: 7 (AUTO-INCREMENTO)
+Data de Atualização..: 21/11/2025 05:28:19
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -87,18 +87,20 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   ├── 🗂️ errors
 │   │   ├── 📂 management
 │   │   │   └── 🗂️ commands
-│   │   └── 🗂️ migrations
+│   │   ├── 🗂️ migrations
+│   │   └── 🗂️ types
 │   ├── 📂 app_dashboard
+│   │   └── 🗂️ migrations
+│   ├── 📂 app_orders
 │   │   └── 🗂️ migrations
 │   ├── 📂 app_raffles
 │   │   ├── 🗂️ migrations
-│   │   ├── 📄 sql_update_total_revenue.pgsql
-│   │   ├── 📂 templates
-│   │   │   └── 📂 admin
-│   │   │       └── 📂 app_raffles
-│   │   │           └── 📂 raffle
-│   │   │               └── 📄 change_list.html
-│   │   └── 📄 teste.txt
+│   │   └── 📂 static
+│   │       └── 📂 app_raffles
+│   │           └── 📂 js
+│   │               └── 📄 admin_price_input.js
+│   ├── 📂 app_tickets
+│   │   └── 🗂️ migrations
 │   ├── 📂 app_users
 │   │   ├── 🗂️ migrations
 │   │   └── 📄 testes.txt
