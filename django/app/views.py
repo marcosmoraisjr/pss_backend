@@ -4,11 +4,21 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import admin
 from django.http import HttpResponse, JsonResponse
 from django.template.response import TemplateResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.db.models import Q, F
 from django.contrib.auth import get_user_model
 
 from app_raffles.models import Raffle, RaffleNumber, RaffleSellerLink
+
+
+@login_required
+def scalar_docs_view(request):
+    """
+    Renderiza a documentação da API usando Scalar consumindo o schema OpenAPI JSON.
+    """
+    schema_url = request.build_absolute_uri(reverse("schema-json"))
+    return TemplateResponse(request, "scalar_docs.html", {"schema_url": schema_url})
 
 
 @login_required

@@ -21,8 +21,12 @@ User = get_user_model()
 # =====================================================================
 
 def _create_user(username, password, is_staff=False):
-    """Cria um usuário e retorna a instância."""
-    return User.objects.create_user(username=username, email=f"{username}@test.com", password=password, is_staff=is_staff)
+    return User.objects.create_user(
+        email=f"{username}@test.com",
+        password=password,
+        is_staff=is_staff
+    )
+
 
 def _create_dummy_image_bytes():
     """Cria bytes de uma imagem PNG dummy 1x1."""

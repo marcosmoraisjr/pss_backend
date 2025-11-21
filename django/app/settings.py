@@ -4,6 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse, parse_qsl
 from django.utils.translation import gettext_lazy as _
+from datetime import timedelta
 
 LANGUAGES = [
     ('pt-br', _('Português')),
@@ -61,12 +62,14 @@ INSTALLED_APPS = [
     "rest_framework",       # APIs REST/CRUD
     "corsheaders",          # CORS
     "drf_yasg",             # Swagger
+    "rest_framework_simplejwt.token_blacklist",
 
     # 4. Apps de Domínio
     "app_dashboard",        # Métricas e gráficos
     "app_core",             # Configs gerais
     "app_raffles",          # Lógica de rifas
-    
+    "app_auth",
+
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_users.apps.AppUsersConfig",
 ]
@@ -82,9 +85,34 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "app_core.errors.middleware.GlobalErrorMiddleware"
 ]
 
 ROOT_URLCONF = "app.urls"
+
+AUTHENTICATION_BACKENDS = [
+    "app_auth.backends.EmailBackend",
+    "django.contrib.auth.backends.ModelBackend",  
+]
+
+AUTH_USER_MODEL = "app_users.User"
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "ALGORITHM": "HS256",
+
+
+    "AUTH_TOKEN_CLASSES": (
+        "rest_framework_simplejwt.tokens.AccessToken",
+    ),
+}
+
 
 TEMPLATES = [
     {
@@ -173,7 +201,7 @@ JAZZMIN_SETTINGS = {
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
         {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
-        {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
+        {"name": "Documentação Técnica", "url": "/docs/", "icon": "fas fa-book", "target_blank": True},
     ],
 
     # Menu do Usuário
@@ -227,7 +255,7 @@ JAZZMIN_SETTINGS = {
     # Layout dos Formulários
     "changeform_format": "horizontal_tabs",
     "changeform_format_overrides": {
-        "auth.user": "collapsible",
+        "app_users.user": "collapsible",
         "auth.group": "vertical_tabs"
     },
     
@@ -286,8 +314,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",
     ],
+    "EXCEPTION_HANDLER": "app_core.errors.handlers.drf_exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",  
+        "rest_framework.authentication.SessionAuthentication",     
         "rest_framework.authentication.BasicAuthentication",
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
@@ -299,6 +329,14 @@ SWAGGER_SETTINGS = {
     "LOGIN_URL": "/admin/login/",
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": 'Formato: **Bearer <access_token>**',
+        }
+    },
     "TAGS": [
         {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
         {"name": "Grupos", "description": "Endpoints de gerenciamento de permissões."},
@@ -306,6 +344,7 @@ SWAGGER_SETTINGS = {
         {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."}
     ]
 }
+
 
 # ===== 11. Auth / Login / URLs =====
 LOGIN_URL = "/admin/login/"

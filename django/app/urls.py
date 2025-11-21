@@ -1,34 +1,32 @@
 # app/urls.py
-# Arquivo de configuração de URLs (rotas) principal do projeto.
+# Arquivo de configuracao de URLs (rotas) principal do projeto.
 from django.contrib import admin
-from django.urls import path, re_path, include
+from django.urls import path, include
 from django.views.generic import RedirectView
 from django.conf.urls.static import static
 from django.conf import settings
 
-# --- IMPORTS DE TERCEIROS (DRF-YASG para Documentação) ---
+# --- IMPORTS DE TERCEIROS (DRF-YASG para Documentacao) ---
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from rest_framework.permissions import IsAuthenticated
 
 # --- IMPORTS DE VIEWS LOCAIS ---
-# Views locais (mantidas)
 from .views_contact import contato_suporte_admin
-from .views import admin_dashboard_view, dashboard_metrics 
+from .views import scalar_docs_view
 
-# --- IMPORTAÇÕES DE MÓDULOS DE URL PARA SWAGGER ---
-# Importa os módulos de URL diretamente para que o Swagger possa inspecioná-los.
+# --- IMPORTACOES DE MODULOS DE URL PARA SWAGGER ---
 import app_core.urls
 import app_users.urls
 import app_raffles.urls
+import app_auth.urls
 
 
-# --- CONFIGURAÇÃO DRF-YASG (SWAGGER/OPENAPI) ---
-# Lista explícita de padrões de URL que o Swagger deve documentar.
+# --- CONFIGURACAO DRF-YASG (OPENAPI) ---
 API_PATTERNS = [
-    # NÃO COLOQUE REDIRECT AQUI (não funciona para o Django)
     path("api/v1/", include(app_core.urls)),
     path("api/v1/", include(app_users.urls)),
+    path("api/v1/", include(app_auth.urls)),
     path("api/v1/", include(app_raffles.urls)),
 ]
 
@@ -36,75 +34,35 @@ schema_view = get_schema_view(
     openapi.Info(
         title="Porto Seguro da Sorte API",
         default_version="v1",
-        description="Endpoints para manipulação do modelo de Usuário nativo do Django e APIs customizadas do projeto.",
+        description="Endpoints para manipulacao do modelo de Usuario nativo do Django e APIs customizadas do projeto.",
     ),
     public=True,
     permission_classes=[IsAuthenticated],
     patterns=API_PATTERNS,
 )
 
-# --- DEFINIÇÃO DE URL PATTERNS ---
+# --- DEFINICAO DE URL PATTERNS ---
 urlpatterns = [
-    
-    # Redireciona a rota raiz ("/") diretamente para o login do Django Admin.
     path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root_redirect"),
-
-    # Rota customizada de Contato/Suporte dentro do Admin.
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
-
-    # Inclusão de rotas customizadas para o Dashboard Administrativo.
-    path('admin/dashboard/', include('app_dashboard.urls', namespace='app_dashboard')),
-
-    # Rota principal do Django Admin.
+    path("admin/dashboard/", include("app_dashboard.urls", namespace="app_dashboard")),
     path("admin/", admin.site.urls),
+    path("i18n/", include("django.conf.urls.i18n")),
 
-    # seleção de idioma
-    path('i18n/', include('django.conf.urls.i18n')),
-
-    # =======================================================
-    # 2. ROTAS DE AUTENTICAÇÃO
-    # =======================================================
+    # 2. rotas de autenticacao
     path("accounts/", include("django.contrib.auth.urls")),
     path("api-auth/", include("rest_framework.urls")),
 
-
-    # =======================================================
-    # 3. ROTAS DA API (VERSÃO V1)
-    # =======================================================
-
-    #   REDIRECT para swagger
-    #   Ele precisa vir ANTES de qualquer include("api/v1/")
-    path(
-        "api/v1/",
-        RedirectView.as_view(pattern_name="schema-swagger-ui", permanent=False),
-        name="api-root-redirect",
-    ),
-
-    # Inclui as rotas da API normalmente (mantido)
+    # 3. rotas da API (versao v1)
+    path("api/v1/", RedirectView.as_view(pattern_name="api-docs", permanent=False), name="api-root-redirect"),
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
+    path("api/v1/", include("app_auth.urls")),
 
-
-    # =======================================================
-    # 4. ROTAS DE DOCUMENTAÇÃO (SWAGGER/DRF-YASG)
-    # =======================================================
-
-    # Rota para o arquivo JSON/YAML do schema (sem UI).
-    re_path(
-        r"^api/v1/swagger(?P<format>\.json|\.yaml)$",
-        schema_view.without_ui(cache_timeout=0),
-        name="schema-json",
-    ),
-
-    # Rota para a interface gráfica (Swagger UI).
-    path(
-        "api/v1/swagger/",
-        schema_view.with_ui("swagger", cache_timeout=0),
-        name="schema-swagger-ui",
-    ),
+    path("api/v1/schema/", schema_view.without_ui(cache_timeout=0), name="schema-json"),
+    path("api/docs", scalar_docs_view, name="api-docs"),
 ]
 
-# Configuração condicional de arquivos estáticos e de mídia
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
