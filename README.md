@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 9 (AUTO-INCREMENTO)
-Data de Atualização..: 21/11/2025 14:36:10
+Versão...............: 10 (AUTO-INCREMENTO)
+Data de Atualização..: 21/11/2025 15:42:45
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -120,6 +120,9 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   │       ├── 📄 JACA_2025_67GepUX.jpg
 │   │   │       ├── 📄 WhatsApp_Image_2025-11-05_at_13.41.30.jpeg
 │   │   │       ├── 📄 combi.jpg
+│   │   │       ├── 📄 imagem1.png
+│   │   │       ├── 📄 imagem1_6muxYzH.png
+│   │   │       ├── 📄 imagem1_ZNeY4Ll.png
 │   │   │       ├── 📄 wallpaper-civic.jpg
 │   │   │       └── 📄 wallpaper-civic_ksosoto.jpg
 │   │   ├── 📂 8
