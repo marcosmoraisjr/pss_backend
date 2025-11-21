@@ -4,6 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse, parse_qsl
 from django.utils.translation import gettext_lazy as _
+from datetime import timedelta
 
 LANGUAGES = [
     ('pt-br', _('Português')),
@@ -59,6 +60,8 @@ INSTALLED_APPS = [
       
     # 3. Bibliotecas de Terceiros
     "rest_framework",       # APIs REST/CRUD
+    "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",  # ativa blacklist
     "corsheaders",          # CORS
     "drf_yasg",             # Swagger
 
@@ -69,6 +72,7 @@ INSTALLED_APPS = [
     
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_users.apps.AppUsersConfig",
+   
 ]
 
 MIDDLEWARE = [
@@ -287,11 +291,23 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.AllowAny",
     ],
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.BasicAuthentication",
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),     # ajuste conforme sua necessidade
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+    # se quiser rotacionar refreshs e invalidar o antigo automaticamente:
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    # Em produção, você pode exigir algoritmos/claims extras
+    # "ALGORITHM": "HS256",
+    # "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
 SWAGGER_SETTINGS = {
@@ -303,7 +319,8 @@ SWAGGER_SETTINGS = {
         {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
         {"name": "Grupos", "description": "Endpoints de gerenciamento de permissões."},
         {"name": "Rifas", "description": "Rotas relacionadas a rifas."},
-        {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."}
+        {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."},
+        {"name": "Autenticação", "description": "Token, refresh, login, logout e endpoints relacionados."},  # <-- ADICIONE
     ]
 }
 

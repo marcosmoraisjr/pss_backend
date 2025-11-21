@@ -30,6 +30,7 @@ API_PATTERNS = [
     path("api/v1/", include(app_core.urls)),
     path("api/v1/", include(app_users.urls)),
     path("api/v1/", include(app_raffles.urls)),
+    path("api/v1/", include("app_auth.urls")),  # app_auth continua aqui — OK
 ]
 
 schema_view = get_schema_view(
@@ -45,7 +46,6 @@ schema_view = get_schema_view(
 
 # --- DEFINIÇÃO DE URL PATTERNS ---
 urlpatterns = [
-    
     # Redireciona a rota raiz ("/") diretamente para o login do Django Admin.
     path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root_redirect"),
 
@@ -67,6 +67,8 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("api-auth/", include("rest_framework.urls")),
 
+    # Inclui rotas de auth do projeto (API)
+    path("api/v1/auth/", include("app_auth.urls")),  # Mantido — correto
 
     # =======================================================
     # 3. ROTAS DA API (VERSÃO V1)
@@ -84,7 +86,7 @@ urlpatterns = [
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
-
+    # app_auth já incluído acima em "api/v1/auth/" — manter ambos não conflita.
 
     # =======================================================
     # 4. ROTAS DE DOCUMENTAÇÃO (SWAGGER/DRF-YASG)
