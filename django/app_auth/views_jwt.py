@@ -21,7 +21,7 @@ class SwaggerTokenObtainPairView(TokenObtainPairView):
 
     @swagger_auto_schema(
         tags=["Autenticação"],
-        operation_id="Login",
+        operation_id="loginSession",
         operation_summary="Login com e-mail e senha",
         security=[],
         request_body=TokenObtainPairRequestSerializer,
@@ -35,8 +35,8 @@ class SwaggerTokenObtainPairView(TokenObtainPairView):
 class SwaggerTokenRefreshView(TokenRefreshView):
     @swagger_auto_schema(
         tags=["Autenticação"],
-        operation_id="RevogeSession",
-        operation_summary="Renovar Sessão",
+        operation_id="refreshSession",
+        operation_summary="Renovar sessão",
         operation_description="Gera um novo access token usando um refresh token válido.",
         responses={200: TokenRefreshResponseSerializer()},
     )
@@ -47,8 +47,8 @@ class SwaggerTokenRefreshView(TokenRefreshView):
 class SwaggerTokenVerifyView(TokenVerifyView):
     @swagger_auto_schema(
         tags=["Autenticação"],
-        operation_id="VerifySession",
-        operation_summary="Verificar Sessão",
+        operation_id="verifySession",
+        operation_summary="Verificar sessão",
         operation_description="Verifica se um access token JWT é válido.",
         responses={200: TokenVerifyResponseSerializer()},
     )

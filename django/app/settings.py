@@ -50,7 +50,6 @@ INSTALLED_APPS = [
     # 1. Tema/Admin (Jazzmin deve vir antes do admin padrão)
     "jazzmin",
 
-    # 2. Apps Django Padrão
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -58,19 +57,19 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
       
-    # 3. Bibliotecas de Terceiros
     "rest_framework",       # APIs REST/CRUD
     "corsheaders",          # CORS
     "drf_yasg",             # Swagger
     "rest_framework_simplejwt.token_blacklist",
 
-    # 4. Apps de Domínio
     "app_dashboard",        # Métricas e gráficos
     "app_core",             # Configs gerais
-    "app_raffles",          # Lógica de rifas
     "app_auth",
+    "app_raffles", 
+    "app_tickets", 
+    "app_orders", 
 
-    # 5. Users (Deve ser o último para garantir overrides corretos)
+
     "app_users.apps.AppUsersConfig",
 ]
 
@@ -250,7 +249,7 @@ JAZZMIN_SETTINGS = {
     "show_ui_builder": False,
     
     # User Avatar (Defina como None ou um campo do model User ex: 'avatar')
-    "user_avatar": "api/v1/avatar/me/",
+    "user_avatar": None,
 
     # Layout dos Formulários
     "changeform_format": "horizontal_tabs",

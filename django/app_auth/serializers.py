@@ -6,8 +6,10 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from app_core.errors.http_error import httpError
 
+UserModel = get_user_model()
+
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    username_field = "email"
+    username_field = UserModel.EMAIL_FIELD
 
     def validate(self, attrs):
         email = attrs.get("email")
@@ -82,4 +84,34 @@ User = get_user_model()
 class UserMeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("id", "username", "email", "first_name", "last_name", "date_joined")
+        fields = ("id", "name", "cpf", "email", "phone", "created_at", "updated_at")
+
+
+class SessionSerializer(serializers.Serializer):
+    access_token = serializers.CharField()
+    refresh_token = serializers.CharField()
+    access_token_expires_at = serializers.DateTimeField()
+    refresh_token_expires_at = serializers.DateTimeField()
+
+
+class RegisterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "name", "cpf", "email", "phone", "password")
+        extra_kwargs = {
+            "password": {"write_only": True, "required": True},
+            "name": {"required": True},
+            "cpf": {"required": True},
+            "phone": {"required": True},
+            "email": {"required": True},
+        }
+
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        user = User.objects.create_user(password=password, **validated_data)
+        return user
+
+
+class RegisterResponseSerializer(serializers.Serializer):
+    user = UserMeSerializer()
+    session = SessionSerializer()

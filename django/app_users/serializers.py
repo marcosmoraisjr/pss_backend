@@ -15,7 +15,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         # Os campos que você quer que sejam lidos/escritos pela API.
-        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'is_staff', 'is_active', 'password')
+        fields = ('id', 'name', 'cpf', 'email', 'phone', 'is_staff', 'is_active', 'password', 'created_at', 'updated_at')
         
         # Configurações adicionais para os campos
         extra_kwargs = {
@@ -26,6 +26,11 @@ class UserSerializer(serializers.ModelSerializer):
             # Torna is_staff e is_active apenas para leitura, se o usuário for não-administrador
             'is_staff': {'read_only': True}, 
             'is_active': {'read_only': True}, 
+            'created_at': {'read_only': True},
+            'updated_at': {'read_only': True},
+            'name': {'required': True},
+            'cpf': {'required': True},
+            'phone': {'required': True},
         }
 
     def create(self, validated_data):

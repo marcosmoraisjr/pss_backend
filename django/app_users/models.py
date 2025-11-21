@@ -1,22 +1,30 @@
-# app_users/models.py (COMPLETO E CORRIGIDO)
+import uuid
+
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
-from django.urls import reverse
-from django.contrib import admin 
-from django.utils.html import format_html 
-from django.db.models.base import Model as Model 
-from django.db import models
-from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
-from django.conf import settings
+
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("O email é obrigatório.")
 
+        name = extra_fields.get("name")
+        phone = extra_fields.get("phone")
+        cpf = extra_fields.get("cpf")
+
+        if not name:
+            raise ValueError("O nome é obrigatório.")
+        if not phone:
+            raise ValueError("O telefone é obrigatório.")
+        if not cpf:
+            raise ValueError("O CPF é obrigatório.")
+
         email = self.normalize_email(email)
+        extra_fields.setdefault("is_active", True)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
-        user.save()
+        user.save(using=self._db)
         return user
 
     def create_superuser(self, email, password=None, **extra_fields):
@@ -32,83 +40,33 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=150)
+    cpf = models.CharField(max_length=14, unique=True)
     email = models.EmailField(unique=True)
-
-    first_name = models.CharField(max_length=100, blank=True)
-    last_name = models.CharField(max_length=100, blank=True)
+    phone = models.CharField(max_length=20)
 
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
-
-    date_joined = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = []  # sem username
+    EMAIL_FIELD = "email"
+    REQUIRED_FIELDS = ["name", "cpf", "phone"]
 
     objects = UserManager()
 
     def __str__(self):
-        return self.email
+        return self.get_full_name() or self.email
 
-    email = models.EmailField(unique=True)
+    def get_full_name(self):
+        return self.name
 
-    first_name = models.CharField(max_length=100, blank=True)
-    last_name = models.CharField(max_length=100, blank=True)
+    def get_short_name(self):
+        return self.name
 
-    is_active = models.BooleanField(default=True)
-    is_staff = models.BooleanField(default=False)
-
-    date_joined = models.DateTimeField(auto_now_add=True)
-
-    USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = [] 
-
-    objects = UserManager()
-
-    def __str__(self):
-        return self.email
-    
-# O ÚNICO modelo para dados do usuário.
-class Avatar(models.Model):
-    # Relacionamento 1:1. related_name="avatar" (crucial)
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="avatar")
-    avatar_name = models.CharField(max_length=255, blank=True)
-    avatar_content_type = models.CharField(max_length=100, blank=True)
-    # Campo para armazenar o binário da imagem
-    avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
-
-    class Meta:
-        db_table = 'app_users_avatar' # Nome da tabela no DB
-
-    def has_avatar(self) -> bool:
-        return bool(self.avatar_bytes)
-
-    def __str__(self):
-        return f"Avatar de {self.user.username}"
-
-    # 🎯 PROPRIEDADE CRÍTICA PARA PRÉ-VISUALIZAÇÃO NO ADMIN
     @property
-    @admin.display(description="Prévia do Avatar")
-    def user_avatar(self):
-        # Fallback padrão com caminho estático correto
-        default_html = format_html(
-             '<img src="/static/img/avatar_default.png" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />'
-        )
-        
-        try:
-            # 1. Tenta usar a rota da API (users-avatar) se houver avatar no banco
-            if self.avatar_bytes and self.user_id: 
-                 avatar_url = reverse("users-avatar", args=[self.user_id])
-                 return format_html(
-                     '<img src="{}" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />', 
-                     avatar_url
-                 )
-            
-            # 2. Se não tem bytes, retorna o fallback estático
-            return default_html
-            
-        except Exception:
-            # 3. Em caso de erro na resolução de URL, retorna o fallback estático
-            return default_html
-        
-    
+    def username(self):
+        # Compatibilidade com código legado que ainda acessa `user.username`
+        return self.email

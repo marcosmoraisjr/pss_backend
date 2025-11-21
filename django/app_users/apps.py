@@ -7,5 +7,5 @@ class AppUsersConfig(AppConfig):
     name = "app_users"
 
     def ready(self):
-        # O código dentro do 'ready' deve estar corretamente indentado.
-        import app_users.signals  # noqa
+        # Sem sinais registrados neste app.
+        return

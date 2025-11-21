@@ -65,11 +65,7 @@ setTimeout(function() {
 
     // === 3. IMPLEMENTAÇÃO DO AVATAR VIA JAVASCRIPT ===
     const avatarImage = document.querySelector('.user-panel .image img');
-
     if (avatarImage) {
-        avatarImage.src = "/api/v1/avatar/me/"; 
-        console.log('Avatar do usuário alterado via JS.');
-        
         avatarImage.removeAttribute('srcset');
     }
     

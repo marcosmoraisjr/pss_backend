@@ -1,82 +1,23 @@
 # app_users/views.py
-import hashlib
-import os
-from io import BytesIO
-
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.db.models import Count
-from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
 
-from rest_framework import permissions, viewsets, status
+from rest_framework import permissions, status, viewsets
 from rest_framework.authentication import BasicAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
-from .models import Avatar
-from .serializers import UserSerializer, GroupSerializer
+from .serializers import GroupSerializer, UserSerializer
 
 
 User = get_user_model()
 
 
-# =====================================================================
-# CAMINHO DO AVATAR PADRÃO — USAR SEMPRE ESTE
-# =====================================================================
-def _default_avatar_path():
-    """
-    Retorna o path absoluto do avatar padrão.
-    Certifique-se de que o caminho 'static/img/avatar_default.png' está correto.
-    """
-    base = getattr(settings, "BASE_DIR", None) or os.getcwd()
-    return os.path.join(base, "static", "img", "avatar_default.png")
-
-
-def _default_avatar_response():
-    """
-    Sempre retorna avatar_default.png ou 204 No Content (se não encontrar a imagem padrão).
-    Retorna HttpResponse com conteúdo em memória para que testes possam acessar response.content.
-    """
-    path = _default_avatar_path()
-
-    if not os.path.exists(path):
-        return HttpResponse(status=204)  # 204 No Content
-
-    with open(path, "rb") as f:
-        data = f.read()
-
-    resp = HttpResponse(data, content_type="image/png")
-    resp["Content-Length"] = str(len(data))
-    resp["Content-Disposition"] = 'inline; filename="avatar_default.png"'
-    resp["Cache-Control"] = "max-age=3600, public"
-    resp["ETag"] = hashlib.md5(data).hexdigest()
-    return resp
-
-
-# =====================================================================
-# Ajudantes de ETag
-# =====================================================================
-def _etag_for_bytes(b: bytes) -> str:
-    try:
-        return hashlib.md5(b).hexdigest()
-    except Exception:
-        return "no-etag"
-
-
-# =====================================================================
-# VIEWSETs
-# =====================================================================
 class UserViewSet(viewsets.ModelViewSet):
     """
-    UserViewSet:
-    - list(): retorna todos os usuários ativos (is_active=True) ordenados por id.
-      (inclui is_staff — necessário para os testes que criam admin + regular)
-    - retrieve/update/destroy: retorna todos os usuários ordenados por id (para lookup funcionar).
+    CRUD de usuários.
     """
     swagger_tags = ["Usuários"]
     serializer_class = UserSerializer
@@ -97,27 +38,58 @@ class UserViewSet(viewsets.ModelViewSet):
             return User.objects.filter(is_active=True).order_by("id")
         return User.objects.all().order_by("id")
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(
+        tags=["Usuários"],
+        operation_id="getUsers",
+        operation_summary="Listar usuários",
+        operation_description="Retorna usuários ativos ordenados por criação.",
+        responses={200: UserSerializer(many=True)},
+    )
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(
+        tags=["Usuários"],
+        operation_id="createUser",
+        operation_summary="Criar usuário",
+        responses={201: UserSerializer()},
+    )
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(
+        tags=["Usuários"],
+        operation_id="getUser",
+        operation_summary="Buscar usuário por ID",
+        responses={200: UserSerializer()},
+    )
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(
+        tags=["Usuários"],
+        operation_id="updateUser",
+        operation_summary="Atualizar usuário (PUT)",
+        responses={200: UserSerializer()},
+    )
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(
+        tags=["Usuários"],
+        operation_id="patchUser",
+        operation_summary="Atualizar usuário (PATCH)",
+        responses={200: UserSerializer()},
+    )
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(
+        tags=["Usuários"],
+        operation_id="deleteUser",
+        operation_summary="Remover usuário",
+        responses={204: "Usuário removido"},
+    )
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
@@ -146,98 +118,69 @@ class GroupViewSet(viewsets.ModelViewSet):
             return Group.objects.all().order_by("id").distinct()
         return Group.objects.all().order_by("id")
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(
+        tags=["Grupos"],
+        operation_id="getGroups",
+        operation_summary="Listar grupos",
+        responses={200: GroupSerializer(many=True)},
+    )
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(
+        tags=["Grupos"],
+        operation_id="createGroup",
+        operation_summary="Criar grupo",
+        responses={201: GroupSerializer()},
+    )
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(
+        tags=["Grupos"],
+        operation_id="getGroup",
+        operation_summary="Buscar grupo por ID",
+        responses={200: GroupSerializer()},
+    )
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(
+        tags=["Grupos"],
+        operation_id="updateGroup",
+        operation_summary="Atualizar grupo (PUT)",
+        responses={200: GroupSerializer()},
+    )
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(
+        tags=["Grupos"],
+        operation_id="patchGroup",
+        operation_summary="Atualizar grupo (PATCH)",
+        responses={200: GroupSerializer()},
+    )
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(
+        tags=["Grupos"],
+        operation_id="deleteGroup",
+        operation_summary="Remover grupo",
+        responses={204: "Grupo removido"},
+    )
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
-
-
-# =====================================================================
-# /avatar/<id>/ (Usado pelo Admin)
-# =====================================================================
-class UsersAvatarView(APIView):
-    authentication_classes = [BasicAuthentication]
-    permission_classes = [permissions.IsAuthenticated]
-
-    @swagger_auto_schema(
-        tags=["Usuários"],
-        responses={"200": "Avatar (PNG ou imagem padrão)", "204": "Sem imagem (incluindo o padrão)"},
-    )
-    def get(self, request, user_id: int):
-        user = get_object_or_404(User, pk=user_id)
-
-        avatar_obj = getattr(user, "avatar", None)
-        if not avatar_obj or not avatar_obj.avatar_bytes:
-            return _default_avatar_response()
-
-        try:
-            b = bytes(avatar_obj.avatar_bytes)
-        except Exception:
-            return _default_avatar_response()
-
-        resp = HttpResponse(b, content_type="image/png")
-        resp["Content-Length"] = str(len(b))
-        resp["Content-Disposition"] = f'inline; filename="{avatar_obj.avatar_name or "avatar.png"}"'
-        resp["Cache-Control"] = "max-age=3600, public"
-        resp["ETag"] = _etag_for_bytes(b)
-        return resp
-
-
-# =====================================================================
-# /avatar/me/ (Usado pela API/Jazzmin)
-# =====================================================================
-class UsersAvatarMeView(APIView):
-    authentication_classes = [BasicAuthentication]
-    permission_classes = [permissions.IsAuthenticated]
-
-    @swagger_auto_schema(
-        tags=["Usuários"],
-        responses={"200": "Avatar (PNG ou imagem padrão)", "204": "Sem imagem (incluindo o padrão)"},
-    )
-    def get(self, request):
-        avatar_obj = getattr(request.user, "avatar", None)
-        if not avatar_obj or not avatar_obj.avatar_bytes:
-            return _default_avatar_response()
-
-        try:
-            b = bytes(avatar_obj.avatar_bytes)
-        except Exception:
-            return _default_avatar_response()
-
-        resp = HttpResponse(b, content_type="image/png")
-        resp["Content-Length"] = str(len(b))
-        resp["Content-Disposition"] = f'inline; filename="{avatar_obj.avatar_name or "avatar.png"}"'
-        resp["Cache-Control"] = "max-age=3600, public"
-        resp["ETag"] = _etag_for_bytes(b)
-        return resp
-
-
-# =====================================================================
-# /me/
-# =====================================================================
 class UsersMeView(APIView):
     authentication_classes = [BasicAuthentication]
     permission_classes = [permissions.IsAuthenticated]
 
-    @swagger_auto_schema(tags=["Usuários"], responses={200: UserSerializer})
+    @swagger_auto_schema(
+        tags=["Usuários"],
+        operation_id="getUserMe",
+        operation_summary="Buscar usuário autenticado",
+        operation_description="Retorna os dados do usuário autenticado pelo token atual.",
+        responses={200: UserSerializer()},
+    )
     def get(self, request):
         return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)

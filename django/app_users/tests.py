@@ -7,10 +7,7 @@ from django.contrib.auth.models import Group
 from rest_framework.test import APITestCase, APIClient
 from rest_framework import status
 
-from io import BytesIO
-from PIL import Image
-
-from .models import Avatar
+from .models import User
 from .serializers import UserSerializer
 
 User = get_user_model()
@@ -21,63 +18,17 @@ User = get_user_model()
 # =====================================================================
 
 def _create_user(username, password, is_staff=False):
+    suffix = username.replace("@", "_").replace(".", "_")
     return User.objects.create_user(
         email=f"{username}@test.com",
+        name=username,
+        cpf=f"000000000{len(username):02d}{suffix[:2]}",
+        phone=f"+5555{len(username):04d}",
         password=password,
-        is_staff=is_staff
+        is_staff=is_staff,
     )
 
 
-def _create_dummy_image_bytes():
-    """Cria bytes de uma imagem PNG dummy 1x1."""
-    img = Image.new('RGB', (1, 1), color='red')
-    byte_arr = BytesIO()
-    img.save(byte_arr, format='PNG')
-    return byte_arr.getvalue()
-
-# =====================================================================
-# TESTES DE MODELOS E SINAIS
-# =====================================================================
-
-class AvatarSignalTests(APITestCase):
-    """Testa a criação automática do modelo Avatar via signal."""
-
-    def test_avatar_creation_on_user_post_save(self):
-        """Um objeto Avatar deve ser criado automaticamente ao criar um User."""
-        # Cria um usuário (dispara o post_save signal)
-        user = _create_user('testuser', 'password123')
-        
-        # Verifica se o objeto Avatar foi criado
-        self.assertTrue(hasattr(user, 'avatar'))
-        self.assertIsInstance(user.avatar, Avatar)
-        self.assertEqual(user.avatar.user, user)
-        self.assertFalse(user.avatar.has_avatar())
-
-    def test_avatar_property_default(self):
-        """Testa a propriedade user_avatar com fallback padrão."""
-        user = _create_user('testuser', 'password123')
-        avatar_obj = user.avatar
-        
-        # Deve retornar o HTML do avatar estático padrão
-        self.assertIn('<img src="/static/img/avatar_default.png"', avatar_obj.user_avatar)
-
-    def test_avatar_property_with_image(self):
-        """Testa a propriedade user_avatar com imagem no banco."""
-        user = _create_user('testuser', 'password123')
-        avatar_obj = user.avatar
-        
-        # Simula o upload de uma imagem
-        dummy_bytes = _create_dummy_image_bytes()
-        avatar_obj.avatar_bytes = dummy_bytes
-        avatar_obj.avatar_content_type = 'image/png'
-        avatar_obj.save()
-        
-        # Deve retornar o HTML com a URL da API /users-avatar/
-        expected_url = reverse("users-avatar", args=[user.id])
-        self.assertIn(f'<img src="{expected_url}"', avatar_obj.user_avatar)
-
-
-# =====================================================================
 # TESTES DE SERIALIZERS
 # =====================================================================
 
@@ -87,11 +38,11 @@ class UserSerializerTests(APITestCase):
     def test_create_user_hashes_password(self):
         """O método create deve hashear a senha."""
         data = {
-            'username': 'newuser',
             'email': 'newuser@test.com',
+            'name': 'New User',
+            'cpf': '12345678901',
+            'phone': '+5511999998888',
             'password': 'testpassword',
-            'first_name': 'New',
-            'last_name': 'User'
         }
         serializer = UserSerializer(data=data)
         self.assertTrue(serializer.is_valid())
@@ -107,8 +58,10 @@ class UserSerializerTests(APITestCase):
         user = _create_user('olduser', 'oldpassword')
         
         data = {
-            'username': 'olduser',
             'email': 'olduser_updated@test.com',
+            'name': 'Old User Updated',
+            'cpf': '99988877766',
+            'phone': '+5511999997777',
             'password': 'newpassword123',
         }
         serializer = UserSerializer(instance=user, data=data, partial=True)
@@ -156,16 +109,16 @@ class UserGroupAPITests(APITestCase):
         """Deve ser possível criar um usuário via POST na API."""
         self.client.force_authenticate(user=self.admin_user)
         new_user_data = {
-            'username': 'apiuser',
             'email': 'api@test.com',
+            'name': 'API User',
+            'cpf': '32165498700',
+            'phone': '+5511977776666',
             'password': 'apipassword',
-            'first_name': 'API',
-            'last_name': 'User'
         }
         response = self.client.post(self.user_list_url, new_user_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(User.objects.count(), 3)
-        created_user = User.objects.get(username='apiuser')
+        created_user = User.objects.get(email='api@test.com')
         self.assertTrue(created_user.check_password('apipassword'))
         # Senha não deve ser retornada na resposta
         self.assertNotIn('password', response.data)
@@ -176,7 +129,7 @@ class UserGroupAPITests(APITestCase):
         url = reverse('user-detail', args=[self.admin_user.id])
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data['username'], 'admin')
+        self.assertEqual(response.data['email'], 'admin@test.com')
         
     # --- Testes de CRUD de Grupos ---
     
@@ -190,70 +143,4 @@ class UserGroupAPITests(APITestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]['name'], 'Developers')
 
-# =====================================================================
-# TESTES DE VIEWS DE AVATAR (API)
-# =====================================================================
-
-class AvatarViewTests(APITestCase):
-    """Testa as views UsersAvatarView e UsersAvatarMeView."""
-
-    def setUp(self):
-        self.user = _create_user('avataruser', 'pass')
-        self.client = APIClient()
-        self.client.force_authenticate(user=self.user)
-        self.avatar_me_url = reverse('users-avatar-me')
-        self.avatar_id_url = reverse('users-avatar', args=[self.user.id])
-        self.dummy_bytes = _create_dummy_image_bytes()
-        
-    def _set_user_avatar(self):
-        """Adiciona uma imagem dummy ao avatar do usuário."""
-        avatar_obj = self.user.avatar
-        avatar_obj.avatar_bytes = self.dummy_bytes
-        avatar_obj.avatar_content_type = 'image/png'
-        avatar_obj.avatar_name = 'test_avatar.png'
-        avatar_obj.save()
-        
-    # --- Testes para /avatar/me/ ---
-    
-    def test_avatar_me_returns_default(self):
-        """/avatar/me/ deve retornar 200 (PNG padrão) quando não há imagem no banco."""
-        response = self.client.get(self.avatar_me_url)
-        # O código de status 200 está correto, pois o arquivo padrão deve ser servido
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response['Content-Type'], 'image/png')
-        self.assertIn('avatar_default.png', response['Content-Disposition'])
-        
-    def test_avatar_me_returns_user_avatar(self):
-        """/avatar/me/ deve retornar a imagem do usuário quando ela existe."""
-        self._set_user_avatar()
-        
-        response = self.client.get(self.avatar_me_url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response['Content-Type'], 'image/png')
-        self.assertIn('test_avatar.png', response['Content-Disposition'])
-        self.assertEqual(len(response.content), len(self.dummy_bytes))
-
-    # --- Testes para /avatar/<id>/ ---
-
-    def test_avatar_id_returns_default(self):
-        """/avatar/<id>/ deve retornar 200 (PNG padrão) quando não há imagem no banco."""
-        response = self.client.get(self.avatar_id_url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response['Content-Type'], 'image/png')
-        self.assertIn('avatar_default.png', response['Content-Disposition'])
-
-    def test_avatar_id_returns_user_avatar(self):
-        """/avatar/<id>/ deve retornar a imagem do usuário quando ela existe."""
-        self._set_user_avatar()
-        
-        response = self.client.get(self.avatar_id_url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response['Content-Type'], 'image/png')
-        self.assertEqual(len(response.content), len(self.dummy_bytes))
-        
-    def test_avatar_id_not_found(self):
-        """/avatar/<id>/ deve retornar 404 se o ID do usuário não existir."""
-        non_existent_id = self.user.id + 999
-        url = reverse('users-avatar', args=[non_existent_id])
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        # Asserções seguem iguais

@@ -18,8 +18,8 @@ from .views import scalar_docs_view
 # --- IMPORTACOES DE MODULOS DE URL PARA SWAGGER ---
 import app_core.urls
 import app_users.urls
-import app_raffles.urls
 import app_auth.urls
+import app_raffles.urls
 
 
 # --- CONFIGURACAO DRF-YASG (OPENAPI) ---
@@ -57,8 +57,8 @@ urlpatterns = [
     path("api/v1/", RedirectView.as_view(pattern_name="api-docs", permanent=False), name="api-root-redirect"),
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
-    path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_auth.urls")),
+    path("api/v1/", include("app_raffles.urls")),
 
     path("api/v1/schema/", schema_view.without_ui(cache_timeout=0), name="schema-json"),
     path("api/docs", scalar_docs_view, name="api-docs"),

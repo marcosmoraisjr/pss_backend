@@ -1,7 +1,7 @@
 # app_core/urls.py
 from django.urls import path
 # Removidas: from .views import avatar, avatar_me
-from .views import admin_dashboard_metrics
+from app_dashboard.views import admin_dashboard_metrics
 
 urlpatterns = [
     # Removidas:
