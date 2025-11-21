@@ -102,8 +102,7 @@ urlpatterns = [
     # Rota para a interface gráfica (Swagger UI).
     path(
         "api/v1/swagger/",
-        #schema_view.with_ui("swagger", cache_timeout=0),
-        schema_view.with_ui("swagger", cache_timeout=0, swagger_ui_parameters={"tagsSorter": None}),
+        schema_view.with_ui("swagger", cache_timeout=0),
         name="schema-swagger-ui",
     ),
 ]
