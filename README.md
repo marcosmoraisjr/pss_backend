@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 8 (AUTO-INCREMENTO)
-Data de Atualização..: 21/11/2025 14:26:10
+Versão...............: 9 (AUTO-INCREMENTO)
+Data de Atualização..: 21/11/2025 14:36:10
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -81,11 +81,15 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   ├── 📄 .env_modelo
 │   ├── 📄 Dockerfile
 │   ├── 🗂️ app
+│   ├── 📂 app_auth
+│   │   └── 🗂️ migrations
 │   ├── 📂 app_core
 │   │   ├── 📂 management
 │   │   │   └── 🗂️ commands
 │   │   └── 🗂️ migrations
 │   ├── 📂 app_dashboard
+│   │   └── 🗂️ migrations
+│   ├── 📂 app_orders
 │   │   └── 🗂️ migrations
 │   ├── 📂 app_raffles
 │   │   ├── 🗂️ migrations
@@ -96,12 +100,19 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   │           └── 📂 raffle
 │   │   │               └── 📄 change_list.html
 │   │   └── 📄 teste.txt
+│   ├── 📂 app_tickets
+│   │   └── 🗂️ migrations
 │   ├── 📂 app_users
 │   │   ├── 🗂️ migrations
 │   │   └── 📄 testes.txt
 │   ├── 📂 backups
 │   │   ├── 📄 backup_2025-11-15_09-08-36.sql
-│   │   └── 📄 backup_2025-11-15_16-58-02.sql
+│   │   ├── 📄 backup_2025-11-15_16-58-02.sql
+│   │   ├── 📄 backup_2025-11-21_10-17-55.sql
+│   │   ├── 📂 contenttypes_backups
+│   │   │   └── 📄 django_content_type_backup_20251121_143232.csv
+│   │   └── 📂 migrations_reset_backups
+│   │       └── 📄 migrations_backup_20251121_142646.zip
 │   ├── 📂 raffles
 │   │   ├── 📂 2025
 │   │   │   └── 📂 11
