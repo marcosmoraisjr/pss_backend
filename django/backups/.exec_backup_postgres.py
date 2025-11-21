@@ -21,16 +21,16 @@ O backup contém:
 
 USO:
     cd django/backups
-    python exec_backup_postgres.py             # gera backup .sql
-    python exec_backup_postgres.py --gzip      # gera backup .sql.gz
-    python exec_backup_postgres.py --out nome.sql  # nome customizado
+    python .exec_backup_postgres.py             # gera backup .sql
+    python .exec_backup_postgres.py --gzip      # gera backup .sql.gz
+    python .exec_backup_postgres.py --out nome.sql  # nome customizado
 
 ================================================================================
 """
 
 import os
 import sys
-import argparse
+import argparsecls
 import datetime
 import gzip
 import io
