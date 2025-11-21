@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 3 (AUTO-INCREMENTO)
-Data de Atualização..: 20/11/2025 17:05:15
+Versão...............: 4 (AUTO-INCREMENTO)
+Data de Atualização..: 21/11/2025 09:51:18
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -82,6 +82,8 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   ├── 📄 Dockerfile
 │   ├── 🗂️ app
 │   ├── 📂 app_core
+│   │   ├── 📂 management
+│   │   │   └── 🗂️ commands
 │   │   └── 🗂️ migrations
 │   ├── 📂 app_dashboard
 │   │   └── 🗂️ migrations
@@ -115,6 +117,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   │   └── 📄 imagem2.png
 │   │   └── 📂 9
 │   │       └── 📄 imagem1.png
+│   ├── 📄 report_test.txt
 │   ├── 📄 requirements.txt
 │   ├── 📂 static
 │   │   ├── 📂 app_raffles
@@ -508,6 +511,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │       └── 📄 password_reset_form.html
 │   ├── 📄 test_results_app_raffles.txt
 │   ├── 📄 test_results_app_users.txt
+│   ├── 📄 testes.txt
 │   └── 📄 versao.txt
 ├── 📂 documentos
 │   ├── 📂 1_documentacao_tecnica
