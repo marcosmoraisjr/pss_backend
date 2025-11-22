@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 2 (AUTO-INCREMENTO)
-Data de Atualização..: 22/11/2025 16:51:29
+Versão...............: 3 (AUTO-INCREMENTO)
+Data de Atualização..: 22/11/2025 16:53:31
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -109,6 +109,9 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   ├── 📄 backup_2025-11-15_16-58-02.sql
 │   ├── 📄 backup_2025-11-21_10-17-55.sql
 │   ├── 📄 backup_2025-11-22_16-49-37.sql
+│   ├── 📄 backup_2025-11-22_16-51-24.sql
+│   ├── 📄 backup_2025-11-22_16-51-41.sql
+│   ├── 📄 backup_2025-11-22_16-52-11.sql
 │   ├── 📂 contenttypes_backups
 │   │   └── 📄 django_content_type_backup_20251121_143232.csv
 │   └── 📂 migrations_reset_backups
