@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 # coding: utf-8
 """
-.exec_backup_postgres.py - Backup PostgreSQL (psycopg2) - robusto contra colunas 'dropped' e sequences problemáticas
+.exec_backup_postgres.py - Backup PostgreSQL (psycopg2) - Versão Final e Otimizada
 
-Principais características:
-- Detecta tabelas e escreve schema (CREATE TABLE + PK)
-- Exporta dados via COPY, com fallback SELECT/CSV
-- Detecta colunas serial/nextval e ajusta sequences com setval(...)
-- Usa cursor isolado para inspeção do catálogo (evita efeitos colaterais)
-- Filtra colunas marcadas como 'attisdropped' para evitar nomes do tipo "........pg.dropped.2........"
-- Log detalhado e comportamento tolerante a erros (opcional --skip-errors)
+FUNCIONALIDADES PRINCIPAIS:
+- Bloco de configuração com DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD (variáveis de ambiente).
+- Gerencia Chaves Estrangeiras (Foreign Keys) para um RESTORE limpo.
+- Usa autocommit para otimização de performance no servidor.
+- Filtra colunas 'dropped' para evitar erros na detecção de sequences.
+- Exporta dados via COPY TO STDOUT, com fallback SELECT/CSV.
+
+INSTRUÇÕES DE USO:
+1. Instalação: pip install psycopg2-binary
+2. Execução (Recomendado, com log detalhado):
+    python ./.exec_backup_postgres.py --verbose --log-file backup_trace.log
+
+COMO VERIFICAR LOGS:
+- Saída do Console (--verbose): Mensagens de progresso e erros gerais.
+- Arquivo de Log (--log-file): Contém o histórico completo e, em caso de falha (TRACEBACK), 
+  a linha exata do erro, ajudando no debug.
 """
 import os
 import sys
@@ -17,6 +26,7 @@ import argparse
 import datetime
 import gzip
 import traceback
+import re
 
 try:
     import psycopg2
@@ -89,17 +99,13 @@ def find_serial_columns(cur, schema):
     """
     found = []
     conn = getattr(cur, 'connection', None)
-    if conn is None:
-        # fallback: usa o cursor recebido
-        scan_cur = cur
-    else:
-        scan_cur = conn.cursor()
+    scan_cur = conn.cursor() if conn is not None else cur
 
     try:
-        # localizar potenciais colunas serial a partir do catálogo (filtrando colunas "dropped")
+        # 1. Localizar potenciais colunas serial a partir do catálogo (filtrando colunas "dropped")
         scan_cur.execute("""
             SELECT c.relname::text AS table_name,
-                   a.attname::text  AS column_name
+                   a.attname::text AS column_name
             FROM pg_attribute a
             JOIN pg_class c ON a.attrelid = c.oid
             JOIN pg_namespace n ON c.relnamespace = n.oid
@@ -109,27 +115,8 @@ def find_serial_columns(cur, schema):
             ORDER BY c.relname, a.attnum;
         """, (schema,))
         candidates = scan_cur.fetchall()
-    except Exception as e:
-        # em caso de falha no catálogo, registra e retorna vazio (não interrompe o backup)
-        try:
-            if conn and conn and conn.closed == 0:
-                # tenta usar o cursor original para fallback por information_schema
-                cur.execute("""
-                    SELECT table_name, column_name
-                    FROM information_schema.columns
-                    WHERE table_schema = %s
-                      AND column_default LIKE 'nextval(%'
-                    ORDER BY table_name, ordinal_position;
-                """, (schema,))
-                candidates = cur.fetchall()
-            else:
-                candidates = []
-        except Exception:
-            candidates = []
-
-    # Se não houver candidatos, retorna vazio
-    if not candidates:
-        # se possível, tentamos uma busca direta por columns com column_default LIKE nextval
+    except Exception:
+        # Fallback: se a consulta pg_attribute falhar (raro), tenta information_schema.columns
         try:
             scan_cur.execute("""
                 SELECT table_name, column_name
@@ -142,11 +129,11 @@ def find_serial_columns(cur, schema):
         except Exception:
             candidates = []
 
-    # Para cada candidate, ver se column_default tem nextval(...) ou se pg_get_serial_sequence devolve uma sequence
+    # 2. Para cada candidate, encontrar o nome da sequence
     for table, col in candidates:
         seq = None
+        # Tenta obter a sequence via column_default (mais seguro)
         try:
-            # verificar column_default primeiro (information_schema) - mais seguro
             scan_cur.execute("""
                 SELECT column_default
                 FROM information_schema.columns
@@ -157,12 +144,11 @@ def find_serial_columns(cur, schema):
             if r and r[0]:
                 cd = str(r[0])
                 if 'nextval' in cd:
-                    # extrair conteúdo entre nextval('...'
-                    import re
+                    # Extrai o nome da sequence
                     m = re.search(r"nextval\('([^']+)'::regclass\)", cd)
                     if m:
                         seq = m.group(1)
-            # se não encontramos via column_default, tentamos pg_get_serial_sequence (isolar em try)
+            # Se não encontrado, tenta pg_get_serial_sequence
             if not seq:
                 try:
                     scan_cur.execute("SELECT pg_get_serial_sequence(%s, %s)", (f'{schema}.{table}', col))
@@ -173,13 +159,12 @@ def find_serial_columns(cur, schema):
                     # ignora erro nessa coluna e continua
                     seq = None
         except Exception:
-            # qualquer erro isolado => ignorar esta coluna e continuar
-            seq = None
+            seq = None # qualquer erro isolado => ignorar esta coluna e continuar
 
         if seq:
             found.append((table, col, seq))
 
-    # fechar cursor auxiliar se foi criado aqui
+    # fechar cursor auxiliar se foi criado
     if conn is not None and scan_cur is not cur:
         try:
             scan_cur.close()
@@ -229,6 +214,7 @@ def safe_text_for_csv(value):
     if value is None:
         return ''
     if isinstance(value, (bytes, bytearray)):
+        # Representa bytea como \xhex (psql compatible)
         return '\\x' + value.hex()
     s = str(value)
     if any(ch in s for ch in [',', '"', '\n', '\r']):
@@ -240,7 +226,6 @@ def export_table_data_copy(target, cur, schema, table, verbose=False, logf=None)
         cur.execute(sql.SQL("SELECT * FROM {}.{} LIMIT 0").format(sql.Identifier(schema), sql.Identifier(table)))
         columns = [desc[0] for desc in cur.description] if cur.description else []
     except Exception as e:
-        # se não conseguir obter descrição, aborta export desta tabela (mas permite skip_errors upstream)
         raise RuntimeError(f"Falha ao obter colunas de {schema}.{table}: {e}")
 
     if not columns:
@@ -248,13 +233,15 @@ def export_table_data_copy(target, cur, schema, table, verbose=False, logf=None)
 
     copy_cmd = f"COPY {quote_ident(schema)}.{quote_ident(table)} ({', '.join(quote_ident(c) for c in columns)}) TO STDOUT WITH CSV"
     target.write(f"\n-- Dados: {schema}.{table}\n")
+    target.write(f"COPY {quote_ident(schema)}.{quote_ident(table)} ({', '.join(quote_ident(c) for c in columns)}) FROM stdin WITH CSV;\n")
     try:
-        dbg(f"    tentando COPY for {schema}.{table}", verbose, logf)
+        dbg(f"  tentando COPY for {schema}.{table}", verbose, logf)
+        # copy_expert para redirecionar o COPY TO STDOUT para o nosso target
         cur.copy_expert(copy_cmd, target)
         target.write("\\.\n")
     except Exception as e:
-        dbg(f"    WARNING: COPY falhou para {schema}.{table}: {e}", verbose, logf)
-        dbg("    fallback para SELECT/CSV", verbose, logf)
+        dbg(f"  WARNING: COPY falhou para {schema}.{table}: {e}", verbose, logf)
+        dbg("  fallback para SELECT/CSV", verbose, logf)
         try:
             cur.execute(sql.SQL("SELECT * FROM {}.{}").format(sql.Identifier(schema), sql.Identifier(table)))
             rows = cur.fetchall()
@@ -263,14 +250,13 @@ def export_table_data_copy(target, cur, schema, table, verbose=False, logf=None)
                 target.write(",".join(vals) + "\n")
             target.write("\\.\n")
         except Exception as ex:
-            dbg(f"    ERRO no fallback SELECT para {schema}.{table}: {ex}", verbose, logf)
+            dbg(f"  ERRO no fallback SELECT para {schema}.{table}: {ex}", verbose, logf)
             raise
 
 def write_sequences_setval(target, cur, schema, logf=None):
     try:
         serials = find_serial_columns(cur, schema)
     except Exception as e:
-        # proteção geral: se algo falhar na detecção, só registra e retorna
         if logf:
             logf.write(f"{datetime.datetime.now().isoformat()} NOTE: Falha ao detectar serials: {e}\n")
         target.write(f"-- NOTE: Falha ao detectar serials: {e}\n")
@@ -289,7 +275,7 @@ def write_sequences_setval(target, cur, schema, logf=None):
                 logf.write(f"{datetime.datetime.now().isoformat()} NOTE: Sequence não encontrada para {schema}.{table}.{col}\n")
             continue
         try:
-            # Protegemos a consulta MAX(...) contra nomes estranhos usando sql.Identifier
+            # Obter max com identifiers corretamente escapados
             q = sql.SQL("SELECT COALESCE(MAX({col}), 0) FROM {schema}.{table}").format(
                 col=sql.Identifier(col),
                 schema=sql.Identifier(schema),
@@ -325,6 +311,8 @@ def dump_database(out_path: str, gzip_mode: bool, schema: str, skip_tables:set, 
     try:
         dbg(f"Conectando a {DB['host']}:{DB['port']} db={DB['dbname']} user={DB['user']}", verbose, logf)
         conn = psycopg2.connect(**DB)
+        # Otimização: Define autocommit para evitar transações longas
+        conn.autocommit = True
         cur = conn.cursor()
 
         tables = detect_tables(cur, schema)
@@ -339,6 +327,10 @@ def dump_database(out_path: str, gzip_mode: bool, schema: str, skip_tables:set, 
         with open_output(out_path, gzip_mode) as f:
             f.write("-- Backup gerado via exec_backup_postgres.py (debug)\n")
             f.write(f"-- Data: {datetime.datetime.now().isoformat()}\n\n")
+
+            # Otimização: Desabilita Foreign Keys para garantir a ordem de restore
+            f.write("SET session_replication_role = 'replica';\n\n")
+
             # Schema
             for table in tables:
                 if table in skip_tables:
@@ -389,6 +381,10 @@ def dump_database(out_path: str, gzip_mode: bool, schema: str, skip_tables:set, 
                 if not skip_errors:
                     raise
 
+            # Otimização: Reabilita Foreign Keys
+            f.write("\nSET session_replication_role = 'origin';\n")
+
+
         dbg(f"Backup finalizado: {out_path}", verbose, logf)
     except Exception as e:
         dbg(f"ERRO durante o backup: {e}", True, logf)
@@ -398,6 +394,7 @@ def dump_database(out_path: str, gzip_mode: bool, schema: str, skip_tables:set, 
             logf.close()
         if os.path.exists(out_path):
             try:
+                # Remove o arquivo de saída se houver erro e o skip_errors for False
                 os.remove(out_path)
             except Exception:
                 pass
@@ -411,6 +408,7 @@ def dump_database(out_path: str, gzip_mode: bool, schema: str, skip_tables:set, 
 def list_tables_and_exit(schema):
     try:
         conn = psycopg2.connect(**DB)
+        conn.autocommit = True
         cur = conn.cursor()
         tables = detect_tables(cur, schema)
         print(f"Tabelas no schema '{schema}':")
@@ -435,6 +433,7 @@ def main():
     parser.add_argument("--log-file", help="Arquivo de log para gravar erros e DEBUG")
     args = parser.parse_args()
 
+    # Define o diretório do script como base para o backup/log
     script_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(script_dir, exist_ok=True)
 
@@ -451,7 +450,7 @@ def main():
     try:
         dump_database(outpath, gzip_mode=args.gzip, schema=args.schema, skip_tables=set(args.skip_table), skip_errors=args.skip_errors, single_table=args.table, verbose=args.verbose, log_path=args.log_file)
     except Exception:
-        print("❌ Backup interrompido com erro. Veja o log (se especificado) ou a saída acima.", file=sys.stderr)
+        print("❌ Backup interrompido com erro. Veja o log (se especificado com --log-file) ou a saída acima.", file=sys.stderr)
         sys.exit(1)
 
 if __name__ == "__main__":
