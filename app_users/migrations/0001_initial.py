@@ -42,7 +42,7 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "db_table": "app_users_avatar",
+                "db_table": "app_user_avatar",
             },
         ),
     ]
