@@ -1,25 +1,34 @@
 {% extends "admin/base_site.html" %}
 {% load i18n static %}
 
+{# =========================================================================
+   Dashboard do Admin - app_raffles (organizado e comentado)
+   - Mantém compatibilidade com payloads antigos e novos.
+   - Prioriza campos do backend: status_display, draw_date_pt/iso/ts.
+   - Não destrói partes que já funcionavam (KPIs, gráficos, top-sellers).
+   - Para debug: ver console "[dashboard] payload recebido:" e habilite
+     ?debug_dashboard=1 na URL para ver payload bruto (se desejar).
+   ========================================================================= #}
+
 {% block title %}Dashboard{% endblock %}
 
 {% block page_title %}{% endblock page_title %}
 
+{# ------------------------- Breadcrumbs ------------------------- #}
 {% block breadcrumbs %}
 <h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
 <ol class="breadcrumb">
-    <li class="breadcrumb-item">
-        <a href="{% url 'admin:index' %}">Início</a>
-    </li>
-    <li class="breadcrumb-item active">{{ title }}</li>
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Início</a></li>
+  <li class="breadcrumb-item active">{{ title }}</li>
 </ol>
 {% endblock breadcrumbs %}
 
+{# ------------------------- Conteúdo ------------------------- #}
 {% block content %}
 <section class="content">
   <div class="container-fluid">
 
-    {# ===================== LINHA 1 - KPIs (RIFAS por status) ===================== #}
+    {# ------------------ LINHA 1: KPIs (Rifas por status) ------------------ #}
     <div class="row">
       <!-- Ativas -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
@@ -76,18 +85,16 @@
           </a>
         </div>
       </div>
-    </div>
+    </div> {# fim LINHA 1 #}
 
-    {# ===================== LINHA 2 - restante do dashboard (mantive sua estrutura anterior) ===================== #}
+    {# ------------------ LINHA 2: Tabela (últimas 5 rifas) + gráficos ------------------ #}
     <div class="row">
+      <!-- Tabela: últimas 5 rifas abertas (prioriza ATIVAS) -->
       <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
-
         <div class="card h-100 w-100">
-
           <div class="card-header">
             <h3 class="card-title">Listagem das ultimas 05 rifas abertas</h3>
           </div>
-
           <div class="card-body">
             <div class="table-responsive">
               <table id="tableNearestRaffles" class="table table-sm table-striped mb-0">
@@ -107,11 +114,10 @@
               </table>
             </div>
           </div>
-
         </div>
       </div>
 
-      <!-- Rifas geral (doughnut) -->
+      <!-- Gráfico: Rifas por Situação -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
           <div class="card-header"><h3 class="card-title">Rifas por Situação</h3></div>
@@ -119,17 +125,18 @@
         </div>
       </div>
 
-      <!-- Bilhetes pizza -->
+      <!-- Gráfico: Bilhetes por status (pizza) -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
           <div class="card-header"><h3 class="card-title">Bilhetes por status (Pizza)</h3></div>
           <div class="card-body"><canvas id="chartBilhetesPizza" height="200"></canvas></div>
         </div>
       </div>
-    </div>
+    </div> {# fim LINHA 2 #}
 
-    {# Restante do layout (TOP sellers, placeholders, etc.) - mantenho como você tinha #}
+    {# ------------------ LINHA 3: Top sellers + placeholders ------------------ #}
     <div class="row">
+      <!-- TOP-5 vendedores -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
           <div class="card-header"><h3 class="card-title">TOP-5 vendedores (acumulado)</h3></div>
@@ -137,7 +144,11 @@
             <div class="table-responsive">
               <table id="tableTopSellers" class="table table-sm table-striped mb-0">
                 <thead>
-                  <tr><th scope="col">#</th><th scope="col">Nome do Vendedor</th><th scope="col" class="text-end">Bilhetes vendidos</th></tr>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Nome do Vendedor</th>
+                    <th scope="col" class="text-end">Bilhetes vendidos</th>
+                  </tr>
                 </thead>
                 <tbody><tr><td colspan="3" class="text-muted">Carregando…</td></tr></tbody>
               </table>
@@ -146,7 +157,7 @@
         </div>
       </div>
 
-      <!-- placeholders gráficos -->
+      <!-- Gráficos placeholders -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Gráfico adicional 1</h3></div><div class="card-body"><canvas id="chartExtra1" height="160"></canvas></div></div>
       </div>
@@ -158,27 +169,39 @@
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Bilhetes por status (Barra)</h3></div><div class="card-body"><canvas id="chartBilhetesStatus" height="160"></canvas></div></div>
       </div>
-    </div>
+    </div> {# fim LINHA 3 #}
 
   </div>
 </section>
 {% endblock content %}
 
+{# ------------------------- SCRIPTS (JS) ------------------------- #}
 {% block extrajs %}
 {{ block.super }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <script>
+/*
+  Dashboard JS (comentado)
+  - Faz fetch em endpoint (injetado via metrics_url na view ou fallback)
+  - Normaliza campos de status / datas / contagens (vários nomes possíveis)
+  - Preenche tabela, KPIs e gráficos
+*/
+
 (function () {
-  // endpoint é passado pela view; se estiver vazio, usamos fallback
+  // endpoint pode ser passado pela view: metrics_url; fallback para rota API pública
   const endpoint = ("{{ metrics_url|escapejs }}") || "/api/v1/raffles/metrics/";
   console.info("[dashboard] endpoint:", endpoint);
 
+  /* -------------------- UTILITÁRIOS -------------------- */
+
+  // seta texto em elemento por id (usa 0 como fallback)
   function setText(id, value) {
     const el = document.getElementById(id);
-    if (el) el.textContent = value ?? 0;
+    if (el) el.textContent = (value === null || value === undefined) ? 0 : value;
   }
 
+  // destrói chart se já existir (evita erros do Chart.js ao recriar)
   function destroyChartIfExists(chartObj) {
     try {
       if (chartObj && typeof chartObj.destroy === "function") chartObj.destroy();
@@ -187,11 +210,11 @@
     }
   }
 
+  // tenta normalizar/formatar datas: aceita timestamp (s ou ms), ISO, ou string pt já formatada
   function tryDateFormat(value) {
-    if (!value && value !== 0) return "";
-    // numeric timestamp? (ms or seconds)
+    if (value === null || value === undefined || value === "") return "";
     if (typeof value === "number") {
-      const ms = (value > 1e10) ? value : value * 1000;
+      const ms = (value > 1e10) ? value : value * 1000; // se parece segundos -> converte
       const d = new Date(ms);
       if (!isNaN(d.getTime())) {
         return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "");
@@ -199,7 +222,7 @@
       return String(value);
     }
     if (typeof value === "string") {
-      if (/^\d{2}\/\d{2}\/\d{4}/.test(value)) return value;
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(value)) return value; // já em formato dd/mm/YYYY
       const d = new Date(value);
       if (!isNaN(d.getTime())) {
         return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "");
@@ -209,6 +232,7 @@
     return String(value);
   }
 
+  // normaliza status para tokens previsíveis (ativa, sorteada, cancelada, encerrada, etc.)
   function normalizeStatus(raw) {
     if (raw === null || raw === undefined) return "";
     const s = String(raw).trim().toLowerCase();
@@ -223,9 +247,10 @@
     if (s.includes("cancel")) return "cancelada";
     if (s.includes("encerr") || s.includes("clos")) return "encerrada";
     if (s.includes("susp")) return "suspensa";
-    return s;
+    return s; // fallback: texto em minúsculas
   }
 
+  // cria badge HTML a partir do status normalizado
   function statusBadgeHtml(statusNormalized) {
     if (!statusNormalized) return '<span class="badge rounded-pill bg-light text-dark">—</span>';
     switch (statusNormalized) {
@@ -234,13 +259,17 @@
       case "cancelada": return '<span class="badge rounded-pill bg-secondary">Cancelada</span>';
       case "encerrada": return '<span class="badge rounded-pill bg-dark">Encerrada</span>';
       case "suspensa": return '<span class="badge rounded-pill bg-warning text-dark">Suspensa</span>';
+      case "pendente": return '<span class="badge rounded-pill bg-warning text-dark">Pendente</span>';
       default: return `<span class="badge rounded-pill bg-light text-dark">${String(statusNormalized)}</span>`;
     }
   }
 
-  // procura arrays em chaves comuns ou (recursivamente) no objeto
+  // tenta extrair array de rifas de várias chaves comuns no payload
   function extractRafflesArray(data) {
-    if (!data) return null;
+    if (!data) return [];
+    // prioridade: chave específica "nearest_raffles"
+    if (Array.isArray(data.nearest_raffles)) return data.nearest_raffles;
+    // conjunto de chaves usuais
     const keys = ["nearest_raffles","top_raffles","raffles_list","raffles","items","results","data","all_raffles","raffle_list","list"];
     for (const k of keys) {
       if (Array.isArray(data[k])) return data[k];
@@ -249,6 +278,7 @@
         if (Array.isArray(data[k].data)) return data[k].data;
       }
     }
+    // busca recursiva (último recurso)
     const visited = new Set();
     function walk(obj) {
       if (!obj || typeof obj !== "object") return null;
@@ -257,14 +287,10 @@
       for (const k in obj) {
         try {
           const v = obj[k];
-          if (Array.isArray(v)) {
-            if (v.length === 0) continue;
-            const first = v[0];
-            if (first && typeof first === "object") {
-              const keys = Object.keys(first).map((x) => x.toLowerCase());
-              if (keys.includes("id") || keys.includes("raffle") || keys.includes("name") || keys.includes("title") || keys.includes("nome") || keys.includes("vendidos") || keys.includes("sold")) {
-                return v;
-              }
+          if (Array.isArray(v) && v.length > 0 && typeof v[0] === "object") {
+            const firstKeys = Object.keys(v[0]).map(x => x.toLowerCase());
+            if (firstKeys.includes("id") || firstKeys.includes("title") || firstKeys.includes("name") || firstKeys.includes("vendidos") || firstKeys.includes("sold")) {
+              return v;
             }
           } else if (typeof v === "object") {
             const res = walk(v);
@@ -274,8 +300,11 @@
       }
       return null;
     }
-    return walk(data);
+    const found = walk(data);
+    return Array.isArray(found) ? found : [];
   }
+
+  /* -------------------- FETCH das métricas e preenchimento DOM -------------------- */
 
   fetch(endpoint, { credentials: "same-origin" })
     .then((r) => {
@@ -285,28 +314,33 @@
     .then((data) => {
       console.info("[dashboard] payload recebido:", data);
 
-      // --- KPIs: rifas por status (usamos status_counts do payload) ---
-      const sc = (data?.raffles?.status_counts) || {};
-      setText("kpi-raffles-ativas", sc.ativa || sc.active || 0);
-      setText("kpi-raffles-sorteadas", sc.sorteada || sc.drawn || 0);
-      setText("kpi-raffles-canceladas", sc.cancelada || sc.cancelled || 0);
-      setText("kpi-raffles-encerradas", sc.encerrada || sc.closed || 0);
+      // ---------- KPIs ----------
+      // aceita data.raffles.status_counts (preferido) ou data.counts
+      const sc = (data?.raffles?.status_counts) || (data?.counts) || {};
+      setText("kpi-raffles-ativas", sc.ativa ?? sc.active ?? 0);
+      setText("kpi-raffles-sorteadas", sc.sorteada ?? sc.drawn ?? 0);
+      setText("kpi-raffles-canceladas", sc.cancelada ?? sc.cancelled ?? 0);
+      setText("kpi-raffles-encerradas", sc.encerrada ?? sc.closed ?? 0);
 
-      // Tickets (mantém lógica anterior)
+      // ---------- Tickets KPIs (mantém compatibilidade) ----------
       const t = data?.tickets || {};
       setText("kpi-tickets-free", t.a_venda ?? t.available ?? 0);
       setText("kpi-tickets-sold", t.vendidos ?? t.sold ?? 0);
 
-      // --- preencher tabela de rifas próximas ---
+      // ---------- Tabela: últimas rifas ----------
       const candidateNearestArray = Array.isArray(data.nearest_raffles) ? data.nearest_raffles : extractRafflesArray(data) || [];
       const table = document.getElementById("tableNearestRaffles");
       if (table) {
         const tbody = table.querySelector("tbody");
         tbody.innerHTML = "";
 
+        // Normaliza cada item (prioridades: status_display, draw_date_pt, draw_date_iso, draw_date_ts)
         const normalizedAll = (candidateNearestArray || []).map((r) => {
+          // montar valor de data: prioriza draw_date_pt, draw_date_iso, draw_date_ts e outros campos
           const draw_date_raw = r.draw_date_pt ?? r.draw_date_iso ?? r.draw_date ?? r.dt_sorteio ?? (r.draw_date_ts ?? null) ?? r.data ?? r.dt ?? null;
+          // montar status: prioriza status_display (texto legível), senão status técnico
           const raw_status = r.status_display ?? r.status ?? r.state ?? r.situacao ?? r.status_text ?? "";
+          // vendidos / disponíveis: várias chaves possíveis para compatibilidade
           const soldVal = Number(r.sold ?? r.sold_count ?? r.vendidos ?? r.orders ?? r.total ?? 0);
           const availableVal = Number(r.available ?? r.available_count ?? r.a_venda ?? r.open ?? r.abertos ?? 0);
 
@@ -317,19 +351,19 @@
             available: Number.isNaN(availableVal) ? 0 : availableVal,
             draw_date_raw: draw_date_raw,
             raw_status: raw_status,
-            _raw: r,
+            _raw: r
           };
         });
 
+        // Filtra somente ativas (se existirem). Se não houver nenhuma, usa o conjunto completo.
         let onlyActive = normalizedAll.map((n) => { n.status_norm = normalizeStatus(n.raw_status); return n; }).filter(n => n.status_norm === 'ativa');
+        if (onlyActive.length === 0 && normalizedAll.length > 0) onlyActive = normalizedAll;
 
-        if (onlyActive.length === 0 && normalizedAll.length > 0) {
-          onlyActive = normalizedAll;
-        }
-
+        // Se não houver rifas, mostra mensagem
         if (onlyActive.length === 0) {
           tbody.innerHTML = '<tr><td colspan="6" class="text-muted">Sem rifas ativas próximas ao sorteio.</td></tr>';
         } else {
+          // Ordena por data de sorteio quando possível
           onlyActive.sort((a, b) => {
             const da = new Date(a.draw_date_raw), db = new Date(b.draw_date_raw);
             if (!isNaN(da.getTime()) && !isNaN(db.getTime())) return da - db;
@@ -337,10 +371,12 @@
             if (!isNaN(na) && !isNaN(nb)) return na - nb;
             return 0;
           });
+
+          // Insere até 5 linhas na tabela
           onlyActive.slice(0, 5).forEach((r, idx) => {
             const tr = document.createElement("tr");
             tr.innerHTML = `<th scope="row">${idx + 1}</th>
-                            <td>${r.raffle}</td>
+                            <td>${escapeHtml(r.raffle)}</td>
                             <td>${statusBadgeHtml(r.status_norm)}</td>
                             <td class="text-end">${r.sold}</td>
                             <td class="text-end">${r.available}</td>
@@ -348,9 +384,10 @@
             tbody.appendChild(tr);
           });
         }
-      }
+      } // fim tabela
 
-      // ---- charts ----
+      // ---------- GRÁFICOS ----------
+      // contagens por status (monta array e labels)
       const ativaCount = sc.ativa ?? sc.active ?? 0;
       const sorteadaCount = sc.sorteada ?? sc.drawn ?? 0;
       const canceladaCount = sc.cancelada ?? sc.cancelled ?? 0;
@@ -371,12 +408,15 @@
           },
           options: {
             responsive: true, maintainAspectRatio: true, cutout: "65%",
-            plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed} (${ totalStatuses ? ((ctx.parsed / totalStatuses) * 100).toFixed(1) : 0 }%)` } } }
+            plugins: {
+              legend: { position: "bottom" },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed} (${ totalStatuses ? ((ctx.parsed / totalStatuses) * 100).toFixed(1) : 0 }%)` } }
+            }
           }
         });
       }
 
-      // Bilhetes pizza
+      // Bilhetes pizza (usa data.tickets com fallbacks)
       const elPizza = document.getElementById("chartBilhetesPizza");
       if (elPizza) {
         destroyChartIfExists(elPizza._chart);
@@ -384,7 +424,15 @@
           type: "doughnut",
           data: {
             labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
-            datasets: [{ data: [ (data?.tickets?.em_aberto ?? 0), (data?.tickets?.a_venda ?? data?.tickets?.available ?? 0), (data?.tickets?.em_caixa ?? 0), (data?.tickets?.vendidos ?? data?.tickets?.sold ?? 0)], backgroundColor: ["#f59e0b", "#60a5fa", "#a78bfa", "#10b981"] }]
+            datasets: [{
+              data: [
+                (data?.tickets?.em_aberto ?? 0),
+                (data?.tickets?.a_venda ?? data?.tickets?.available ?? 0),
+                (data?.tickets?.em_caixa ?? 0),
+                (data?.tickets?.vendidos ?? data?.tickets?.sold ?? 0)
+              ],
+              backgroundColor: ["#f59e0b", "#60a5fa", "#a78bfa", "#10b981"]
+            }]
           },
           options: { responsive: true, maintainAspectRatio: true, cutout: "40%", plugins: { legend: { position: "bottom" } } }
         });
@@ -396,12 +444,24 @@
         destroyChartIfExists(elBar._chart);
         elBar._chart = new Chart(elBar, {
           type: "bar",
-          data: { labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"], datasets: [{ label: "Qtd", data: [ (data?.tickets?.em_aberto ?? 0), (data?.tickets?.a_venda ?? data?.tickets?.available ?? 0), (data?.tickets?.em_caixa ?? 0), (data?.tickets?.vendidos ?? data?.tickets?.sold ?? 0)], backgroundColor: "#3b82f6" }] },
+          data: {
+            labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
+            datasets: [{
+              label: "Qtd",
+              data: [
+                (data?.tickets?.em_aberto ?? 0),
+                (data?.tickets?.a_venda ?? data?.tickets?.available ?? 0),
+                (data?.tickets?.em_caixa ?? 0),
+                (data?.tickets?.vendidos ?? data?.tickets?.sold ?? 0)
+              ],
+              backgroundColor: "#3b82f6"
+            }]
+          },
           options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxRotation: 0, autoSkip: false } }, y: { beginAtZero: true } } }
         });
       }
 
-      // TOP sellers table
+      // ---------- TOP SELLERS ----------
       const tableSellers = document.getElementById("tableTopSellers");
       if (tableSellers) {
         const tbody = tableSellers.querySelector("tbody");
@@ -413,37 +473,46 @@
           sellers.sort((a, b) => b.orders - a.orders);
           sellers.forEach((s, idx) => {
             const tr = document.createElement("tr");
-            tr.innerHTML = `<th scope="row">${idx + 1}</th><td>${s.seller}</td><td class="text-end">${s.orders}</td>`;
+            tr.innerHTML = `<th scope="row">${idx + 1}</th><td>${escapeHtml(s.seller)}</td><td class="text-end">${s.orders}</td>`;
             tbody.appendChild(tr);
           });
         }
       }
 
-    })
+    }) // fim then(data)
     .catch((err) => {
       console.error("[dashboard] erro ao buscar métricas:", err);
       const t1 = document.getElementById("tableNearestRaffles");
-      if (t1) (t1.querySelector("tbody").innerHTML = '<tr><td colspan="6" class="text-muted">Erro ao carregar dados.</td></tr>');
+      if (t1) t1.querySelector("tbody").innerHTML = '<tr><td colspan="6" class="text-muted">Erro ao carregar dados.</td></tr>';
       const ts = document.getElementById("tableTopSellers");
-      if (ts) (ts.querySelector("tbody").innerHTML = '<tr><td colspan="3" class="text-muted">Erro ao carregar dados.</td></tr>');
+      if (ts) ts.querySelector("tbody").innerHTML = '<tr><td colspan="3" class="text-muted">Erro ao carregar dados.</td></tr>';
     });
-})();
+
+  /* -------------------- FUNÇÕES AUXILIARES -------------------- */
+
+  // escape simples para evitar injeção ao injetar strings no DOM
+  function escapeHtml(unsafe) {
+    if (unsafe === null || unsafe === undefined) return "";
+    return String(unsafe).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                         .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+
+})(); // IIFE
 </script>
 {% endblock extrajs %}
 
+{# ------------------------- ESTILOS ADICIONAIS ------------------------- #}
 {% block extrastyle %}
 {{ block.super }}
 <style>
-  .content-wrapper > .content h1 {
-    margin-left: 0.5rem; /* igual ao padding dos col-lg-3 */
-    padding-top: 0.5rem; /* ajusta verticalmente */
-  }
+  .content-wrapper > .content h1 { margin-left: 0.5rem; padding-top: 0.5rem; }
   .content-wrapper > .content { padding: 1rem 2rem; }
-  .card-body { min-height: 120px; display: flex; align-items: center; justify-content: center; padding: 0.75rem; }
-  .card-body canvas { width: 100%; height: auto; display: block; }
-  #chartRifasGeral, #chartBilhetesPizza, #chartBilhetesStatus { min-height: 160px; }
-  .table-responsive { max-height: 360px; overflow: auto; }
-  .row > .col-lg-3, .row > .col-lg-6 { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .card-body { min-height: 120px; display:flex; align-items:center; justify-content:center; padding:0.75rem; }
+  .card-body canvas { width:100%; height:auto; display:block; }
+  #chartRifasGeral, #chartBilhetesPizza, #chartBilhetesStatus { min-height:160px; }
+  .table-responsive { max-height:360px; overflow:auto; }
+  .row > .col-lg-3, .row > .col-lg-6 { padding-left:0.5rem; padding-right:0.5rem; }
   .small-box.bg-secondary { background-color: #6b7280 !important; color: white; }
+  @media (max-width: 767px) { .card-body { min-height: 80px; } }
 </style>
 {% endblock extrastyle %}
