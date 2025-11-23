@@ -7,16 +7,18 @@
 {% block page_title %}{{ title }}{% endblock page_title %}
 
 {% block breadcrumbs %}
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-12 col-md-auto d-flex flex-grow-1 align-items-center">
-      <h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
-      <ol class="breadcrumb">
-        <li class="breadcrumb-item">
-          <a href="/admin/" class="active">Início</a>
-        </li>
-        <li class="breadcrumb-item">{{ title }}</li>
-      </ol>
+<div class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12 col-md-auto d-flex flex-grow-1 align-items-center">
+        <h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item">
+            <a href="/admin/" class="active">Início</a>
+          </li>
+          <li class="breadcrumb-item">{{ title }}</li>
+        </ol>
+      </div>
     </div>
   </div>
 </div>
