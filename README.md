@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 24 (AUTO-INCREMENTO)
-Data de Atualização..: 23/11/2025 19:19:04
+Versão...............: 25 (AUTO-INCREMENTO)
+Data de Atualização..: 23/11/2025 19:21:29
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -522,7 +522,6 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   ├── 📄 password_reset_link.html
 │   │   └── 📄 user_menu.html
 │   ├── 📂 jazzmin
-│   │   ├── 📄 includes
 │   │   └── 📄 user_menu.html
 │   └── 📂 registration
 │       ├── 📄 logged_out.html
