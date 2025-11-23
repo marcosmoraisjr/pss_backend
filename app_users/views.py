@@ -97,27 +97,27 @@ class UserViewSet(viewsets.ModelViewSet):
             return User.objects.filter(is_active=True).order_by("id")
         return User.objects.all().order_by("id")
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Lista todos os usuários ativos")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Cria um novo usuário (Registro)")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Detalha um usuário específico (por ID)")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Atualiza completamente um usuário (PUT)")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Atualiza parcialmente um usuário (PATCH)")
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"])
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Exclui logicamente um usuário (seta is_active=False)")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
@@ -146,27 +146,27 @@ class GroupViewSet(viewsets.ModelViewSet):
             return Group.objects.all().order_by("id").distinct()
         return Group.objects.all().order_by("id")
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Lista todos os grupos de permissão")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Cria um novo grupo de permissão")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Detalha um grupo específico (por ID)")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Atualiza completamente um grupo (PUT)")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Atualiza parcialmente um grupo (PATCH)")
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Grupos"])
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Exclui um grupo de permissão")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
@@ -180,6 +180,7 @@ class UsersAvatarView(APIView):
 
     @swagger_auto_schema(
         tags=["Usuários"],
+        operation_summary="Obter avatar de um usuário específico (por ID)", # <--- ADICIONADO
         responses={"200": "Avatar (PNG ou imagem padrão)", "204": "Sem imagem (incluindo o padrão)"},
     )
     def get(self, request, user_id: int):
@@ -211,6 +212,7 @@ class UsersAvatarMeView(APIView):
 
     @swagger_auto_schema(
         tags=["Usuários"],
+        operation_summary="Obter o próprio avatar do usuário autenticado", # <--- ADICIONADO
         responses={"200": "Avatar (PNG ou imagem padrão)", "204": "Sem imagem (incluindo o padrão)"},
     )
     def get(self, request):
@@ -238,6 +240,10 @@ class UsersMeView(APIView):
     authentication_classes = [BasicAuthentication]
     permission_classes = [permissions.IsAuthenticated]
 
-    @swagger_auto_schema(tags=["Usuários"], responses={200: UserSerializer})
+    @swagger_auto_schema(
+        tags=["Usuários"], 
+        operation_summary="Obter dados do usuário autenticado (/me)", # <--- ADICIONADO
+        responses={200: UserSerializer}
+    )
     def get(self, request):
         return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
