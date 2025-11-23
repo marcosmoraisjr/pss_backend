@@ -1,4 +1,4 @@
-# app/urls.py
+# app/urls.py (Versão Refatorada)
 # Arquivo de configuração de URLs (rotas) principal do projeto.
 
 from django.contrib import admin
@@ -13,13 +13,13 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import AllowAny
 
-# JWT
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-    TokenVerifyView,
-    TokenBlacklistView,
-)
+# REMOVER AS VIEWS ORIGINAIS DO JWT, pois estamos usando as customizadas
+# from rest_framework_simplejwt.views import (
+#     TokenObtainPairView,
+#     TokenRefreshView,
+#     TokenVerifyView,
+#     TokenBlacklistView,
+# )
 
 # Views locais
 from .views_contact import contato_suporte_admin
@@ -29,10 +29,11 @@ from .views import admin_dashboard_view, dashboard_metrics
 import app_core.urls
 import app_users.urls
 import app_raffles.urls
+import app_auth.nãoestausando_urls  # <--- NOVO IMPORT
 
 
 # ============================
-#  CONFIGURAÇÃO API_PATTERNS
+#   CONFIGURAÇÃO API_PATTERNS
 # ============================
 API_PATTERNS = [
     path("api/v1/", include(app_core.urls)),
@@ -43,61 +44,15 @@ API_PATTERNS = [
     path("api/v1/auth/", include("django.contrib.auth.urls")),
     path("api/v1/auth/", include("rest_framework.urls")),
 
-    # --- ROTAS JWT com TAG "Autenticação" + Descrição ---
-    path(
-        "api/v1/auth/token/",
-        swagger_auto_schema(
-            methods=["post"],
-            tags=["Autenticação"],
-            operation_description=(
-                "Gera **Access Token** e **Refresh Token** a partir de credenciais "
-                "válidas (`username` e `password`).\n\n"
-                "**Use este endpoint para fazer login no sistema.**"
-            ),
-        )(TokenObtainPairView.as_view()),
-        name="token_obtain_pair",
-    ),
-    path(
-        "api/v1/auth/token/refresh/",
-        swagger_auto_schema(
-            methods=["post"],
-            tags=["Autenticação"],
-            operation_description=(
-                "Recebe um **Refresh Token** válido e retorna um novo **Access Token**.\n\n"
-                "Use este endpoint para **renovar sessões** sem precisar refazer login."
-            ),
-        )(TokenRefreshView.as_view()),
-        name="token_refresh",
-    ),
-    path(
-        "api/v1/auth/token/verify/",
-        swagger_auto_schema(
-            methods=["post"],
-            tags=["Autenticação"],
-            operation_description=(
-                "Verifica se um **Access Token** é válido e não expirou.\n\n"
-                "Útil para confirmar autenticação do cliente."
-            ),
-        )(TokenVerifyView.as_view()),
-        name="token_verify",
-    ),
-    path(
-        "api/v1/auth/token/blacklist/",
-        swagger_auto_schema(
-            methods=["post"],
-            tags=["Autenticação"],
-            operation_description=(
-                "Adiciona um **Refresh Token** à lista de bloqueados, tornando-o inválido.\n\n"
-                "**Use este endpoint para logout seguro**, impedindo reutilização."
-            ),
-        )(TokenBlacklistView.as_view()),
-        name="token_blacklist",
-    ),
+    # --- ROTAS JWT MOVIDAS PARA app_auth ---
+    path("api/v1/auth/", include(app_auth.nãoestausando_urls)), # <--- NOVO INCLUDE CONCISO
+
+    # AS ROTAS JWT ANTERIORES FORAM REMOVIDAS DAQUI
 ]
 
 
 # ============================
-#  CONFIGURAÇÃO DO SCHEMA
+#   CONFIGURAÇÃO DO SCHEMA
 # ============================
 schema_view = get_schema_view(
     openapi.Info(
@@ -112,7 +67,7 @@ schema_view = get_schema_view(
 
 
 # ============================
-#  URLS DO PROJETO
+#   URLS DO PROJETO
 # ============================
 urlpatterns = [
 
@@ -145,12 +100,24 @@ urlpatterns = [
     # Documentação
     re_path(
         r"^api/v1/swagger(?P<format>\.json|\.yaml)$",
-        schema_view.without_ui(cache_timeout=0),
+        swagger_auto_schema(
+            method='get', # <--- CORRIGIDO: Especifica o método GET
+            tags=["Documentação"], 
+            operation_summary="Obter schema OpenAPI/Swagger no formato JSON/YAML"
+        )(
+            schema_view.without_ui(cache_timeout=0)
+        ),
         name="schema-json",
     ),
     path(
         "api/v1/swagger/",
-        schema_view.with_ui("swagger", cache_timeout=0),
+        swagger_auto_schema(
+            method='get', # <--- CORRIGIDO: Especifica o método GET
+            tags=["Documentação"], 
+            operation_summary="Interface interativa Swagger UI para a API"
+        )(
+            schema_view.with_ui("swagger", cache_timeout=0)
+        ),
         name="schema-swagger-ui",
     ),
 ]
