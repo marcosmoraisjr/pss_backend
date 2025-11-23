@@ -229,7 +229,9 @@
 
 <script>
   (function () {
-    const endpoint = "{{ metrics_url|escapejs }}";
+    // se metrics_url não foi passado corretamente, usamos fallback direto
+    const endpoint = ("{{ metrics_url|escapejs }}") || "/admin/dashboard/metrics/";
+    console.info("[dashboard] endpoint:", endpoint);
 
     function setText(id, value) {
       const el = document.getElementById(id);
@@ -238,10 +240,9 @@
 
     function destroyChartIfExists(chartObj) {
       try {
-        if (chartObj && typeof chartObj.destroy === "function")
-          chartObj.destroy();
+        if (chartObj && typeof chartObj.destroy === "function") chartObj.destroy();
       } catch (e) {
-        console.warn(e);
+        console.warn("[dashboard] erro ao destruir chart:", e);
       }
     }
 
@@ -251,8 +252,9 @@
       if (!isNaN(d.getTime())) {
         return (
           d.toLocaleDateString("pt-BR") +
+          " " +
           d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "")
-        );
+        ).trim();
       }
       return String(value);
     }
@@ -261,20 +263,13 @@
     function normalizeStatus(raw) {
       if (raw === null || raw === undefined) return "";
       const s = String(raw).trim().toLowerCase();
-
-      // códigos exatos
       if (s === "active" || s === "ativo" || s === "ativa") return "ativa";
-      if (s === "closed" || s === "encerrada" || s === "encerrado")
-        return "encerrada";
-      if (s === "drawn" || s === "sorteada" || s === "sorteado")
-        return "sorteada";
-      if (s === "cancelled" || s === "cancelada" || s === "cancelado")
-        return "cancelada";
+      if (s === "closed" || s === "encerrada" || s === "encerrado") return "encerrada";
+      if (s === "drawn" || s === "sorteada" || s === "sorteado") return "sorteada";
+      if (s === "cancelled" || s === "cancelada" || s === "cancelado") return "cancelada";
       if (s === "pending" || s === "pendente") return "pendente";
-      // heurísticas
       if (s.includes("ativ")) return "ativa";
-      if (s.includes("sort") || s.includes("sorte") || s.includes("draw"))
-        return "sorteada";
+      if (s.includes("sort") || s.includes("sorte") || s.includes("draw")) return "sorteada";
       if (s.includes("cancel")) return "cancelada";
       if (s.includes("encerr") || s.includes("clos")) return "encerrada";
       if (s.includes("susp")) return "suspensa";
@@ -282,6 +277,7 @@
     }
 
     function statusBadgeHtml(statusNormalized) {
+      if (!statusNormalized) return '<span class="badge rounded-pill bg-light text-dark">—</span>';
       switch (statusNormalized) {
         case "ativa":
           return '<span class="badge rounded-pill bg-success">Ativa</span>';
@@ -294,9 +290,7 @@
         case "suspensa":
           return '<span class="badge rounded-pill bg-warning text-dark">Suspensa</span>';
         default:
-          return `<span class="badge rounded-pill bg-light text-dark">${String(
-            statusNormalized
-          )}</span>`;
+          return `<span class="badge rounded-pill bg-light text-dark">${String(statusNormalized)}</span>`;
       }
     }
 
@@ -366,7 +360,7 @@
         return r.json();
       })
       .then((data) => {
-        console.log("[dashboard] payload recebido:", data); // inspecione aqui no Console
+        console.info("[dashboard] payload recebido:", data);
 
         // --- KPIs ---
         setText(
@@ -396,10 +390,240 @@
             0
         );
 
-        // restante do script (mantive tudo igual ao seu original)
-        // ...
+        // preencher rifas sorteadas (procura campos explícitos ou conta na lista)
+        let drawnCount =
+          data?.raffles?.drawn ??
+          data?.raffles?.sorteadas ??
+          data?.drawn ??
+          data?.counts?.drawn ??
+          data?.counts?.sorteadas ??
+          null;
+        if (drawnCount == null) {
+          const arr = extractRafflesArray(data) || [];
+          if (arr && arr.length > 0) {
+            drawnCount = arr.reduce((acc, r) => {
+              const st = normalizeStatus(
+                r.status ??
+                  r.state ??
+                  r.situacao ??
+                  r.status_display ??
+                  r.status_label ??
+                  r.status_text ??
+                  r.situation ??
+                  ""
+              );
+              return acc + (st === "sorteada" ? 1 : 0);
+            }, 0);
+          } else {
+            drawnCount = 0;
+          }
+        }
+        setText("kpi-raffles-drawn", drawnCount);
+
+        const t = data?.tickets || {};
+        const openCount = data?.raffles?.open ?? 0;
+        const closedCount = data?.raffles?.closed ?? 0;
+        const total = Number(openCount) + Number(closedCount);
+
+        // ---- TABELA: 5 rifas abertas mais próximas do sorteio (apenas ATIVAS) ----
+        const candidateNearestArray = Array.isArray(data.nearest_raffles)
+          ? data.nearest_raffles
+          : extractRafflesArray(data) || [];
+        const table = document.getElementById("tableNearestRaffles");
+        if (table) {
+          const tbody = table.querySelector("tbody");
+          tbody.innerHTML = "";
+
+          const normalizedAll = (candidateNearestArray || []).map((r) => {
+            return {
+              raffle:
+                r.raffle ?? r.name ?? r.title ?? r.nome ?? r.titulo ?? "—",
+              id: r.id ?? r.pk ?? r.uuid ?? null,
+              sold: Number(r.sold ?? r.vendidos ?? r.orders ?? r.total ?? 0),
+              available: Number(
+                r.available ?? r.a_venda ?? r.open ?? r.abertos ?? 0
+              ),
+              draw_date_raw:
+                r.dt_sorteio ??
+                r.draw_date ??
+                r.date ??
+                r.dt ??
+                r.data_sorteio ??
+                r.data ??
+                null,
+              raw_status:
+                r.status ?? r.state ?? r.situacao ?? r.status_display ?? r.status_label ?? r.status_text ?? r.situation ?? "",
+            };
+          });
+
+          // Normalizamos status e tentamos filtrar apenas 'ativa'.
+          let onlyActive = normalizedAll
+            .map((n) => {
+              n.status_norm = normalizeStatus(n.raw_status);
+              return n;
+            })
+            .filter((n) => n.status_norm === "ativa");
+
+          // Se não houver items por conta da ausência de status, usamos a lista original
+          if (onlyActive.length === 0 && normalizedAll.length > 0) {
+            onlyActive = normalizedAll;
+          }
+
+          // fallback: tenta novamente qualquer array do payload caso não tenha encontrado nada
+          if (onlyActive.length === 0) {
+            tbody.innerHTML =
+              '<tr><td colspan="6" class="text-muted">Sem rifas ativas próximas ao sorteio.</td></tr>';
+          } else {
+            onlyActive.sort((a, b) => {
+              const da = new Date(a.draw_date_raw),
+                db = new Date(b.draw_date_raw);
+              if (!isNaN(da.getTime()) && !isNaN(db.getTime())) return da - db;
+              return 0;
+            });
+            onlyActive.slice(0, 5).forEach((r, idx) => {
+              const tr = document.createElement("tr");
+              tr.innerHTML = `<th scope="row">${idx + 1}</th>
+                            <td>${r.raffle}</td>
+                            <td>${statusBadgeHtml(r.status_norm)}</td>
+                            <td class="text-end">${r.sold}</td>
+                            <td class="text-end">${r.available}</td>
+                            <td class="text-end">${tryDateFormat(r.draw_date_raw)}</td>`;
+              tbody.appendChild(tr);
+            });
+          }
+        }
+
+        // ---- Rifas geral (doughnut) ----
+        const elRifas = document.getElementById("chartRifasGeral");
+        if (elRifas) {
+          destroyChartIfExists(elRifas._chart);
+          elRifas._chart = new Chart(elRifas, {
+            type: "doughnut",
+            data: {
+              labels: ["Abertas", "Encerradas"],
+              datasets: [
+                {
+                  data: [openCount, closedCount],
+                  backgroundColor: ["#22c55e", "#f59e0b"],
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              cutout: "65%",
+              plugins: {
+                legend: { position: "bottom" },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) =>
+                      `${ctx.label}: ${ctx.parsed} (${
+                        total ? ((ctx.parsed / total) * 100).toFixed(1) : 0
+                      }%)`,
+                  },
+                },
+              },
+            },
+          });
+        }
+
+        // ---- Bilhetes pizza (doughnut) ----
+        const elPizza = document.getElementById("chartBilhetesPizza");
+        if (elPizza) {
+          destroyChartIfExists(elPizza._chart);
+          elPizza._chart = new Chart(elPizza, {
+            type: "doughnut",
+            data: {
+              labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
+              datasets: [
+                {
+                  data: [
+                    t.em_aberto ?? 0,
+                    t.a_venda ?? 0,
+                    t.em_caixa ?? 0,
+                    t.vendidos ?? 0,
+                  ],
+                  backgroundColor: ["#f59e0b", "#60a5fa", "#a78bfa", "#10b981"],
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              cutout: "40%",
+              plugins: { legend: { position: "bottom" } },
+            },
+          });
+        }
+
+        // ---- Bilhetes barra ----
+        const elBar = document.getElementById("chartBilhetesStatus");
+        if (elBar) {
+          destroyChartIfExists(elBar._chart);
+          elBar._chart = new Chart(elBar, {
+            type: "bar",
+            data: {
+              labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
+              datasets: [
+                {
+                  label: "Qtd",
+                  data: [
+                    t.em_aberto ?? 0,
+                    t.a_venda ?? 0,
+                    t.em_caixa ?? 0,
+                    t.vendidos ?? 0,
+                  ],
+                  backgroundColor: "#3b82f6",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { maxRotation: 0, autoSkip: false } },
+                y: { beginAtZero: true },
+              },
+            },
+          });
+        }
+
+        // ---- Tabela TOP Sellers (NOME_VENDEDOR - NUMERO_DE_BILHETES_VENDIDO) ----
+        const tableSellers = document.getElementById("tableTopSellers");
+        if (tableSellers) {
+          const tbody = tableSellers.querySelector("tbody");
+          tbody.innerHTML = "";
+          if (
+            !Array.isArray(data.top_sellers) ||
+            data.top_sellers.length === 0
+          ) {
+            tbody.innerHTML =
+              '<tr><td colspan="3" class="text-muted">Nenhum vendedor com vendas atribuídas.</td></tr>';
+          } else {
+            const sellers = data.top_sellers.map((s) => ({
+              seller: s.seller ?? s.name ?? s.nome ?? "—",
+              orders: Number(s.orders ?? s.total ?? s.vendidos ?? 0),
+            }));
+            sellers.sort((a, b) => b.orders - a.orders);
+            sellers.forEach((s, idx) => {
+              const tr = document.createElement("tr");
+              tr.innerHTML = `<th scope="row">${idx + 1}</th>
+                            <td>${s.seller}</td>
+                            <td class="text-end">${s.orders}</td>`;
+              tbody.appendChild(tr);
+            });
+          }
+        }
       })
-      .catch((err) => console.error("[dashboard]", err));
+      .catch((err) => {
+        console.error("[dashboard] erro ao buscar métricas:", err);
+        // mostra mensagem amigável nas tabelas
+        const t1 = document.getElementById("tableNearestRaffles");
+        if (t1) (t1.querySelector("tbody").innerHTML = '<tr><td colspan="6" class="text-muted">Erro ao carregar dados.</td></tr>');
+        const ts = document.getElementById("tableTopSellers");
+        if (ts) (ts.querySelector("tbody").innerHTML = '<tr><td colspan="3" class="text-muted">Erro ao carregar dados.</td></tr>');
+      });
   })();
 </script>
 {% endblock extrajs %}
