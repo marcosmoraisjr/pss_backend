@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 15 (AUTO-INCREMENTO)
-Data de Atualização..: 23/11/2025 15:59:33
+Versão...............: 16 (AUTO-INCREMENTO)
+Data de Atualização..: 23/11/2025 16:06:53
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -105,7 +105,8 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   ├── 🗂️ migrations
 │   └── 📄 testes.txt
 ├── 📂 backups
-│   └── 📄 BKP_2011-11-23_11H07_UTF8
+│   ├── 📄 BKP_2011-11-23_11H07_UTF8
+│   └── 📄 BKP_2011-11-23_16H04_UTF8
 ├── 📂 documentos
 │   ├── 📂 1_documentacao_tecnica
 │   │   ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
