@@ -3,112 +3,103 @@
 
 {% block title %}Dashboard{% endblock %}
 
-{# ===== Header padrão do Jazzmin ===== #}
-{% block page_title %}{{ title }}{% endblock page_title %}
+{% block page_title %} {{ title }} {% endblock page_title %}
+
 
 {% block breadcrumbs %}
-<div class="content">
+
+<div class="content border-bottom mb-2">
   <div class="container-fluid">
     <div class="row">
       <div class="col-12 col-md-auto d-flex flex-grow-1 align-items-center">
         <h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
+
         <ol class="breadcrumb">
-          <li class="breadcrumb-item">
-            <a href="/admin/" class="active">Início</a>
-          </li>
-          <li class="breadcrumb-item">{{ title }}</li>
+          <li class="breadcrumb-item"><a href="/admin/">Início</a></li>
+          <li class="breadcrumb-item active">{{ title }}</li>
         </ol>
-      </div>
-    </div>
-  </div>
+
+      </div> <!-- fecha col -->
+    </div> <!-- fecha row -->
+  </div> <!-- fecha container-fluid -->
 </div>
+
+
 {% endblock breadcrumbs %}
 
 {% block content %}
 <section class="content">
   <div class="container-fluid">
-    {# ===================== LINHA 1 - KPIs (caixas) ===================== #}
+    
+    {# ===================== LINHA 1 - KPIs (RIFAS por status) ===================== #}
     <div class="row">
+      <!-- Ativas -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="small-box bg-info pss-kpi w-100">
           <div class="inner">
-            <h3 id="kpi-raffles-open">0</h3>
-            <p>Rifas em aberto</p>
+            <h3 id="kpi-raffles-ativas">0</h3>
+            <p>Rifas ativas</p>
           </div>
-          <div class="icon"><i class="fas fa-ticket-alt"></i></div>
-          <a
-            href="{% url 'admin:app_raffles_raffle_changelist' %}?status=ACTIVE"
-            class="small-box-footer"
-          >
+          <div class="icon"><i class="fas fa-play-circle"></i></div>
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=ACTIVE" class="small-box-footer">
             Mais info <i class="fas fa-arrow-circle-right"></i>
           </a>
         </div>
       </div>
 
+      <!-- Sorteadas -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="small-box bg-secondary pss-kpi w-100">
           <div class="inner">
-            <h3 id="kpi-raffles-drawn">0</h3>
+            <h3 id="kpi-raffles-sorteadas">0</h3>
             <p>Rifas sorteadas</p>
           </div>
           <div class="icon"><i class="fas fa-gift"></i></div>
-          <a
-            href="{% url 'admin:app_raffles_raffle_changelist' %}?status=DRAWN"
-            class="small-box-footer"
-          >
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=DRAWN" class="small-box-footer">
             Mais info <i class="fas fa-arrow-circle-right"></i>
           </a>
         </div>
       </div>
 
+      <!-- Canceladas -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="small-box bg-warning pss-kpi w-100">
           <div class="inner">
-            <h3 id="kpi-tickets-free">0</h3>
-            <p>Bilhetes à venda</p>
+            <h3 id="kpi-raffles-canceladas">0</h3>
+            <p>Rifas canceladas</p>
           </div>
-          <div class="icon"><i class="fas fa-shopping-basket"></i></div>
-          <a
-            href="{% url 'admin:app_raffles_rafflenumber_changelist' %}"
-            class="small-box-footer"
-          >
+          <div class="icon"><i class="fas fa-ban"></i></div>
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=CANCELLED" class="small-box-footer">
             Mais info <i class="fas fa-arrow-circle-right"></i>
           </a>
         </div>
       </div>
 
+      <!-- Encerradas -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="small-box bg-danger pss-kpi w-100">
           <div class="inner">
-            <h3 id="kpi-tickets-sold">0</h3>
-            <p>Bilhetes vendidos</p>
+            <h3 id="kpi-raffles-encerradas">0</h3>
+            <p>Rifas encerradas</p>
           </div>
-          <div class="icon"><i class="fas fa-check-circle"></i></div>
-          <a
-            href="{% url 'admin:app_raffles_rafflenumber_changelist' %}"
-            class="small-box-footer"
-          >
+          <div class="icon"><i class="fas fa-stop-circle"></i></div>
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=CLOSED" class="small-box-footer">
             Mais info <i class="fas fa-arrow-circle-right"></i>
           </a>
         </div>
       </div>
     </div>
 
-    {# ===================== LINHA 2 - tabela das 5 rifas próximas + dois gráficos ===================== #}
+    {# ===================== LINHA 2 - restante do dashboard (mantive sua estrutura anterior) ===================== #}
     <div class="row">
       <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
           <div class="card-header">
-            <h3 class="card-title">
-              5 rifas abertas mais próximas do sorteio (apenas ATIVAS)
-            </h3>
+            <h3 class="card-title">5 rifas abertas mais próximas do sorteio (apenas ATIVAS)</h3>
           </div>
           <div class="card-body">
             <div class="table-responsive">
-              <table
-                id="tableNearestRaffles"
-                class="table table-sm table-striped mb-0"
-              >
+              <table id="tableNearestRaffles" class="table table-sm table-striped mb-0">
                 <thead>
                   <tr>
                     <th scope="col">#</th>
@@ -120,9 +111,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td colspan="6" class="text-muted">Carregando…</td>
-                  </tr>
+                  <tr><td colspan="6" class="text-muted">Carregando…</td></tr>
                 </tbody>
               </table>
             </div>
@@ -130,554 +119,314 @@
         </div>
       </div>
 
-      {# Rifas geral (doughnut) #}
+      <!-- Rifas geral (doughnut) -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
-          <div class="card-header">
-            <h3 class="card-title">Rifas (Abertas × Encerradas)</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartRifasGeral" height="200"></canvas>
-          </div>
+          <div class="card-header"><h3 class="card-title">Rifas (Abertas × Encerradas)</h3></div>
+          <div class="card-body"><canvas id="chartRifasGeral" height="200"></canvas></div>
         </div>
       </div>
 
-      {# Bilhetes pizza #}
+      <!-- Bilhetes pizza -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
-          <div class="card-header">
-            <h3 class="card-title">Bilhetes por status (Pizza)</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartBilhetesPizza" height="200"></canvas>
-          </div>
+          <div class="card-header"><h3 class="card-title">Bilhetes por status (Pizza)</h3></div>
+          <div class="card-body"><canvas id="chartBilhetesPizza" height="200"></canvas></div>
         </div>
       </div>
     </div>
 
-    {# ===================== LINHA 3 - Top Sellers: tabela + placeholders ===================== #}
+    {# Restante do layout (TOP sellers, placeholders, etc.) - mantenho como você tinha #}
     <div class="row">
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
-          <div class="card-header">
-            <h3 class="card-title">TOP-5 vendedores (acumulado)</h3>
-          </div>
+          <div class="card-header"><h3 class="card-title">TOP-5 vendedores (acumulado)</h3></div>
           <div class="card-body">
             <div class="table-responsive">
-              <table
-                id="tableTopSellers"
-                class="table table-sm table-striped mb-0"
-              >
+              <table id="tableTopSellers" class="table table-sm table-striped mb-0">
                 <thead>
-                  <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Nome do Vendedor</th>
-                    <th scope="col" class="text-end">Bilhetes vendidos</th>
-                  </tr>
+                  <tr><th scope="col">#</th><th scope="col">Nome do Vendedor</th><th scope="col" class="text-end">Bilhetes vendidos</th></tr>
                 </thead>
-                <tbody>
-                  <tr>
-                    <td colspan="3" class="text-muted">Carregando…</td>
-                  </tr>
-                </tbody>
+                <tbody><tr><td colspan="3" class="text-muted">Carregando…</td></tr></tbody>
               </table>
             </div>
           </div>
         </div>
       </div>
 
-      {# placeholders gráficos #}
+      <!-- placeholders gráficos -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
-        <div class="card h-100 w-100">
-          <div class="card-header">
-            <h3 class="card-title">Gráfico adicional 1</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartExtra1" height="160"></canvas>
-          </div>
-        </div>
+        <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Gráfico adicional 1</h3></div><div class="card-body"><canvas id="chartExtra1" height="160"></canvas></div></div>
       </div>
 
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
-        <div class="card h-100 w-100">
-          <div class="card-header">
-            <h3 class="card-title">Gráfico adicional 2</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartExtra2" height="160"></canvas>
-          </div>
-        </div>
+        <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Gráfico adicional 2</h3></div><div class="card-body"><canvas id="chartExtra2" height="160"></canvas></div></div>
       </div>
 
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
-        <div class="card h-100 w-100">
-          <div class="card-header">
-            <h3 class="card-title">Bilhetes por status (Barra)</h3>
-          </div>
-          <div class="card-body">
-            <canvas id="chartBilhetesStatus" height="160"></canvas>
-          </div>
-        </div>
+        <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Bilhetes por status (Barra)</h3></div><div class="card-body"><canvas id="chartBilhetesStatus" height="160"></canvas></div></div>
       </div>
     </div>
+
   </div>
 </section>
 {% endblock content %}
 
-{# ===== Scripts do dashboard (Chart.js + fetch dos dados) ===== #}
 {% block extrajs %}
 {{ block.super }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <script>
-  (function () {
-    // se metrics_url não foi passado corretamente, usamos fallback direto
-    const endpoint = ("{{ metrics_url|escapejs }}") || "/admin/dashboard/metrics/";
-    console.info("[dashboard] endpoint:", endpoint);
+(function () {
+  // endpoint é passado pela view; se estiver vazio, usamos fallback
+  const endpoint = ("{{ metrics_url|escapejs }}") || "/admin/dashboard/metrics/";
+  console.info("[dashboard] endpoint:", endpoint);
 
-    function setText(id, value) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = value ?? 0;
+  function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value ?? 0;
+  }
+
+  function destroyChartIfExists(chartObj) {
+    try {
+      if (chartObj && typeof chartObj.destroy === "function") chartObj.destroy();
+    } catch (e) {
+      console.warn("[dashboard] erro ao destruir chart:", e);
     }
+  }
 
-    function destroyChartIfExists(chartObj) {
-      try {
-        if (chartObj && typeof chartObj.destroy === "function") chartObj.destroy();
-      } catch (e) {
-        console.warn("[dashboard] erro ao destruir chart:", e);
+  function tryDateFormat(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    if (!isNaN(d.getTime())) {
+      return (d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "")).trim();
+    }
+    return String(value);
+  }
+
+  function normalizeStatus(raw) {
+    if (raw === null || raw === undefined) return "";
+    const s = String(raw).trim().toLowerCase();
+    if (s === "active" || s === "ativo" || s === "ativa") return "ativa";
+    if (s === "closed" || s === "encerrada" || s === "encerrado") return "encerrada";
+    if (s === "drawn" || s === "sorteada" || s === "sorteado") return "sorteada";
+    if (s === "cancelled" || s === "cancelada" || s === "cancelado") return "cancelada";
+    if (s === "pending" || s === "pendente") return "pendente";
+    if (s.includes("ativ")) return "ativa";
+    if (s.includes("sort") || s.includes("sorte") || s.includes("draw")) return "sorteada";
+    if (s.includes("cancel")) return "cancelada";
+    if (s.includes("encerr") || s.includes("clos")) return "encerrada";
+    if (s.includes("susp")) return "suspensa";
+    return s;
+  }
+
+  function statusBadgeHtml(statusNormalized) {
+    if (!statusNormalized) return '<span class="badge rounded-pill bg-light text-dark">—</span>';
+    switch (statusNormalized) {
+      case "ativa": return '<span class="badge rounded-pill bg-success">Ativa</span>';
+      case "sorteada": return '<span class="badge rounded-pill bg-primary">Sorteada</span>';
+      case "cancelada": return '<span class="badge rounded-pill bg-secondary">Cancelada</span>';
+      case "encerrada": return '<span class="badge rounded-pill bg-dark">Encerrada</span>';
+      case "suspensa": return '<span class="badge rounded-pill bg-warning text-dark">Suspensa</span>';
+      default: return `<span class="badge rounded-pill bg-light text-dark">${String(statusNormalized)}</span>`;
+    }
+  }
+
+  // procura arrays em chaves comuns ou (recursivamente) no objeto
+  function extractRafflesArray(data) {
+    if (!data) return null;
+    const keys = ["nearest_raffles","top_raffles","raffles_list","raffles","items","results","data","all_raffles","raffle_list","list"];
+    for (const k of keys) {
+      if (Array.isArray(data[k])) return data[k];
+      if (data[k] && typeof data[k] === "object") {
+        if (Array.isArray(data[k].results)) return data[k].results;
+        if (Array.isArray(data[k].data)) return data[k].data;
       }
     }
-
-    function tryDateFormat(value) {
-      if (!value) return "";
-      const d = new Date(value);
-      if (!isNaN(d.getTime())) {
-        return (
-          d.toLocaleDateString("pt-BR") +
-          " " +
-          d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "")
-        ).trim();
-      }
-      return String(value);
-    }
-
-    // Versão mais robusta da normalização de status
-    function normalizeStatus(raw) {
-      if (raw === null || raw === undefined) return "";
-      const s = String(raw).trim().toLowerCase();
-      if (s === "active" || s === "ativo" || s === "ativa") return "ativa";
-      if (s === "closed" || s === "encerrada" || s === "encerrado") return "encerrada";
-      if (s === "drawn" || s === "sorteada" || s === "sorteado") return "sorteada";
-      if (s === "cancelled" || s === "cancelada" || s === "cancelado") return "cancelada";
-      if (s === "pending" || s === "pendente") return "pendente";
-      if (s.includes("ativ")) return "ativa";
-      if (s.includes("sort") || s.includes("sorte") || s.includes("draw")) return "sorteada";
-      if (s.includes("cancel")) return "cancelada";
-      if (s.includes("encerr") || s.includes("clos")) return "encerrada";
-      if (s.includes("susp")) return "suspensa";
-      return s;
-    }
-
-    function statusBadgeHtml(statusNormalized) {
-      if (!statusNormalized) return '<span class="badge rounded-pill bg-light text-dark">—</span>';
-      switch (statusNormalized) {
-        case "ativa":
-          return '<span class="badge rounded-pill bg-success">Ativa</span>';
-        case "sorteada":
-          return '<span class="badge rounded-pill bg-primary">Sorteada</span>';
-        case "cancelada":
-          return '<span class="badge rounded-pill bg-secondary">Cancelada</span>';
-        case "encerrada":
-          return '<span class="badge rounded-pill bg-dark">Encerrada</span>';
-        case "suspensa":
-          return '<span class="badge rounded-pill bg-warning text-dark">Suspensa</span>';
-        default:
-          return `<span class="badge rounded-pill bg-light text-dark">${String(statusNormalized)}</span>`;
-      }
-    }
-
-    // procura arrays em chaves comuns ou (recursivamente) no objeto
-    function extractRafflesArray(data) {
-      if (!data) return null;
-      const keys = [
-        "nearest_raffles",
-        "top_raffles",
-        "raffles_list",
-        "raffles",
-        "items",
-        "results",
-        "data",
-        "all_raffles",
-        "raffle_list",
-        "list",
-      ];
-      for (const k of keys) {
-        if (Array.isArray(data[k])) return data[k];
-        if (data[k] && typeof data[k] === "object") {
-          if (Array.isArray(data[k].results)) return data[k].results;
-          if (Array.isArray(data[k].data)) return data[k].data;
-        }
-      }
-      const visited = new Set();
-      function walk(obj) {
-        if (!obj || typeof obj !== "object") return null;
-        if (visited.has(obj)) return null;
-        visited.add(obj);
-        for (const k in obj) {
-          try {
-            const v = obj[k];
-            if (Array.isArray(v)) {
-              if (v.length === 0) continue;
-              const first = v[0];
-              if (first && typeof first === "object") {
-                const keys = Object.keys(first).map((x) => x.toLowerCase());
-                if (
-                  keys.includes("id") ||
-                  keys.includes("raffle") ||
-                  keys.includes("name") ||
-                  keys.includes("title") ||
-                  keys.includes("nome") ||
-                  keys.includes("vendidos") ||
-                  keys.includes("sold")
-                ) {
-                  return v;
-                }
+    const visited = new Set();
+    function walk(obj) {
+      if (!obj || typeof obj !== "object") return null;
+      if (visited.has(obj)) return null;
+      visited.add(obj);
+      for (const k in obj) {
+        try {
+          const v = obj[k];
+          if (Array.isArray(v)) {
+            if (v.length === 0) continue;
+            const first = v[0];
+            if (first && typeof first === "object") {
+              const keys = Object.keys(first).map((x) => x.toLowerCase());
+              if (keys.includes("id") || keys.includes("raffle") || keys.includes("name") || keys.includes("title") || keys.includes("nome") || keys.includes("vendidos") || keys.includes("sold")) {
+                return v;
               }
-            } else if (typeof v === "object") {
-              const res = walk(v);
-              if (res) return res;
             }
-          } catch (e) {
-            /* ignore */
+          } else if (typeof v === "object") {
+            const res = walk(v);
+            if (res) return res;
           }
-        }
-        return null;
+        } catch (e) { /* ignore */ }
       }
-      return walk(data);
+      return null;
     }
+    return walk(data);
+  }
 
-    fetch(endpoint, { credentials: "same-origin" })
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then((data) => {
-        console.info("[dashboard] payload recebido:", data);
+  fetch(endpoint, { credentials: "same-origin" })
+    .then((r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then((data) => {
+      console.info("[dashboard] payload recebido:", data);
 
-        // --- KPIs ---
-        setText(
-          "kpi-raffles-open",
-          data?.raffles?.open ??
-            data?.counts?.open ??
-            data?.open ??
-            data?.counts?.active ??
-            0
-        );
-        setText(
-          "kpi-raffles-closed",
-          data?.raffles?.closed ?? data?.counts?.closed ?? data?.closed ?? 0
-        );
-        setText(
-          "kpi-tickets-free",
-          data?.tickets?.a_venda ??
-            data?.tickets?.available ??
-            data?.tickets?.to_sale ??
-            0
-        );
-        setText(
-          "kpi-tickets-sold",
-          data?.tickets?.vendidos ??
-            data?.tickets?.sold ??
-            data?.tickets?.sold_total ??
-            0
-        );
+      // --- KPIs: rifas por status (usamos status_counts do payload) ---
+      const sc = (data?.raffles?.status_counts) || {};
+      // sc pode ter keys em pt/en e também 'raw'
+      setText("kpi-raffles-ativas", sc.ativa || sc.active || 0);
+      setText("kpi-raffles-sorteadas", sc.sorteada || sc.drawn || 0);
+      setText("kpi-raffles-canceladas", sc.cancelada || sc.cancelled || 0);
+      setText("kpi-raffles-encerradas", sc.encerrada || sc.closed || 0);
 
-        // preencher rifas sorteadas (procura campos explícitos ou conta na lista)
-        let drawnCount =
-          data?.raffles?.drawn ??
-          data?.raffles?.sorteadas ??
-          data?.drawn ??
-          data?.counts?.drawn ??
-          data?.counts?.sorteadas ??
-          null;
-        if (drawnCount == null) {
-          const arr = extractRafflesArray(data) || [];
-          if (arr && arr.length > 0) {
-            drawnCount = arr.reduce((acc, r) => {
-              const st = normalizeStatus(
-                r.status ??
-                  r.state ??
-                  r.situacao ??
-                  r.status_display ??
-                  r.status_label ??
-                  r.status_text ??
-                  r.situation ??
-                  ""
-              );
-              return acc + (st === "sorteada" ? 1 : 0);
-            }, 0);
-          } else {
-            drawnCount = 0;
-          }
+      // Mantém compatibilidade com os IDs antigos
+      setText("kpi-raffles-open", data?.raffles?.open ?? (sc.ativa || sc.active || 0));
+      setText("kpi-raffles-drawn", data?.raffles?.drawn ?? (sc.sorteada || sc.drawn || 0));
+
+      // Tickets (mantém lógica anterior)
+      const t = data?.tickets || {};
+      setText("kpi-tickets-free", t.a_venda ?? t.available ?? 0);
+      setText("kpi-tickets-sold", t.vendidos ?? t.sold ?? 0);
+
+      // --- preencher tabela de rifas próximas ---
+      const candidateNearestArray = Array.isArray(data.nearest_raffles) ? data.nearest_raffles : extractRafflesArray(data) || [];
+      const table = document.getElementById("tableNearestRaffles");
+      if (table) {
+        const tbody = table.querySelector("tbody");
+        tbody.innerHTML = "";
+
+        const normalizedAll = (candidateNearestArray || []).map((r) => {
+          return {
+            raffle: r.raffle ?? r.name ?? r.title ?? r.nome ?? r.titulo ?? "—",
+            id: r.id ?? r.pk ?? r.uuid ?? null,
+            sold: Number(r.sold ?? r.vendidos ?? r.orders ?? r.total ?? 0),
+            available: Number(r.available ?? r.a_venda ?? r.open ?? r.abertos ?? 0),
+            draw_date_raw: r.dt_sorteio ?? r.draw_date ?? r.date ?? r.dt ?? r.data_sorteio ?? r.data ?? null,
+            raw_status: r.status ?? r.state ?? r.situacao ?? r.status_display ?? r.status_label ?? r.status_text ?? r.situation ?? "",
+          };
+        });
+
+        let onlyActive = normalizedAll.map((n) => { n.status_norm = normalizeStatus(n.raw_status); return n; }).filter(n => n.status_norm === 'ativa');
+
+        if (onlyActive.length === 0 && normalizedAll.length > 0) {
+          onlyActive = normalizedAll;
         }
-        setText("kpi-raffles-drawn", drawnCount);
 
-        const t = data?.tickets || {};
-        const openCount = data?.raffles?.open ?? 0;
-        const closedCount = data?.raffles?.closed ?? 0;
-        const total = Number(openCount) + Number(closedCount);
-
-        // ---- TABELA: 5 rifas abertas mais próximas do sorteio (apenas ATIVAS) ----
-        const candidateNearestArray = Array.isArray(data.nearest_raffles)
-          ? data.nearest_raffles
-          : extractRafflesArray(data) || [];
-        const table = document.getElementById("tableNearestRaffles");
-        if (table) {
-          const tbody = table.querySelector("tbody");
-          tbody.innerHTML = "";
-
-          const normalizedAll = (candidateNearestArray || []).map((r) => {
-            return {
-              raffle:
-                r.raffle ?? r.name ?? r.title ?? r.nome ?? r.titulo ?? "—",
-              id: r.id ?? r.pk ?? r.uuid ?? null,
-              sold: Number(r.sold ?? r.vendidos ?? r.orders ?? r.total ?? 0),
-              available: Number(
-                r.available ?? r.a_venda ?? r.open ?? r.abertos ?? 0
-              ),
-              draw_date_raw:
-                r.dt_sorteio ??
-                r.draw_date ??
-                r.date ??
-                r.dt ??
-                r.data_sorteio ??
-                r.data ??
-                null,
-              raw_status:
-                r.status ?? r.state ?? r.situacao ?? r.status_display ?? r.status_label ?? r.status_text ?? r.situation ?? "",
-            };
+        if (onlyActive.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-muted">Sem rifas ativas próximas ao sorteio.</td></tr>';
+        } else {
+          onlyActive.sort((a, b) => {
+            const da = new Date(a.draw_date_raw), db = new Date(b.draw_date_raw);
+            if (!isNaN(da.getTime()) && !isNaN(db.getTime())) return da - db;
+            return 0;
           });
-
-          // Normalizamos status e tentamos filtrar apenas 'ativa'.
-          let onlyActive = normalizedAll
-            .map((n) => {
-              n.status_norm = normalizeStatus(n.raw_status);
-              return n;
-            })
-            .filter((n) => n.status_norm === "ativa");
-
-          // Se não houver items por conta da ausência de status, usamos a lista original
-          if (onlyActive.length === 0 && normalizedAll.length > 0) {
-            onlyActive = normalizedAll;
-          }
-
-          // fallback: tenta novamente qualquer array do payload caso não tenha encontrado nada
-          if (onlyActive.length === 0) {
-            tbody.innerHTML =
-              '<tr><td colspan="6" class="text-muted">Sem rifas ativas próximas ao sorteio.</td></tr>';
-          } else {
-            onlyActive.sort((a, b) => {
-              const da = new Date(a.draw_date_raw),
-                db = new Date(b.draw_date_raw);
-              if (!isNaN(da.getTime()) && !isNaN(db.getTime())) return da - db;
-              return 0;
-            });
-            onlyActive.slice(0, 5).forEach((r, idx) => {
-              const tr = document.createElement("tr");
-              tr.innerHTML = `<th scope="row">${idx + 1}</th>
+          onlyActive.slice(0, 5).forEach((r, idx) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<th scope="row">${idx + 1}</th>
                             <td>${r.raffle}</td>
                             <td>${statusBadgeHtml(r.status_norm)}</td>
                             <td class="text-end">${r.sold}</td>
                             <td class="text-end">${r.available}</td>
                             <td class="text-end">${tryDateFormat(r.draw_date_raw)}</td>`;
-              tbody.appendChild(tr);
-            });
+            tbody.appendChild(tr);
+          });
+        }
+      }
+
+      // ---- charts (mantive sua lógica anterior; Chart.js destrói/cria com segurança) ----
+      const openCount = data?.raffles?.open ?? 0;
+      const closedCount = data?.raffles?.closed ?? 0;
+      const total = Number(openCount) + Number(closedCount);
+
+      // Rifas doughnut
+      const elRifas = document.getElementById("chartRifasGeral");
+      if (elRifas) {
+        destroyChartIfExists(elRifas._chart);
+        elRifas._chart = new Chart(elRifas, {
+          type: "doughnut",
+          data: {
+            labels: ["Abertas", "Encerradas"],
+            datasets: [{ data: [openCount, closedCount], backgroundColor: ["#22c55e", "#f59e0b"] }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: true, cutout: "65%",
+            plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed} (${ total ? ((ctx.parsed / total) * 100).toFixed(1) : 0 }%)` } } }
           }
-        }
+        });
+      }
 
-        // ---- Rifas geral (doughnut) ----
-        const elRifas = document.getElementById("chartRifasGeral");
-        if (elRifas) {
-          destroyChartIfExists(elRifas._chart);
-          elRifas._chart = new Chart(elRifas, {
-            type: "doughnut",
-            data: {
-              labels: ["Abertas", "Encerradas"],
-              datasets: [
-                {
-                  data: [openCount, closedCount],
-                  backgroundColor: ["#22c55e", "#f59e0b"],
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: true,
-              cutout: "65%",
-              plugins: {
-                legend: { position: "bottom" },
-                tooltip: {
-                  callbacks: {
-                    label: (ctx) =>
-                      `${ctx.label}: ${ctx.parsed} (${
-                        total ? ((ctx.parsed / total) * 100).toFixed(1) : 0
-                      }%)`,
-                  },
-                },
-              },
-            },
+      // Bilhetes pizza
+      const elPizza = document.getElementById("chartBilhetesPizza");
+      if (elPizza) {
+        destroyChartIfExists(elPizza._chart);
+        elPizza._chart = new Chart(elPizza, {
+          type: "doughnut",
+          data: {
+            labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
+            datasets: [{ data: [t.em_aberto ?? 0, t.a_venda ?? 0, t.em_caixa ?? 0, t.vendidos ?? 0], backgroundColor: ["#f59e0b", "#60a5fa", "#a78bfa", "#10b981"] }]
+          },
+          options: { responsive: true, maintainAspectRatio: true, cutout: "40%", plugins: { legend: { position: "bottom" } } }
+        });
+      }
+
+      // Bilhetes barra
+      const elBar = document.getElementById("chartBilhetesStatus");
+      if (elBar) {
+        destroyChartIfExists(elBar._chart);
+        elBar._chart = new Chart(elBar, {
+          type: "bar",
+          data: { labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"], datasets: [{ label: "Qtd", data: [t.em_aberto ?? 0, t.a_venda ?? 0, t.em_caixa ?? 0, t.vendidos ?? 0], backgroundColor: "#3b82f6" }] },
+          options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxRotation: 0, autoSkip: false } }, y: { beginAtZero: true } } }
+        });
+      }
+
+      // TOP sellers table
+      const tableSellers = document.getElementById("tableTopSellers");
+      if (tableSellers) {
+        const tbody = tableSellers.querySelector("tbody");
+        tbody.innerHTML = "";
+        if (!Array.isArray(data.top_sellers) || data.top_sellers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" class="text-muted">Nenhum vendedor com vendas atribuídas.</td></tr>';
+        } else {
+          const sellers = data.top_sellers.map((s) => ({ seller: s.seller ?? s.name ?? s.nome ?? "—", orders: Number(s.orders ?? s.total ?? s.vendidos ?? 0) }));
+          sellers.sort((a, b) => b.orders - a.orders);
+          sellers.forEach((s, idx) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<th scope="row">${idx + 1}</th><td>${s.seller}</td><td class="text-end">${s.orders}</td>`;
+            tbody.appendChild(tr);
           });
         }
+      }
 
-        // ---- Bilhetes pizza (doughnut) ----
-        const elPizza = document.getElementById("chartBilhetesPizza");
-        if (elPizza) {
-          destroyChartIfExists(elPizza._chart);
-          elPizza._chart = new Chart(elPizza, {
-            type: "doughnut",
-            data: {
-              labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
-              datasets: [
-                {
-                  data: [
-                    t.em_aberto ?? 0,
-                    t.a_venda ?? 0,
-                    t.em_caixa ?? 0,
-                    t.vendidos ?? 0,
-                  ],
-                  backgroundColor: ["#f59e0b", "#60a5fa", "#a78bfa", "#10b981"],
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: true,
-              cutout: "40%",
-              plugins: { legend: { position: "bottom" } },
-            },
-          });
-        }
-
-        // ---- Bilhetes barra ----
-        const elBar = document.getElementById("chartBilhetesStatus");
-        if (elBar) {
-          destroyChartIfExists(elBar._chart);
-          elBar._chart = new Chart(elBar, {
-            type: "bar",
-            data: {
-              labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
-              datasets: [
-                {
-                  label: "Qtd",
-                  data: [
-                    t.em_aberto ?? 0,
-                    t.a_venda ?? 0,
-                    t.em_caixa ?? 0,
-                    t.vendidos ?? 0,
-                  ],
-                  backgroundColor: "#3b82f6",
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: true,
-              plugins: { legend: { display: false } },
-              scales: {
-                x: { ticks: { maxRotation: 0, autoSkip: false } },
-                y: { beginAtZero: true },
-              },
-            },
-          });
-        }
-
-        // ---- Tabela TOP Sellers (NOME_VENDEDOR - NUMERO_DE_BILHETES_VENDIDO) ----
-        const tableSellers = document.getElementById("tableTopSellers");
-        if (tableSellers) {
-          const tbody = tableSellers.querySelector("tbody");
-          tbody.innerHTML = "";
-          if (
-            !Array.isArray(data.top_sellers) ||
-            data.top_sellers.length === 0
-          ) {
-            tbody.innerHTML =
-              '<tr><td colspan="3" class="text-muted">Nenhum vendedor com vendas atribuídas.</td></tr>';
-          } else {
-            const sellers = data.top_sellers.map((s) => ({
-              seller: s.seller ?? s.name ?? s.nome ?? "—",
-              orders: Number(s.orders ?? s.total ?? s.vendidos ?? 0),
-            }));
-            sellers.sort((a, b) => b.orders - a.orders);
-            sellers.forEach((s, idx) => {
-              const tr = document.createElement("tr");
-              tr.innerHTML = `<th scope="row">${idx + 1}</th>
-                            <td>${s.seller}</td>
-                            <td class="text-end">${s.orders}</td>`;
-              tbody.appendChild(tr);
-            });
-          }
-        }
-      })
-      .catch((err) => {
-        console.error("[dashboard] erro ao buscar métricas:", err);
-        // mostra mensagem amigável nas tabelas
-        const t1 = document.getElementById("tableNearestRaffles");
-        if (t1) (t1.querySelector("tbody").innerHTML = '<tr><td colspan="6" class="text-muted">Erro ao carregar dados.</td></tr>');
-        const ts = document.getElementById("tableTopSellers");
-        if (ts) (ts.querySelector("tbody").innerHTML = '<tr><td colspan="3" class="text-muted">Erro ao carregar dados.</td></tr>');
-      });
-  })();
+    })
+    .catch((err) => {
+      console.error("[dashboard] erro ao buscar métricas:", err);
+      const t1 = document.getElementById("tableNearestRaffles");
+      if (t1) (t1.querySelector("tbody").innerHTML = '<tr><td colspan="6" class="text-muted">Erro ao carregar dados.</td></tr>');
+      const ts = document.getElementById("tableTopSellers");
+      if (ts) (ts.querySelector("tbody").innerHTML = '<tr><td colspan="3" class="text-muted">Erro ao carregar dados.</td></tr>');
+    });
+})();
 </script>
 {% endblock extrajs %}
 
 {% block extrastyle %}
 {{ block.super }}
 <style>
-  /* mantém espaçamento do conteúdo */
-  .content-wrapper > .content {
-    padding: 1rem 2rem;
-  }
-
-  /* card-body mínimo para evitar reflows que causem loop */
-  .card-body {
-    min-height: 120px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75rem;
-  }
-
-  /* canvas: deixe Chart.js controlar o tamanho */
-  .card-body canvas {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
-
-  /* tamanho mínimo para os charts que precisam de espaço */
-  #chartRifasGeral,
-  #chartBilhetesPizza,
-  #chartBilhetesStatus {
-    min-height: 160px;
-  }
-
-  /* tabela responsiva dentro do card */
-  .table-responsive {
-    max-height: 360px;
-    overflow: auto;
-  }
-
-  /* espaçamento entre colunas */
-  .row > .col-lg-3,
-  .row > .col-lg-6 {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-  }
-
-  /* cor para a caixa 'sorteadas' */
-  .small-box.bg-secondary {
-    background-color: #6b7280 !important;
-    color: white;
-  }
+  .content-wrapper > .content { padding: 1rem 2rem; }
+  .card-body { min-height: 120px; display: flex; align-items: center; justify-content: center; padding: 0.75rem; }
+  .card-body canvas { width: 100%; height: auto; display: block; }
+  #chartRifasGeral, #chartBilhetesPizza, #chartBilhetesStatus { min-height: 160px; }
+  .table-responsive { max-height: 360px; overflow: auto; }
+  .row > .col-lg-3, .row > .col-lg-6 { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .small-box.bg-secondary { background-color: #6b7280 !important; color: white; }
 </style>
 {% endblock extrastyle %}

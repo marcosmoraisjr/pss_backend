@@ -10,12 +10,31 @@ from django.utils import timezone
 # imports para queries/agregações seguras
 from django.db.models import Count, Q
 
-# Tente importar modelos se já tiver (mantém como antes)
+# Tente importar modelos se já tiver (mantém compatível)
 try:
     from app_raffles.models import Raffle, RaffleNumber
 except Exception:
     Raffle = None
     RaffleNumber = None
+
+
+def find_admin_changelist_for_modelname_substrings(*substrings):
+    """
+    Procura no admin.site._registry um model cujo model_name ou app_label contenha
+    qualquer uma das substrings (case-insensitive). Retorna a URL do changelist (reverse)
+    ou None.
+    """
+    for model in admin.site._registry.keys():
+        app_label = model._meta.app_label.lower()
+        model_name = model._meta.model_name.lower()
+        for s in substrings:
+            ss = s.lower()
+            if ss in model_name or ss in app_label:
+                try:
+                    return reverse(f"admin:{model._meta.app_label}_{model._meta.model_name}_changelist")
+                except NoReverseMatch:
+                    continue
+    return None
 
 
 @staff_member_required
@@ -35,12 +54,21 @@ def admin_dashboard_view(request):
         except NoReverseMatch:
             metrics_url = "/admin/dashboard/metrics/"
 
+    # localiza dinamicamente changelist das rifas e dos números/bilhetes
+    raffles_changelist_url = find_admin_changelist_for_modelname_substrings(
+        "raffle", "rifa", "raffles", "rifas"
+    ) or reverse("admin:index")
+
+    rafflesnumber_changelist_url = find_admin_changelist_for_modelname_substrings(
+        "rafflesnumber", "number", "bilhete", "bilhetes"
+    ) or reverse("admin:index")
+
     # Pega as últimas ações do admin (LogEntry)
     try:
         recent_actions = (
             LogEntry.objects
             .select_related("user", "content_type")
-            .order_by("-action_time")[:12]  # ajuste N conforme desejar
+            .order_by("-action_time")[:12]
         )
     except Exception:
         recent_actions = []
@@ -53,6 +81,8 @@ def admin_dashboard_view(request):
         "metrics_url": metrics_url,
         "recent_actions": recent_actions,
         "now": timezone.now(),
+        "raffles_changelist_url": raffles_changelist_url,
+        "rafflesnumber_changelist_url": rafflesnumber_changelist_url,
     })
     return render(request, "admin/dashboard.html", ctx)
 
@@ -61,11 +91,12 @@ def admin_dashboard_view(request):
 def admin_dashboard_metrics(request):
     """
     Endpoint JSON consumido pelo dashboard.
-    Mapeamento usado:
-      - tickets_vendidos  -> RaffleNumber.sold_to_user IS NOT NULL
-      - tickets_reserved  -> reserved_until > now AND sold_to_user IS NULL
-      - tickets_available -> sold_to_user IS NULL AND (reserved_until IS NULL OR reserved_until <= now)
-    Retorna também top_sellers e top_raffles.
+    Retorna:
+      - raffles: open, closed e status_counts (dicionário por status)
+      - tickets: métricas de bilhetes (available, sold, reserved, in_box)
+      - top_sellers: lista de top sellers
+      - top_raffles: top raffles com vendidos e disponíveis
+      - now: timestamp
     """
     now = timezone.now()
 
@@ -78,8 +109,9 @@ def admin_dashboard_metrics(request):
     try:
         if Raffle is not None:
             # Ajuste os valores de status se usar outros textos
-            raffles_open = Raffle.objects.filter(status__in=["ACTIVE", "ABERTO"]).count()
-            raffles_closed = Raffle.objects.filter(status__in=["CLOSED", "ENCERRADA"]).count()
+            # Aqui contamos algumas formas comuns (case-insensitive não é necessário do lado do DB se status for consistente)
+            raffles_open = Raffle.objects.filter(status__in=["ACTIVE", "ABERTO", "ativa", "Ativa"]).count()
+            raffles_closed = Raffle.objects.filter(status__in=["CLOSED", "ENCERRADA", "encerrada", "Encerrada"]).count()
 
         if RaffleNumber is not None:
             # vendidos
@@ -103,7 +135,6 @@ def admin_dashboard_metrics(request):
             tickets_in_box = tickets_reserved
 
             # TOP sellers: contar vendas por usuário comprador (sold_to_user)
-            # Se quiser contar por vendedor distinto, altere o campo usado abaixo.
             top_sellers_qs = (
                 RaffleNumber.objects
                 .filter(sold_to_user__isnull=False)
@@ -116,7 +147,8 @@ def admin_dashboard_metrics(request):
                 for r in top_sellers_qs
             ]
 
-            # TOP raffles: para cada rifa contar vendidos e disponíveis (usando related_name 'numbers')
+            # TOP raffles: para cada rifa contar vendidos e disponíveis (usando related_name 'numbers' se existir)
+            # usamos annotate com filters para evitar queries N+1
             top_raffles_qs = (
                 Raffle.objects
                 .annotate(
@@ -136,16 +168,43 @@ def admin_dashboard_metrics(request):
         # Imprime o erro no console para debug local (substitua por logger em produção)
         print("[admin_dashboard_metrics] erro ao calcular métricas:", type(e).__name__, str(e))
 
+    # ===== CONTAGEM COMPLETA DE RIFAS POR STATUS =====
+    status_counts = {}
+    try:
+        if Raffle is not None:
+            status_qs = (
+                Raffle.objects
+                .values("status")
+                .annotate(total=Count("id"))
+            )
+            for item in status_qs:
+                raw = (item.get("status") or "").strip().lower()
+                status_counts[raw] = item.get("total", 0)
+    except Exception as e:
+        print("[admin_dashboard_metrics] erro ao agregar status:", type(e).__name__, e)
+
+    # Normaliza algumas chaves conhecidas
+    raffles_status = {
+        "ativa": status_counts.get("ativa", status_counts.get("active", 0)),
+        "sorteada": status_counts.get("sorteada", status_counts.get("drawn", 0)),
+        "cancelada": status_counts.get("cancelada", status_counts.get("cancelled", 0)),
+        "encerrada": status_counts.get("encerrada", status_counts.get("closed", 0)),
+        "pendente": status_counts.get("pendente", status_counts.get("pending", 0)),
+        "raw": status_counts,
+    }
+
     # Mantemos campos no formato esperado pelo JS que você já tem:
     data = {
-        "raffles": {"open": raffles_open, "closed": raffles_closed},
-        # manter chaves antigas plus chaves novas
+        "raffles": {
+            "open": raffles_open,
+            "closed": raffles_closed,
+            "status_counts": raffles_status,
+        },
         "tickets": {
             "em_aberto": tickets_available,
-            "a_venda": tickets_available,   # compatibilidade com frontend antigo
+            "a_venda": tickets_available,
             "em_caixa": tickets_in_box,
             "vendidos": tickets_sold,
-            # chaves mais explícitas (opcionais para futuros usos)
             "available": tickets_available,
             "reserved": tickets_reserved,
             "in_box": tickets_in_box,
