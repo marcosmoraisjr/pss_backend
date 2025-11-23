@@ -18,7 +18,7 @@
 {% block content %}
 <section class="content">
   <div class="container-fluid">
-    
+
     {# ===================== LINHA 1 - KPIs (RIFAS por status) ===================== #}
     <div class="row">
       <!-- Ativas -->
@@ -81,10 +81,13 @@
     {# ===================== LINHA 2 - restante do dashboard (mantive sua estrutura anterior) ===================== #}
     <div class="row">
       <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+
         <div class="card h-100 w-100">
+
           <div class="card-header">
-            <h3 class="card-title">5 rifas abertas mais próximas do sorteio (apenas ATIVAS)</h3>
+            <h3 class="card-title">Listagem das ultimas 05 rifas abertas</h3>
           </div>
+
           <div class="card-body">
             <div class="table-responsive">
               <table id="tableNearestRaffles" class="table table-sm table-striped mb-0">
@@ -104,13 +107,14 @@
               </table>
             </div>
           </div>
+
         </div>
       </div>
 
       <!-- Rifas geral (doughnut) -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
-          <div class="card-header"><h3 class="card-title">Rifas (Abertas × Encerradas)</h3></div>
+          <div class="card-header"><h3 class="card-title">Rifas por Situação</h3></div>
           <div class="card-body"><canvas id="chartRifasGeral" height="200"></canvas></div>
         </div>
       </div>
@@ -167,7 +171,7 @@
 <script>
 (function () {
   // endpoint é passado pela view; se estiver vazio, usamos fallback
-  const endpoint = ("{{ metrics_url|escapejs }}") || "/admin/dashboard/metrics/";
+  const endpoint = ("{{ metrics_url|escapejs }}") || "/api/v1/raffles/metrics/";
   console.info("[dashboard] endpoint:", endpoint);
 
   function setText(id, value) {
@@ -184,10 +188,23 @@
   }
 
   function tryDateFormat(value) {
-    if (!value) return "";
-    const d = new Date(value);
-    if (!isNaN(d.getTime())) {
-      return (d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "")).trim();
+    if (!value && value !== 0) return "";
+    // numeric timestamp? (ms or seconds)
+    if (typeof value === "number") {
+      const ms = (value > 1e10) ? value : value * 1000;
+      const d = new Date(ms);
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "");
+      }
+      return String(value);
+    }
+    if (typeof value === "string") {
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(value)) return value;
+      const d = new Date(value);
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR").replace(/^00:00:00$/, "");
+      }
+      return value;
     }
     return String(value);
   }
@@ -195,6 +212,7 @@
   function normalizeStatus(raw) {
     if (raw === null || raw === undefined) return "";
     const s = String(raw).trim().toLowerCase();
+    if (!s) return "";
     if (s === "active" || s === "ativo" || s === "ativa") return "ativa";
     if (s === "closed" || s === "encerrada" || s === "encerrado") return "encerrada";
     if (s === "drawn" || s === "sorteada" || s === "sorteado") return "sorteada";
@@ -269,15 +287,10 @@
 
       // --- KPIs: rifas por status (usamos status_counts do payload) ---
       const sc = (data?.raffles?.status_counts) || {};
-      // sc pode ter keys em pt/en e também 'raw'
       setText("kpi-raffles-ativas", sc.ativa || sc.active || 0);
       setText("kpi-raffles-sorteadas", sc.sorteada || sc.drawn || 0);
       setText("kpi-raffles-canceladas", sc.cancelada || sc.cancelled || 0);
       setText("kpi-raffles-encerradas", sc.encerrada || sc.closed || 0);
-
-      // Mantém compatibilidade com os IDs antigos
-      setText("kpi-raffles-open", data?.raffles?.open ?? (sc.ativa || sc.active || 0));
-      setText("kpi-raffles-drawn", data?.raffles?.drawn ?? (sc.sorteada || sc.drawn || 0));
 
       // Tickets (mantém lógica anterior)
       const t = data?.tickets || {};
@@ -292,13 +305,19 @@
         tbody.innerHTML = "";
 
         const normalizedAll = (candidateNearestArray || []).map((r) => {
+          const draw_date_raw = r.draw_date_pt ?? r.draw_date_iso ?? r.draw_date ?? r.dt_sorteio ?? (r.draw_date_ts ?? null) ?? r.data ?? r.dt ?? null;
+          const raw_status = r.status_display ?? r.status ?? r.state ?? r.situacao ?? r.status_text ?? "";
+          const soldVal = Number(r.sold ?? r.sold_count ?? r.vendidos ?? r.orders ?? r.total ?? 0);
+          const availableVal = Number(r.available ?? r.available_count ?? r.a_venda ?? r.open ?? r.abertos ?? 0);
+
           return {
-            raffle: r.raffle ?? r.name ?? r.title ?? r.nome ?? r.titulo ?? "—",
+            raffle: r.title ?? r.raffle ?? r.name ?? r.nome ?? r.titulo ?? "—",
             id: r.id ?? r.pk ?? r.uuid ?? null,
-            sold: Number(r.sold ?? r.vendidos ?? r.orders ?? r.total ?? 0),
-            available: Number(r.available ?? r.a_venda ?? r.open ?? r.abertos ?? 0),
-            draw_date_raw: r.dt_sorteio ?? r.draw_date ?? r.date ?? r.dt ?? r.data_sorteio ?? r.data ?? null,
-            raw_status: r.status ?? r.state ?? r.situacao ?? r.status_display ?? r.status_label ?? r.status_text ?? r.situation ?? "",
+            sold: Number.isNaN(soldVal) ? 0 : soldVal,
+            available: Number.isNaN(availableVal) ? 0 : availableVal,
+            draw_date_raw: draw_date_raw,
+            raw_status: raw_status,
+            _raw: r,
           };
         });
 
@@ -314,6 +333,8 @@
           onlyActive.sort((a, b) => {
             const da = new Date(a.draw_date_raw), db = new Date(b.draw_date_raw);
             if (!isNaN(da.getTime()) && !isNaN(db.getTime())) return da - db;
+            const na = Number(a.draw_date_raw), nb = Number(b.draw_date_raw);
+            if (!isNaN(na) && !isNaN(nb)) return na - nb;
             return 0;
           });
           onlyActive.slice(0, 5).forEach((r, idx) => {
@@ -329,10 +350,14 @@
         }
       }
 
-      // ---- charts (mantive sua lógica anterior; Chart.js destrói/cria com segurança) ----
-      const openCount = data?.raffles?.open ?? 0;
-      const closedCount = data?.raffles?.closed ?? 0;
-      const total = Number(openCount) + Number(closedCount);
+      // ---- charts ----
+      const ativaCount = sc.ativa ?? sc.active ?? 0;
+      const sorteadaCount = sc.sorteada ?? sc.drawn ?? 0;
+      const canceladaCount = sc.cancelada ?? sc.cancelled ?? 0;
+      const encerradaCount = sc.encerrada ?? sc.closed ?? 0;
+      const statusCountsArray = [ativaCount, sorteadaCount, canceladaCount, encerradaCount];
+      const statusLabels = ["Ativas", "Sorteadas", "Canceladas", "Encerradas"];
+      const totalStatuses = statusCountsArray.reduce((s,v)=>s+Number(v||0),0);
 
       // Rifas doughnut
       const elRifas = document.getElementById("chartRifasGeral");
@@ -341,12 +366,12 @@
         elRifas._chart = new Chart(elRifas, {
           type: "doughnut",
           data: {
-            labels: ["Abertas", "Encerradas"],
-            datasets: [{ data: [openCount, closedCount], backgroundColor: ["#22c55e", "#f59e0b"] }]
+            labels: statusLabels,
+            datasets: [{ data: statusCountsArray, backgroundColor: ["#22c55e", "#3b82f6", "#6b7280", "#ef4444"] }]
           },
           options: {
             responsive: true, maintainAspectRatio: true, cutout: "65%",
-            plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed} (${ total ? ((ctx.parsed / total) * 100).toFixed(1) : 0 }%)` } } }
+            plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed} (${ totalStatuses ? ((ctx.parsed / totalStatuses) * 100).toFixed(1) : 0 }%)` } } }
           }
         });
       }
@@ -359,7 +384,7 @@
           type: "doughnut",
           data: {
             labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"],
-            datasets: [{ data: [t.em_aberto ?? 0, t.a_venda ?? 0, t.em_caixa ?? 0, t.vendidos ?? 0], backgroundColor: ["#f59e0b", "#60a5fa", "#a78bfa", "#10b981"] }]
+            datasets: [{ data: [ (data?.tickets?.em_aberto ?? 0), (data?.tickets?.a_venda ?? data?.tickets?.available ?? 0), (data?.tickets?.em_caixa ?? 0), (data?.tickets?.vendidos ?? data?.tickets?.sold ?? 0)], backgroundColor: ["#f59e0b", "#60a5fa", "#a78bfa", "#10b981"] }]
           },
           options: { responsive: true, maintainAspectRatio: true, cutout: "40%", plugins: { legend: { position: "bottom" } } }
         });
@@ -371,7 +396,7 @@
         destroyChartIfExists(elBar._chart);
         elBar._chart = new Chart(elBar, {
           type: "bar",
-          data: { labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"], datasets: [{ label: "Qtd", data: [t.em_aberto ?? 0, t.a_venda ?? 0, t.em_caixa ?? 0, t.vendidos ?? 0], backgroundColor: "#3b82f6" }] },
+          data: { labels: ["Em aberto", "À venda", "Em caixa", "Vendidos"], datasets: [{ label: "Qtd", data: [ (data?.tickets?.em_aberto ?? 0), (data?.tickets?.a_venda ?? data?.tickets?.available ?? 0), (data?.tickets?.em_caixa ?? 0), (data?.tickets?.vendidos ?? data?.tickets?.sold ?? 0)], backgroundColor: "#3b82f6" }] },
           options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxRotation: 0, autoSkip: false } }, y: { beginAtZero: true } } }
         });
       }

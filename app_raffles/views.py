@@ -129,8 +129,10 @@ class RaffleViewSet(viewsets.ModelViewSet):
     def metrics(self, request):
         """
         Retorna métricas para o dashboard:
-        - counts: contagens por status
-        - nearest_raffles: lista das próximas N rifas ordenadas por end_date
+        - counts: contagens por status (compatibilidade)
+        - raffles.status_counts: contagens por status (payload que o front espera)
+        - nearest_raffles: lista das próximas N rifas ordenadas por end_date,
+          cada item contém status_display, draw_date_pt/iso/ts e contagens numéricas normalizadas.
         """
         try:
             now = timezone.now()
@@ -141,6 +143,15 @@ class RaffleViewSet(viewsets.ModelViewSet):
                 "cancelled": Raffle.objects.filter(status=Raffle.Status.CANCELADA).count(),
             }
             counts["total"] = sum(counts.values())
+
+            # compatibilidade: também expondo em pt-br keys (caso o frontend use)
+            status_counts_pt = {
+                "ativa": counts["active"],
+                "sorteada": counts["drawn"],
+                "encerrada": counts["closed"],
+                "cancelada": counts["cancelled"],
+                "total": counts["total"],
+            }
 
             try:
                 limit = int(request.query_params.get("limit", 5))
@@ -165,23 +176,52 @@ class RaffleViewSet(viewsets.ModelViewSet):
                 ),
             )
 
-            qs_nearest = qs.order_by("end_date")[:limit]
+            qs_nearest = qs.order_by("end_date", "id")[:limit]
 
             nearest_list = []
             for r in qs_nearest:
+                # draw date normalization (ISO, pt-BR formatted, timestamp ms)
+                if getattr(r, "end_date", None):
+                    try:
+                        draw_date_iso = r.end_date.isoformat()
+                        # usa timezone.localtime para respeitar TZ configurado
+                        try:
+                            draw_date_pt = timezone.localtime(r.end_date).strftime("%d/%m/%Y %H:%M")
+                        except Exception:
+                            draw_date_pt = r.end_date.strftime("%d/%m/%Y %H:%M")
+                        draw_date_ts = int(r.end_date.timestamp() * 1000)
+                    except Exception:
+                        draw_date_iso = None
+                        draw_date_pt = None
+                        draw_date_ts = None
+                else:
+                    draw_date_iso = None
+                    draw_date_pt = None
+                    draw_date_ts = None
+
                 nearest_list.append({
-                    "id": r.id,
-                    "title": getattr(r, "title", ""),
+                    "id": getattr(r, "id", None),
+                    "title": getattr(r, "title", "") or getattr(r, "name", "") or getattr(r, "nome", ""),
                     "status": r.status,
-                    "status_display": r.get_status_display() if hasattr(r, "get_status_display") else r.status,
-                    "draw_date": r.end_date.isoformat() if r.end_date else None,
+                    "status_display": (r.get_status_display() if hasattr(r, "get_status_display") else (str(getattr(r, "status", "")) or "")),
+                    "draw_date_iso": draw_date_iso,
+                    "draw_date_pt": draw_date_pt,
+                    "draw_date_ts": draw_date_ts,
                     "sold": int(getattr(r, "sold_count", 0) or 0),
                     "available": int(getattr(r, "available_count", 0) or 0),
                     "total_numbers": int(getattr(r, "total_numbers", 0) or 0),
                 })
 
             payload = {
+                # compatibilidade antiga
                 "counts": counts,
+                # estrutura esperada pelo template/JS moderno
+                "raffles": {
+                    "status_counts": status_counts_pt,
+                    "open": counts.get("active", 0),
+                    "drawn": counts.get("drawn", 0),
+                    "closed": counts.get("closed", 0),
+                },
                 "nearest_raffles": nearest_list,
             }
             return Response(payload, status=status.HTTP_200_OK)
@@ -214,3 +254,4 @@ class RaffleViewSet(viewsets.ModelViewSet):
             return Response({"detail": f"Erro ao executar transação: {e}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         return Response({"status": "ok", "processed": processed, "errors": errors}, status=status.HTTP_200_OK)
+    
