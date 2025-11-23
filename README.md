@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 17 (AUTO-INCREMENTO)
-Data de Atualização..: 23/11/2025 16:27:08
+Versão...............: 18 (AUTO-INCREMENTO)
+Data de Atualização..: 23/11/2025 16:43:49
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
