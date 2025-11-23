@@ -197,9 +197,13 @@ JAZZMIN_SETTINGS = {
     "show_sidebar": True,
     "navigation_expanded": True,
     "hide_apps": ["django.contrib.admin"],
-    "hide_models": [],
+    #"hide_models": [],
+    "hide_models": [
+        "token_blacklist.OutstandingToken", # Oculta Tokens Pendentes (Tokens não utilizados)
+        "token_blacklist.BlacklistedToken", # Oculta Tokens na Lista Negra
+    ],
     "order_with_respect_to": ["admin:index", "app_dashboard", "app_raffles", "auth", "app_users"],
-
+    
     # Ícones
     "icons": {
         "auth": "fas fa-users-cog",
@@ -213,6 +217,10 @@ JAZZMIN_SETTINGS = {
         "app_raffles.Payment": "fas fa-credit-card",
         "app_raffles.RaffleSellerLink": "fas fa-link",
         "app_dashboard": "fas fa-chart-line",
+        "app_users.CustomUser": "fas fa-user-circle",
+        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
+        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
+
     },
 
     # UI / UX
