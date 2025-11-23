@@ -23,8 +23,6 @@ RaffleNumber._meta.verbose_name_plural = "Números por Rifa"
 # Configure aqui os nomes dos grupos que poderão executar o recalculo.
 ALLOWED_GROUPS = ("raffle_admins", "finance")
 
-
-
 def user_in_allowed_group(user):
     """Retorna True se user for superuser ou pertencer a um dos ALLOWED_GROUPS."""
     if user is None:
@@ -188,8 +186,9 @@ class RaffleSellerLinkInline(admin.TabularInline):
         if not obj or not obj.pk:
             return "—"
 
-        change_url = reverse("admin:app_rafflessellerlink_change", args=[obj.pk])
-        delete_url = reverse("admin:app_rafflessellerlink_delete", args=[obj.pk])
+        # CORREÇÃO: nome de URL do admin tem o formato admin:<app_label>_<modelname>_change
+        change_url = reverse("admin:app_raffles_rafflesellerlink_change", args=[obj.pk])
+        delete_url = reverse("admin:app_raffles_rafflesellerlink_delete", args=[obj.pk])
 
         return format_html(
             '<a href="{}" class="changelink" title="Editar">'
@@ -566,7 +565,8 @@ class RaffleSellerLinkAdmin(admin.ModelAdmin):
     def acoes(self, obj):
         if not obj or not obj.pk:
             return "—"
-        change_url = reverse("admin:app_rafflessellerlink_change", args=[obj.pk])
+        # CORREÇÃO: nome de URL do admin tem o formato admin:<app_label>_<modelname>_change
+        change_url = reverse("admin:app_raffles_rafflesellerlink_change", args=[obj.pk])
         return format_html(
             '<a href="{}" class="changelink" title="Editar">'
             '<img src="/static/admin/img/icon-changelink.svg" alt="Editar" /></a>',
