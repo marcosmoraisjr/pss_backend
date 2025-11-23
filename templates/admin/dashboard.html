@@ -3,28 +3,16 @@
 
 {% block title %}Dashboard{% endblock %}
 
-{% block page_title %} {{ title }} {% endblock page_title %}
-
+{% block page_title %}{% endblock page_title %}
 
 {% block breadcrumbs %}
-
-<div class="content border-bottom mb-2">
-  <div class="container-fluid">
-    <div class="row">
-      <div class="col-12 col-md-auto d-flex flex-grow-1 align-items-center">
-        <h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
-
-        <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="/admin/">Início</a></li>
-          <li class="breadcrumb-item active">{{ title }}</li>
-        </ol>
-
-      </div> <!-- fecha col -->
-    </div> <!-- fecha row -->
-  </div> <!-- fecha container-fluid -->
-</div>
-
-
+<h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
+<ol class="breadcrumb">
+    <li class="breadcrumb-item">
+        <a href="{% url 'admin:index' %}">Início</a>
+    </li>
+    <li class="breadcrumb-item active">{{ title }}</li>
+</ol>
 {% endblock breadcrumbs %}
 
 {% block content %}
@@ -421,6 +409,10 @@
 {% block extrastyle %}
 {{ block.super }}
 <style>
+  .content-wrapper > .content h1 {
+    margin-left: 0.5rem; /* igual ao padding dos col-lg-3 */
+    padding-top: 0.5rem; /* ajusta verticalmente */
+  }
   .content-wrapper > .content { padding: 1rem 2rem; }
   .card-body { min-height: 120px; display: flex; align-items: center; justify-content: center; padding: 0.75rem; }
   .card-body canvas { width: 100%; height: auto; display: block; }
