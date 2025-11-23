@@ -29,7 +29,7 @@ from .views import admin_dashboard_view, dashboard_metrics
 import app_core.urls
 import app_users.urls
 import app_raffles.urls
-import app_auth.nãoestausando_urls  # <--- NOVO IMPORT
+import app_auth.test_no_used_urls  # <--- NOVO IMPORT
 
 
 # ============================
@@ -45,7 +45,7 @@ API_PATTERNS = [
     path("api/v1/auth/", include("rest_framework.urls")),
 
     # --- ROTAS JWT MOVIDAS PARA app_auth ---
-    path("api/v1/auth/", include(app_auth.nãoestausando_urls)), # <--- NOVO INCLUDE CONCISO
+    path("api/v1/auth/", include(app_auth.test_no_used_urls)), # <--- NOVO INCLUDE CONCISO
 
     # AS ROTAS JWT ANTERIORES FORAM REMOVIDAS DAQUI
 ]

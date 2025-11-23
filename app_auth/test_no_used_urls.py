@@ -1,7 +1,7 @@
 # app_auth/urls.py (VERSÃO CORRIGIDA - Com Títulos)
 from django.urls import path
 from drf_yasg.utils import swagger_auto_schema # <-- Adicionar esta importação!
-from .nãoestausando_views import (
+from .test_no_used_views import (
     AuthTokenObtainPairView,
     AuthTokenRefreshView,
     AuthTokenVerifyView,
