@@ -27,27 +27,33 @@ class RaffleNumberViewSet(viewsets.ModelViewSet):
     serializer_class = RaffleNumberSerializer
     pagination_class = None
 
-    @swagger_auto_schema(tags=["Bilhetes"])
+    @swagger_auto_schema(tags=["Bilhetes"],
+                         operation_summary="Lista todos os bilhetes/números de rifa")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"])
+    @swagger_auto_schema(tags=["Bilhetes"],
+                         operation_summary="Cria um novo bilhete/número de rifa")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"])
+    @swagger_auto_schema(tags=["Bilhetes"],
+                         operation_summary="Detalha um bilhete/número de rifa específico")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"])
+    @swagger_auto_schema(tags=["Bilhetes"],
+                         operation_summary="Atualiza completamente um bilhete/número de rifa")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"])
+    @swagger_auto_schema(tags=["Bilhetes"],
+                         operation_summary="Atualiza parcialmente um bilhete/número de rifa")
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"])
+    @swagger_auto_schema(tags=["Bilhetes"],
+                         operation_summary="Exclui um bilhete/número de rifa")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
@@ -70,33 +76,40 @@ class RaffleViewSet(viewsets.ModelViewSet):
         return RaffleReadSerializer
 
     # CRUD tags
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Lista todas as rifas cadastradas")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Cria uma nova rifa")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Detalha uma rifa específica")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Atualiza completamente uma rifa")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Atualiza parcialmente uma rifa")
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Exclui uma rifa")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
     # Action para gerar números
     @action(detail=True, methods=["post"], url_path="generate_numbers", url_name="generate_numbers")
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Gera os números/bilhetes para a rifa")
     def generate_numbers(self, request, pk=None):
         raffle = self.get_object()
         if raffle.status == Raffle.Status.CANCELADA:
@@ -107,7 +120,8 @@ class RaffleViewSet(viewsets.ModelViewSet):
 
     # Action compatível com muitos testes/consumidores: list-nearest
     @action(detail=False, methods=["get"], url_path="list-nearest", url_name="list-nearest")
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Lista as rifas ativas mais próximas da data de sorteio")
     def list_nearest(self, request):
         """
         Retorna rifas 'mais próximas' — rifas ativas ordenadas por end_date asc.
@@ -125,7 +139,8 @@ class RaffleViewSet(viewsets.ModelViewSet):
 
     # metrics action (dashboard)
     @action(detail=False, methods=["get"], url_path="metrics", url_name="metrics")
-    @swagger_auto_schema(tags=["Rifas"])
+    @swagger_auto_schema(tags=["Rifas"],
+                         operation_summary="Retorna métricas de status e as rifas mais próximas para o dashboard")
     def metrics(self, request):
         """
         Retorna métricas para o dashboard:
@@ -230,7 +245,8 @@ class RaffleViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="recalculate-totals", url_name="recalculate_totals",
             permission_classes=[permissions.IsAdminUser])
-    @swagger_auto_schema(tags=["Rifas"], operation_summary="Recalcular total_arrecadado (todas as rifas)")
+    @swagger_auto_schema(tags=["Rifas"],
+                            operation_summary="Recalcular total_arrecadado (todas as rifas)")
     def recalculate_totals(self, request):
         from decimal import Decimal
 
@@ -254,4 +270,3 @@ class RaffleViewSet(viewsets.ModelViewSet):
             return Response({"detail": f"Erro ao executar transação: {e}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         return Response({"status": "ok", "processed": processed, "errors": errors}, status=status.HTTP_200_OK)
-    
