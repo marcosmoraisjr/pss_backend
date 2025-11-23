@@ -208,7 +208,7 @@ class Migration(migrations.Migration):
             options={
                 "verbose_name": "Rifa",
                 "verbose_name_plural": "Rifas",
-                "db_table": "app_raffles_raffle",
+                "db_table": "app_raffles",
             },
         ),
         migrations.CreateModel(
@@ -254,7 +254,7 @@ class Migration(migrations.Migration):
             options={
                 "verbose_name": "Número por Rifa",
                 "verbose_name_plural": "Números por Rifa",
-                "db_table": "app_raffles_rafflenumber",
+                "db_table": "app_rafflesnumber",
                 "constraints": [
                     models.UniqueConstraint(
                         fields=("raffle", "number_value"),
@@ -337,10 +337,10 @@ class Migration(migrations.Migration):
             options={
                 "verbose_name": "Link de Vendedor",
                 "verbose_name_plural": "Links de Vendedor",
-                "db_table": "app_raffles_rafflesellerlink",
+                "db_table": "app_rafflessellerlink",
                 "indexes": [
                     models.Index(
-                        fields=["raffle", "code"], name="app_raffles_raffle__3c6893_idx"
+                        fields=["raffle", "code"], name="app_raffles__3c6893_idx"
                     ),
                     models.Index(
                         fields=["is_active"], name="app_raffles_is_acti_4a1484_idx"

@@ -157,7 +157,7 @@ class Raffle(models.Model):
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
 
     class Meta:
-        db_table = "app_raffles_raffle"
+        db_table = "app_raffles"
         verbose_name = "Rifa"
         verbose_name_plural = "Rifas"
 
@@ -301,7 +301,7 @@ class RaffleNumber(models.Model):
     )
 
     class Meta:
-        db_table = "app_raffles_rafflenumber"
+        db_table = "app_rafflesnumber"
         verbose_name = "Número por Rifa"
         verbose_name_plural = "Números por Rifa"
         constraints = [
@@ -441,7 +441,7 @@ class RaffleSellerLink(models.Model):
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
 
     class Meta:
-        db_table = "app_raffles_rafflesellerlink"
+        db_table = "app_rafflessellerlink"
         verbose_name = "Link de Vendedor"
         verbose_name_plural = "Links de Vendedor"
         constraints = [
