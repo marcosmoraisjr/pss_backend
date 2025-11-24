@@ -14,8 +14,8 @@ from decimal import Decimal, InvalidOperation
 from .models import Raffle, RaffleNumber, RaffleSellerLink
 
 # Ajustes de verbose
-RaffleNumber._meta.verbose_name = "Número por Rifa"
-RaffleNumber._meta.verbose_name_plural = "Números por Rifa"
+RaffleNumber._meta.verbose_name = "Bilhete por Rifa"
+RaffleNumber._meta.verbose_name_plural = "Bilhetes por Rifa"
 
 # ----------------------------------------------------------------------------- 
 # ADIÇÃO: CONFIGURAÇÃO DE GRUPOS AUTORIZADOS E HELPER

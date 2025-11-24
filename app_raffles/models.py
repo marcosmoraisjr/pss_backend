@@ -302,8 +302,8 @@ class RaffleNumber(models.Model):
 
     class Meta:
         db_table = "app_rafflesnumber"
-        verbose_name = "Número por Rifa"
-        verbose_name_plural = "Números por Rifa"
+        verbose_name = "Bilhete por Rifa"
+        verbose_name_plural = "Bilhetes por Rifa"
         constraints = [
             models.UniqueConstraint(fields=["raffle", "number_value"], name="uq_raffle_number_unique")
         ]

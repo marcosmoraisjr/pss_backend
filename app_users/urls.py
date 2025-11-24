@@ -1,26 +1,23 @@
-# app_users/urls.py — rotas com DefaultRouter (DRF) e rotas personalizadas
+# app_users/urls.py
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-# Importa as classes de view
-from .views import UserViewSet, GroupViewSet, UsersAvatarView, UsersAvatarMeView 
 
-# Cria um DefaultRouter para registrar as ViewSets da API
+from . import views
+
+app_name = "app_users"
+
 router = DefaultRouter()
 
-# Registra as rotas para o CRUD de usuários e grupos
-router.register(r"users", UserViewSet, basename="user")
-router.register(r"groups", GroupViewSet, basename="group")
+# Registra os ViewSets (presume que app_users.views define UserViewSet e GroupViewSet)
+router.register(r"users", views.UserViewSet, basename="users")
+router.register(r"groups", views.GroupViewSet, basename="groups")
 
-# O padrão de URL principal para este app
 urlpatterns = [
-    # 1. Rotas geradas pelo DefaultRouter
-    path("", include(router.urls)), 
+    # Endpoints padrão do ViewSet: /users/, /users/{pk}/, /groups/, /groups/{pk}/
+    path("", include(router.urls)),
 
-    # 2. Rota de classe para o avatar do usuário logado (me)
-    # Usa .as_view()
-    path("avatar/me/", UsersAvatarMeView.as_view(), name="users-avatar-me"),
-    
-    # 3. Rota de classe para o avatar por ID
-    # Usa .as_view()
-    path("avatar/<int:user_id>/", UsersAvatarView.as_view(), name="users-avatar"),
+    # Endpoints extras de avatar/me — nomes exatos usados pelo admin/jazzmin
+    path("avatar/me/", views.UsersAvatarMeView.as_view(), name="users-avatar-me"),
+    path("avatar/<int:user_id>/", views.UsersAvatarView.as_view(), name="users-avatar"),
+    path("me/", views.UsersMeView.as_view(), name="users-me"),
 ]

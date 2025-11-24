@@ -253,7 +253,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 "verbose_name": "Número por Rifa",
-                "verbose_name_plural": "Números por Rifa",
+                "verbose_name_plural": "Bilhetes por Rifa",
                 "db_table": "app_rafflesnumber",
                 "constraints": [
                     models.UniqueConstraint(

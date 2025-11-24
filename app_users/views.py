@@ -4,6 +4,7 @@ Views do app_users — versão definitiva sem BasicAuthentication.
 - Usa DefaultAuthMixin (que por sua vez usa CompositeAuthentication).
 - Mantém toda a lógica de avatar, ETag, Content-Disposition e cache.
 - Corrige o queryset do GroupViewSet para retornar Group.objects.
+- Todas as swagger tags estão padronizadas como "👤 Usuários" ou "👥 Grupos" para agrupar corretamente no Swagger.
 """
 import hashlib
 import os
@@ -78,7 +79,8 @@ class UserViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     - Usa DefaultAuthMixin para garantir Session (sem CSRF falso) + JWT.
     - permission_classes: IsAuthenticated
     """
-    swagger_tags = ["Usuários"]
+    # tag para o Swagger — CORREÇÃO: Usando o nome de exibição em português
+    swagger_tags = ["👤 Usuários"] 
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
@@ -95,13 +97,39 @@ class UserViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
         # demais ações usam queryset completo (para lookup funcionar em admin/testes)
         return User.objects.all().order_by("id")
 
+    # Decorators para o Swagger — descrevem cada rota/operacao do viewset
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Lista todos os usuários ativos (GET /users/)")
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Cria um novo usuário (POST /users/)")
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Recupera um usuário por ID (GET /users/{id}/)")
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Substitui um usuário por ID (PUT /users/{id}/)")
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Atualiza parcialmente um usuário (PATCH /users/{id}/)")
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Remove um usuário por ID (DELETE /users/{id}/)")
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
 
 class GroupViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     """
     ViewSet para grupos.
     Corrigido get_queryset() para retornar Group.objects (antes havia erro).
     """
-    swagger_tags = ["Grupos"]
+    #  CORREÇÃO: Usando o nome de exibição em português
+    swagger_tags = ["👥 Grupos"]
     serializer_class = GroupSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
@@ -116,12 +144,12 @@ class GroupViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
 # ---------------------------------------------------------------------
 class UsersAvatarView(DefaultAuthMixin, APIView):
     """
-    GET /avatar/<user_id>/  -> retorna o binário do avatar do usuário identificado.
+    GET /avatar/<user_id>/  -> retorna o binário do avatar do usuário identificado.
     - Se o usuário não tem avatar, retorna avatar padrão.
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Obter avatar de um usuário por ID")
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Obter avatar de um usuário por ID (GET /avatar/{user_id}/)")
     def get(self, request, user_id: int):
         user = get_object_or_404(User, pk=user_id)
         avatar_obj = getattr(user, "avatar", None)
@@ -148,7 +176,7 @@ class UsersAvatarMeView(DefaultAuthMixin, APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Obter avatar do usuário autenticado")
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Obter avatar do usuário autenticado (GET /avatar/me/)")
     def get(self, request):
         avatar_obj = getattr(request.user, "avatar", None)
         if not avatar_obj or not avatar_obj.avatar_bytes:
@@ -173,6 +201,6 @@ class UsersMeView(DefaultAuthMixin, APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Obter dados do usuário autenticado (/me)")
+    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Obter dados do usuário autenticado (/me) (GET /me/)")
     def get(self, request):
         return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)

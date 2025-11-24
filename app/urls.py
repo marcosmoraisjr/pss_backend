@@ -1,5 +1,11 @@
-# app/urls.py (Versão Refatorada)
-# Arquivo de configuração de URLs (rotas) principal do projeto.
+"""
+URLConf principal do projeto.
+Inclui:
+ - rotas do admin (Django)
+ - i18n (set_language)
+ - includes para apps: app_core, app_users, app_raffles, app_auth
+ - Swagger (drf_yasg) com patterns da API
+"""
 
 from django.contrib import admin
 from django.urls import path, re_path, include
@@ -7,121 +13,106 @@ from django.views.generic import RedirectView
 from django.conf.urls.static import static
 from django.conf import settings
 
-# --- DRF / DRF-YASG (Swagger) ---
+# Swagger / drf_yasg
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
-from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import AllowAny
+from drf_yasg.utils import swagger_auto_schema
 
-# REMOVER AS VIEWS ORIGINAIS DO JWT, pois estamos usando as customizadas
-# from rest_framework_simplejwt.views import (
-#     TokenObtainPairView,
-#     TokenRefreshView,
-#     TokenVerifyView,
-#     TokenBlacklistView,
-# )
+# Views do dashboard (import direto do app_dashboard)
+from app_dashboard.views import admin_dashboard_view, admin_dashboard_metrics
 
-# Views locais
-from .views_contact import contato_suporte_admin
-from .views import admin_dashboard_view, dashboard_metrics
+# views de suporte do admin (contato)
+from app_users.views_contact import contato_suporte_admin
 
-# Importa os módulos de URL para que o schema os enxergue
-import app_core.urls
-import app_users.urls
-import app_raffles.urls
-import app_auth.test_no_used_urls  # <--- NOVO IMPORT
-
-
-# ============================
-#   CONFIGURAÇÃO API_PATTERNS
-# ============================
+# Inclui urls dos apps
+# Exposição das URLs internas como patterns para o Swagger usar (API_PATTERNS)
 API_PATTERNS = [
-    path("api/v1/", include(app_core.urls)),
-    path("api/v1/", include(app_users.urls)),
-    path("api/v1/", include(app_raffles.urls)),
-
-    # --- ROTAS DE AUTENTICAÇÃO HTML/SESSION ---
-    path("api/v1/auth/", include("django.contrib.auth.urls")),
-    path("api/v1/auth/", include("rest_framework.urls")),
-
-    # --- ROTAS JWT MOVIDAS PARA app_auth ---
-    path("api/v1/auth/", include(app_auth.test_no_used_urls)), # <--- NOVO INCLUDE CONCISO
-
-    # AS ROTAS JWT ANTERIORES FORAM REMOVIDAS DAQUI
+    
+    path("api/v1/", include("app_core.urls")),
+    path("api/v1/", include("app_users.urls")),
+    path("api/v1/", include("app_raffles.urls")),
+    
+    # ✅ MANTIDA: Apenas o seu app_auth personalizado
+    path("api/v1/auth/", include("app_auth.urls")),
 ]
 
+# ---------------------------------------------------------------
+# 🎯 Definição de Tags para o Swagger
+# ---------------------------------------------------------------
+TAGS = [
+    {'name': '🔐 Autenticação', 'description': 'Login, Logout, Tokens.'},
+    {'name': '👤 Usuários', 'description': 'CRUD de usuários e perfis (inclui /me, /avatar).'},
+    {'name': '👥 Grupos', 'description': 'Gerenciamento de grupos de permissão.'},
+    {'name': '🎟️ Rifas', 'description': 'Criação e gerenciamento de rifas e sorteios.'},
+    {'name': '🎫 Bilhetes', 'description': 'Gerenciamento de bilhetes de rifas.'},
+    {'name': '📑 Documentação', 'description': 'Endpoints do Swagger.'},
+]
+# ---------------------------------------------------------------
 
-# ============================
-#   CONFIGURAÇÃO DO SCHEMA
-# ============================
 schema_view = get_schema_view(
     openapi.Info(
         title="Porto Seguro da Sorte API",
         default_version="v1",
-        description="Endpoints para manipulação do modelo de Usuário nativo do Django e APIs customizadas do projeto.",
+        description="Endpoints para o projeto (Usuários, Rifas, Autenticação).",
+        tags=TAGS, 
     ),
     public=True,
     permission_classes=[AllowAny],
     patterns=API_PATTERNS,
 )
 
-
-# ============================
-#   URLS DO PROJETO
-# ============================
 urlpatterns = [
+    # Root → admin login (redirect)
+    path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root"),
 
-    path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root_redirect"),
-
+    # Página de contato do admin
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
 
-    path('admin/dashboard/', include('app_dashboard.urls', namespace='app_dashboard')),
+    # Dashboard do admin (inclui urls do app_dashboard via include para que namespace funcione)
+    path("admin/dashboard/", include("app_dashboard.urls", namespace="app_dashboard")),
 
+    # Admin padrão
     path("admin/", admin.site.urls),
 
-    path('i18n/', include('django.conf.urls.i18n')),
+    # i18n (set_language)
+    path("i18n/", include("django.conf.urls.i18n")),
 
-    # Autenticação Django/DRF
+    # Accounts padrão (web session/password reset)
     path("accounts/", include("django.contrib.auth.urls")),
-    path("api-auth/", include("rest_framework.urls")),
 
-    # Redirect raiz API → Swagger
+    # API root redireciona para Swagger UI
     path(
         "api/v1/",
         RedirectView.as_view(pattern_name="schema-swagger-ui", permanent=False),
         name="api-root-redirect",
     ),
 
-    # Rotas reais da API
-    path("api/v1/", include("app_core.urls")),
-    path("api/v1/", include("app_users.urls")),
-    path("api/v1/", include("app_raffles.urls")),
-
-    # Documentação
+    # Documentação / Swagger
     re_path(
         r"^api/v1/swagger(?P<format>\.json|\.yaml)$",
-        swagger_auto_schema(
-            method='get', # <--- CORRIGIDO: Especifica o método GET
-            tags=["Documentação"], 
-            operation_summary="Obter schema OpenAPI/Swagger no formato JSON/YAML"
-        )(
+        swagger_auto_schema(method="get", tags=["📑 Documentação"], operation_summary="Obter schema JSON/YAML")(
             schema_view.without_ui(cache_timeout=0)
         ),
         name="schema-json",
     ),
     path(
         "api/v1/swagger/",
-        swagger_auto_schema(
-            method='get', # <--- CORRIGIDO: Especifica o método GET
-            tags=["Documentação"], 
-            operation_summary="Interface interativa Swagger UI para a API"
-        )(
+        swagger_auto_schema(method="get", tags=["📑 Documentação"], operation_summary="Swagger UI")(
             schema_view.with_ui("swagger", cache_timeout=0)
         ),
         name="schema-swagger-ui",
     ),
+
+    # Inclui as urls reais da API (repetimos aqui para garantir funcionamento em runtime)
+    path("api/v1/", include("app_core.urls")),
+    path("api/v1/", include("app_users.urls")),
+    path("api/v1/", include("app_raffles.urls")),
+    
+    # ✅ Rotas de Autenticação para a API
+    path("api/v1/auth/", include("app_auth.urls")),
 ]
 
-
+# Em DEBUG sirva media (útil para avatars em dev)
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

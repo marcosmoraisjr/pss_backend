@@ -5,7 +5,7 @@ Views de rifas (Raffle, RaffleNumber) — versão sem BasicAuthentication.
 - Mantém todas as actions: generate_numbers, list_nearest, metrics, recalculate_totals.
 """
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, F
 from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action

@@ -85,7 +85,8 @@ class CustomUserAdmin(UserAdmin):
             avatar_obj, created = Avatar.objects.get_or_create(user=obj)
 
         if avatar_obj and avatar_obj.avatar_bytes:
-            url = reverse("users-avatar", args=[obj.id])
+            # CORREÇÃO APLICADA AQUI
+            url = reverse("app_users:users-avatar", args=[obj.id]) 
             
             return format_html(
                 '<img src="{}" width="32" height="32" style="border-radius: 5px; object-fit: cover;" />', 
@@ -111,7 +112,8 @@ class CustomUserAdmin(UserAdmin):
             avatar_obj, created = Avatar.objects.get_or_create(user=obj)
 
         if avatar_obj and avatar_obj.avatar_bytes:
-            url = reverse("users-avatar", args=[obj.id])
+            # CORREÇÃO APLICADA AQUI
+            url = reverse("app_users:users-avatar", args=[obj.id])
             
             return format_html(
                 '<img src="{}" width="64" height="64" style="border-radius: 5px;" />', 

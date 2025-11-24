@@ -304,13 +304,14 @@ JAZZMIN_UI_TWEAKS = {
 
 # ===== 10. DRF / Swagger / API =====
 REST_FRAMEWORK = {
-    "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.AllowAny",
-    ],
-    # REMOVIDO BasicAuthentication para evitar prompt de HTTP Basic no navegador.
+    # Forçar autenticação composta globalmente: Session (sem CSRF) + JWT.
+    # Isso garante que requisições sem credenciais recebam 401 (e não 403).
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "app_auth.auth.CompositeAuthentication",
+    ],
+    # Mantemos a política de permissões padrão (ajuste se desejar)
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
@@ -322,11 +323,12 @@ SWAGGER_SETTINGS = {
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
     "TAGS": [
-        {"name": "Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},  
-        {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
-        {"name": "Grupos", "description": "Endpoints de gerenciamento de permissões."},
-        {"name": "Rifas", "description": "Rotas relacionadas a rifas."},
-        {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."}
+        {"name": "🔐 Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},  
+        {"name": "👤 Usuários", "description": "Endpoints para manipulação de usuários."},
+        {"name": "👥 Grupos", "description": "Endpoints de gerenciamento de permissões."},
+        {"name": "🎟️ Rifas", "description": "Rotas relacionadas a rifas."},
+        {"name": "🎫 Bilhetes", "description": "Rotas relacionadas a bilhetes."},
+        {"name": "🎫 Pedidos", "description": "Os pedidos que agrupa os bilhetes comprados e vincula ao pagamento."}
     ]
 }
 

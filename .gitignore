@@ -6,3 +6,5 @@ venv
 *.venv
 .marcos
 README.md
+.exec_*
+.exec_
