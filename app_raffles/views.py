@@ -1,11 +1,15 @@
 # app_raffles/views.py
-from rest_framework import viewsets, permissions, status
-from rest_framework.authentication import BasicAuthentication
-from rest_framework.decorators import action
-from rest_framework.response import Response
+"""
+Views de rifas (Raffle, RaffleNumber) — versão sem BasicAuthentication.
+- Usa DefaultAuthMixin, que usa CompositeAuthentication internamente.
+- Mantém todas as actions: generate_numbers, list_nearest, metrics, recalculate_totals.
+"""
 from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
+from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 
 from .models import Raffle, RaffleNumber
@@ -15,58 +19,49 @@ from .serializers import (
     RaffleNumberSerializer,
 )
 
+# Import do mixin que garante autenticação composta (Session sem CSRF + JWT)
+from app_auth.auth import DefaultAuthMixin
 
-class RaffleNumberViewSet(viewsets.ModelViewSet):
+
+class RaffleNumberViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     """
-    ViewSet para gerenciar RaffleNumber (números/bilhetes).
-    Fornece list/create/update/delete padrão da API.
+    ViewSet para bilhetes/números de rifa.
     """
-    queryset = RaffleNumber.objects.all().select_related('raffle', 'sold_to_user')
-    authentication_classes = [BasicAuthentication]      # <- garante 401 para requests sem credenciais
+    queryset = RaffleNumber.objects.all().select_related("raffle", "sold_to_user")
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = RaffleNumberSerializer
     pagination_class = None
 
-    @swagger_auto_schema(tags=["Bilhetes"],
-                         operation_summary="Lista todos os bilhetes/números de rifa")
+    @swagger_auto_schema(tags=["Bilhetes"], operation_summary="Lista todos os bilhetes/números")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"],
-                         operation_summary="Cria um novo bilhete/número de rifa")
+    @swagger_auto_schema(tags=["Bilhetes"], operation_summary="Cria um novo bilhete/número")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"],
-                         operation_summary="Detalha um bilhete/número de rifa específico")
+    @swagger_auto_schema(tags=["Bilhetes"], operation_summary="Detalha um bilhete/número")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"],
-                         operation_summary="Atualiza completamente um bilhete/número de rifa")
+    @swagger_auto_schema(tags=["Bilhetes"], operation_summary="Atualiza um bilhete/número (PUT)")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"],
-                         operation_summary="Atualiza parcialmente um bilhete/número de rifa")
+    @swagger_auto_schema(tags=["Bilhetes"], operation_summary="Atualiza parcialmente um bilhete/número (PATCH)")
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Bilhetes"],
-                         operation_summary="Exclui um bilhete/número de rifa")
+    @swagger_auto_schema(tags=["Bilhetes"], operation_summary="Exclui um bilhete/número (DELETE)")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
 
-class RaffleViewSet(viewsets.ModelViewSet):
+class RaffleViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     """
-    Gestão de Rifas:
-    - Listar/Detalhar/CRUD
-    - Ação extra: gerar números
-    - Endpoint adicional: /rifas/metrics/ e /raffles/list-nearest/
+    ViewSet para Raffle (rifas).
     """
     queryset = Raffle.objects.all().select_related("created_by")
-    authentication_classes = [BasicAuthentication]      # <- garante 401 para requests sem credenciais
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
 
@@ -75,41 +70,32 @@ class RaffleViewSet(viewsets.ModelViewSet):
             return RaffleWriteSerializer
         return RaffleReadSerializer
 
-    # CRUD tags
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Lista todas as rifas cadastradas")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Lista rifas")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Cria uma nova rifa")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Cria rifa")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Detalha uma rifa específica")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Detalha rifa")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Atualiza completamente uma rifa")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Atualiza rifa")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Atualiza parcialmente uma rifa")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Patch rifa")
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Exclui uma rifa")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Remove rifa")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
-    # Action para gerar números
     @action(detail=True, methods=["post"], url_path="generate_numbers", url_name="generate_numbers")
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Gera os números/bilhetes para a rifa")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Gera os números para a rifa")
     def generate_numbers(self, request, pk=None):
         raffle = self.get_object()
         if raffle.status == Raffle.Status.CANCELADA:
@@ -118,15 +104,9 @@ class RaffleViewSet(viewsets.ModelViewSet):
             total = raffle.generate_numbers_by_digits()
         return Response({"mensagem": f"{total} bilhetes gerados com sucesso.", "total": total})
 
-    # Action compatível com muitos testes/consumidores: list-nearest
     @action(detail=False, methods=["get"], url_path="list-nearest", url_name="list-nearest")
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Lista as rifas ativas mais próximas da data de sorteio")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Lista rifas mais próximas")
     def list_nearest(self, request):
-        """
-        Retorna rifas 'mais próximas' — rifas ativas ordenadas por end_date asc.
-        Responde: {"nearest_raffles": [...serialized raffles...]}
-        """
         now = timezone.now()
         try:
             limit = int(request.query_params.get("limit", 10))
@@ -137,18 +117,9 @@ class RaffleViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(qs, many=True)
         return Response({"nearest_raffles": serializer.data}, status=status.HTTP_200_OK)
 
-    # metrics action (dashboard)
     @action(detail=False, methods=["get"], url_path="metrics", url_name="metrics")
-    @swagger_auto_schema(tags=["Rifas"],
-                         operation_summary="Retorna métricas de status e as rifas mais próximas para o dashboard")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Métricas das rifas (dashboard)")
     def metrics(self, request):
-        """
-        Retorna métricas para o dashboard:
-        - counts: contagens por status (compatibilidade)
-        - raffles.status_counts: contagens por status (payload que o front espera)
-        - nearest_raffles: lista das próximas N rifas ordenadas por end_date,
-          cada item contém status_display, draw_date_pt/iso/ts e contagens numéricas normalizadas.
-        """
         try:
             now = timezone.now()
             counts = {
@@ -159,7 +130,6 @@ class RaffleViewSet(viewsets.ModelViewSet):
             }
             counts["total"] = sum(counts.values())
 
-            # compatibilidade: também expondo em pt-br keys (caso o frontend use)
             status_counts_pt = {
                 "ativa": counts["active"],
                 "sorteada": counts["drawn"],
@@ -195,11 +165,9 @@ class RaffleViewSet(viewsets.ModelViewSet):
 
             nearest_list = []
             for r in qs_nearest:
-                # draw date normalization (ISO, pt-BR formatted, timestamp ms)
                 if getattr(r, "end_date", None):
                     try:
                         draw_date_iso = r.end_date.isoformat()
-                        # usa timezone.localtime para respeitar TZ configurado
                         try:
                             draw_date_pt = timezone.localtime(r.end_date).strftime("%d/%m/%Y %H:%M")
                         except Exception:
@@ -228,9 +196,7 @@ class RaffleViewSet(viewsets.ModelViewSet):
                 })
 
             payload = {
-                # compatibilidade antiga
                 "counts": counts,
-                # estrutura esperada pelo template/JS moderno
                 "raffles": {
                     "status_counts": status_counts_pt,
                     "open": counts.get("active", 0),
@@ -245,8 +211,7 @@ class RaffleViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="recalculate-totals", url_name="recalculate_totals",
             permission_classes=[permissions.IsAdminUser])
-    @swagger_auto_schema(tags=["Rifas"],
-                            operation_summary="Recalcular total_arrecadado (todas as rifas)")
+    @swagger_auto_schema(tags=["Rifas"], operation_summary="Recalcular total_arrecadado (todas as rifas)")
     def recalculate_totals(self, request):
         from decimal import Decimal
 

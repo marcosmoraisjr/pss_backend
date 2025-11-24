@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "app_raffles",          # Lógica de rifas
     
     # 5. Users (Deve ser o último para garantir overrides corretos)
+    "app_auth",             # Autenticação personalizada
     "app_users.apps.AppUsersConfig",
 ]
 
