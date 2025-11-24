@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 26 (AUTO-INCREMENTO)
-Data de Atualização..: 23/11/2025 19:22:13
+Versão...............: 27 (AUTO-INCREMENTO)
+Data de Atualização..: 24/11/2025 09:15:51
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -77,6 +77,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 📂 pss_backend
 ├── 📄 .env.example
 ├── 📄 .env_modelo
+├── 📄 APP_ESTRUTURA_MODELO_ANDRADE_OLHA.md
 ├── 📄 Dockerfile
 ├── 📄 README.md
 ├── 🗂️ app
