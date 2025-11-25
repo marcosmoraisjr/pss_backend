@@ -37,7 +37,8 @@ class Avatar(models.Model):
         try:
             # 1. Tenta usar a rota da API (users-avatar) se houver avatar no banco
             if self.avatar_bytes and self.user_id:
-                 avatar_url = reverse("users-avatar", args=[self.user_id])
+                 # ⚠️ CORREÇÃO: Adicionar o namespace 'app_users:'
+                 avatar_url = reverse("app_users:users-avatar", args=[self.user_id]) 
                  return format_html(
                      '<img src="{}" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />',
                      avatar_url
@@ -49,7 +50,6 @@ class Avatar(models.Model):
         except Exception:
             # 3. Em caso de erro na resolução de URL, retorna o fallback estático
             return default_html
-
 
 # -------------------------------------------------------------------------
 # Perfil adicional para os grupos do Django (sem tocar nas tabelas auth)
