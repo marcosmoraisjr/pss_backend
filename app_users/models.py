@@ -17,7 +17,7 @@ class Avatar(models.Model):
     avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
 
     class Meta:
-        db_table = 'app_user_avatar'  # Nome da tabela no DB
+        db_table = 'app_user_customr'  # Nome da tabela no DB
 
     def has_avatar(self) -> bool:
         return bool(self.avatar_bytes)
@@ -67,7 +67,7 @@ class GroupProfile(models.Model):
     active = models.BooleanField("Ativo", default=True)
 
     class Meta:
-        db_table = "app_group_profile"
+        db_table = "app_group_custom"
         verbose_name = "Perfil de Grupo"
         verbose_name_plural = "Perfis de Grupo"
 
