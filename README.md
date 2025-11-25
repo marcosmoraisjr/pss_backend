@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 42 (AUTO-INCREMENTO)
-Data de Atualização..: 25/11/2025 17:23:56
+Versão...............: 43 (AUTO-INCREMENTO)
+Data de Atualização..: 25/11/2025 17:29:20
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -74,7 +74,8 @@ app_sellers
 - É voltado para vendedores. Deve conter cadastro de vendedores, gerenciamento de produtos, comissão e relacionamento com pedidos.
 
 app_dashboard 
-- É a parte administrativa ou painel de controle. Deve reunir relatórios, estatísticas, gráficos e interfaces para gerenciar os outros módulos.
+- É a parte administrativa ou painel de controle. Deve reunir relatórios, estatísticas, gráficos e interfaces para gerenciar os outros módulos. 
+
 app_reports
 - é o módulo responsável pela geração de relatórios. Deve conter consultas e exportações de dados dos outros módulos, disponibilizando informações analíticas e gerenciais para o app_dashboard.
 
