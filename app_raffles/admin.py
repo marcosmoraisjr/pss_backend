@@ -16,7 +16,6 @@ class RaffleSellerInline(admin.TabularInline):
     extra = 1
     autocomplete_fields = ("user",)
 
-    # por padrão (quando já existe rifa) vamos mostrar o link
     fields = (
         "user",
         "commission_percent",
@@ -29,36 +28,23 @@ class RaffleSellerInline(admin.TabularInline):
     verbose_name_plural = "Vendedores"
 
     def get_fields(self, request, obj=None):
-        """
-        obj = Raffle (pai da inline)
-        Quando a rifa ainda NÃO existe (tela de adicionar rifa),
-        não mostramos a coluna do link.
-        """
         base_fields = ("user", "commission_percent", "commission_fixed")
         if obj is None or obj.pk is None:
-            # criando rifa nova: sem link
             return base_fields
-        # rifa já salva: mostramos também a URL
         return base_fields + ("link_url",)
 
     def get_readonly_fields(self, request, obj=None):
         if obj is None or obj.pk is None:
-            # sem link na criação
             return ()
         return ("link_url",)
 
     def link_url(self, obj: RaffleSeller):
-        """
-        Campo somente leitura, mostrando a URL completa do link do vendedor.
-        """
+
         if not obj.pk or not obj.link_code:
             return "—"
-
-        # você pode hardcodar ou pegar do settings
-        # base_url = getattr(settings, "SITE_URL", "http://localhost:8000")
+        
         base_url = "http://localhost:8000"
 
-        # param com correção de typo: sellers_reference
         url = f"{base_url}/r/{obj.raffle.slug}?sellers_reference={obj.link_code}"
 
         return format_html("<a href='{0}' target='_blank'>{0}</a>", url)
