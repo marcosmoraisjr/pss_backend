@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 41 (AUTO-INCREMENTO)
-Data de Atualização..: 25/11/2025 17:20:42
+Versão...............: 42 (AUTO-INCREMENTO)
+Data de Atualização..: 25/11/2025 17:23:56
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -53,7 +53,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 
 ## 🌳 Estrutura dos Apps
 
-```
+
 app 
 - É o projeto principal do Django.  Contém as configurações globais (settings.py), roteamento principal (urls.py), arquivos de entrada (wsgi.py, asgi.py) e integra todos os outros apps.
 - Ele funciona como a orquestração central do sistema.
@@ -77,7 +77,7 @@ app_dashboard
 - É a parte administrativa ou painel de controle. Deve reunir relatórios, estatísticas, gráficos e interfaces para gerenciar os outros módulos.
 app_reports
 - é o módulo responsável pela geração de relatórios. Deve conter consultas e exportações de dados dos outros módulos, disponibilizando informações analíticas e gerenciais para o app_dashboard.
-```
+
 ## 📂 Documentos
 
 ```
