@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 39 (AUTO-INCREMENTO)
-Data de Atualização..: 25/11/2025 17:06:41
+Versão...............: 40 (AUTO-INCREMENTO)
+Data de Atualização..: 25/11/2025 17:14:05
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -54,6 +54,10 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 ## 🌳 Estrutura dos Apps
 
 ```
+app → é o projeto principal do Django. 
+- Contém as configurações globais (settings.py), roteamento principal (urls.py), arquivos de entrada (wsgi.py, asgi.py) e integra todos os outros apps.
+- Ele funciona como a orquestração central do sistema.
+
 app_core → é o núcleo da aplicação. Deve conter utilitários, classes base, tratamento de erros, middlewares, configurações específicas ou lógica compartilhada entre os outros apps.
 
 app_raffles → é o módulo que lida com a funcionalidade de sorteios. Deve conter os modelos, views e lógica para criar, gerenciar e participar de sorteios.
