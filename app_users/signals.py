@@ -1,4 +1,8 @@
 # app_users/signals.py
+"""
+signals.py serve para ouvir eventos (signals) do Django, por exemplo post_save de User e Group, e executar 
+código quando esses eventos ocorrem (no caso: criar avatar automático e — antes — criar GroupProfile).
+"""
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.contrib.auth import get_user_model
