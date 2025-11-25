@@ -1,0 +1,11 @@
+app_core → é o núcleo da aplicação. Deve conter utilitários, classes base, tratamento de erros, middlewares, configurações específicas ou lógica compartilhada entre os outros apps.
+
+app_raffles → é o módulo que lida com a funcionalidade de sorteios. Deve conter os modelos, views e lógica para criar, gerenciar e participar de sorteios.
+
+app_users → é o responsável por usuários. Deve estender o User padrão do Django, gerenciar perfis, autenticação, permissões e relacionamentos com outros apps.
+
+app_orders → é o módulo que cuida dos pedidos. Deve conter modelos de compra, status de pedidos e histórico de transações.
+
+app_sellers → é voltado para vendedores. Deve conter cadastro de vendedores, gerenciamento de produtos, comissão e relacionamento com pedidos.
+
+app_dashboard → é a parte administrativa ou painel de controle. Deve reunir relatórios, estatísticas, gráficos e interfaces para gerenciar os outros módulos.
