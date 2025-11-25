@@ -17,7 +17,7 @@ class Avatar(models.Model):
     avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
 
     class Meta:
-        db_table = 'app_user_customr'  # Nome da tabela no DB
+        db_table = 'app_user_custom'  # Nome da tabela no DB
 
     def has_avatar(self) -> bool:
         return bool(self.avatar_bytes)
