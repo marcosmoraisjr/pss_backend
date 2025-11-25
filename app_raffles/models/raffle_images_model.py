@@ -1,6 +1,6 @@
 import uuid
 from django.db import models
-from app_raffles.models.raffle import Raffle
+from .raffle import Raffle
 
 class RaffleImage(models.Model):
     id = models.UUIDField(
@@ -16,10 +16,12 @@ class RaffleImage(models.Model):
     )
 
     image = models.ImageField(
+        "Imagem",
         upload_to="raffles/%Y/%m/%d/",
     )
 
     is_cover = models.BooleanField(
+        "Principal",
         default=False,
         help_text="Capa da rifa",
     )

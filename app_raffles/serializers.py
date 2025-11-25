@@ -1,11 +1,19 @@
 from rest_framework import serializers
 
-from app_raffles.models.raffle_images import RaffleImage
+from app_raffles.models import RaffleImage
+from app_raffles.models import RaffleSeller
 
-from .models import Raffle
+from app_raffles.models import Raffle
 
 
 class RaffleCreateUpdateSerializer(serializers.ModelSerializer):
+    max_tickets_per_user = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        help_text="Máximo de bilhetes por usuário (opcional; vazio = sem limite por usuário)",
+    )
+    
     class Meta:
         model = Raffle
         fields = [
@@ -56,3 +64,37 @@ class RaffleSerializer(serializers.ModelSerializer):
             "images",
         ]
         read_only_fields = ["id", "slug", "created_at", "updated_at"]
+        
+        
+class RaffleSellerSerializer(serializers.ModelSerializer):
+    seller_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RaffleSeller
+        fields = [
+            "id",
+            "raffle",
+            "user",
+            "commission_percent",
+            "commission_fixed",
+            "link_code",
+            "created_at",
+            "seller_name",
+        ]
+        read_only_fields = ["id", "link_code", "created_at"]
+
+    def get_seller_name(self, obj) -> str:
+        full_name = getattr(obj.user, "get_full_name", None)
+        if callable(full_name):
+            return full_name()
+        return getattr(obj.user, "email", str(obj.user))
+
+
+class RaffleSellerCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RaffleSeller
+        fields = [
+            "user",
+            "commission_percent",
+            "commission_fixed",
+        ]

@@ -2,29 +2,40 @@ from typing import Optional
 from rest_framework import status, viewsets
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.decorators import action  
+from rest_framework.decorators import action
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
-from .models import Raffle
+
+from .models import Raffle, RaffleSeller
 from .serializers import (
     RaffleImageCreateSerializer,
     RaffleSerializer,
     RaffleCreateUpdateSerializer,
     RaffleImageSerializer,
+    RaffleSellerSerializer,
+    RaffleSellerCreateSerializer,
 )
-from .services import (
+from .services.raffle_services import (
     list_raffles,
     get_raffle_by_id,
     create_raffle,
     update_raffle,
     delete_raffle,
+)
+from .services.raffle_images_services import (
     list_raffle_images,
     add_image_to_raffle,
     get_raffle_image_by_id,
     delete_raffle_image,
 )
-
+from .services.raffle_sellers_services import (
+    list_seller_links,
+    create_seller_link,
+    delete_seller_link,
+)
 from app_core.errors.serializer import ErrorResponseSerializer
+from app_core.errors import HttpError
+
 
 class RaffleViewSet(viewsets.ViewSet):
     @swagger_auto_schema(
@@ -271,4 +282,110 @@ class RaffleViewSet(viewsets.ViewSet):
         raffle = get_raffle_by_id(pk)
         raffle_image = get_raffle_image_by_id(raffle=raffle, image_id=image_id)
         delete_raffle_image(raffle_image)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @swagger_auto_schema(
+        operation_id="listRaffleSellers",
+        operation_summary="Listar links de vendedores de uma rifa",
+        operation_description="Retorna todos os links de vendedores associados a uma rifa.",
+        tags=["Rifas"],
+        responses={
+            200: openapi.Response(
+                description="Lista de links de vendedores retornada com sucesso.",
+                schema=RaffleSellerSerializer(many=True),
+            ),
+            404: openapi.Response(
+                description="Rifa não encontrada.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(detail=True, methods=["get"], url_path="sellers")
+    def list_sellers(self, request: Request, pk: Optional[str] = None) -> Response:
+        raffle = get_raffle_by_id(pk)
+        links = list_seller_links(raffle=raffle)
+        serializer = RaffleSellerSerializer(links, many=True)
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
+        operation_id="addRaffleSeller",
+        operation_summary="Criar link de vendedor para uma rifa",
+        operation_description=(
+            "Cria um novo link de vendedor para a rifa.\n\n"
+            "Cada combinação de rifa + usuário só pode ter um link."
+        ),
+        tags=["Rifas"],
+        request_body=RaffleSellerCreateSerializer,
+        responses={
+            201: openapi.Response(
+                description="Link de vendedor criado com sucesso.",
+                schema=RaffleSellerSerializer,
+            ),
+            400: openapi.Response(
+                description="Erro de validação ou regra de comissão inválida.",
+                schema=ErrorResponseSerializer,
+            ),
+            404: openapi.Response(
+                description="Rifa ou usuário não encontrado.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @list_sellers.mapping.post
+    def add_seller(self, request: Request, pk: Optional[str] = None) -> Response:
+        raffle = get_raffle_by_id(pk)
+
+        serializer = RaffleSellerCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+
+        link = create_seller_link(
+            raffle=raffle,
+            user=data["user"],
+            commission_percent=data["commission_percent"],
+            commission_fixed=data.get("commission_fixed"),
+        )
+
+        out = RaffleSellerSerializer(link)
+        return Response(out.data, status=status.HTTP_201_CREATED)
+
+    @swagger_auto_schema(
+        operation_id="deleteRaffleSeller",
+        operation_summary="Excluir link de vendedor de uma rifa",
+        operation_description="Exclui um link de vendedor específico associado a uma rifa.",
+        tags=["Rifas"],
+        responses={
+            204: openapi.Response(
+                description="Link de vendedor excluído com sucesso.",
+            ),
+            404: openapi.Response(
+                description="Rifa ou link de vendedor não encontrado.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(
+        detail=True,
+        methods=["delete"],
+        url_path=r"sellers/(?P<seller_id>[0-9a-f-]{36})",
+    )
+    def delete_seller(
+        self,
+        request: Request,
+        pk: Optional[str] = None,
+        seller_id: str = "",
+    ) -> Response:
+        raffle = get_raffle_by_id(pk)
+
+        try:
+            link = RaffleSeller.objects.get(pk=seller_id, raffle=raffle)
+        except RaffleSeller.DoesNotExist:
+            raise HttpError.not_found(
+                message="Link de vendedor da rifa não encontrado",
+                code="raffle_seller_link_not_found",
+                details={"raffle_id": str(raffle.pk), "seller_id": seller_id},
+            )
+
+        delete_seller_link(link)
         return Response(status=status.HTTP_204_NO_CONTENT)

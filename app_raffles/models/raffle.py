@@ -27,43 +27,52 @@ class Raffle(models.Model):
         editable=False,
     )
 
-    title = models.TextField(
+    title = models.CharField(
+        "Título da rifa",
+        max_length=500,
         help_text="Título da rifa",
     )
 
     description = models.TextField(
+        "Descrição",
         blank=True,
         help_text="Descrição detalhada da rifa",
     )
 
     slug = models.SlugField(
-        max_length=255,
+        "Slug",
+        max_length=500,
         unique=True,
         help_text="Identificador único na URL",
     )
 
     ticket_price = models.PositiveIntegerField(
+        "Preço do bilhete",
         help_text="Preço do bilhete em centavos (ex: R$ 10,00 = 1000)",
     )
 
     max_tickets = models.PositiveIntegerField(
+        "Máx. de bilhetes",
         help_text="Quantidade máxima de bilhetes da rifa",
     )
 
     max_tickets_per_user = models.PositiveIntegerField(
-        help_text="Máximo de bilhetes por usuário",
+        "Máx. por usuário",
+        null=True,
+        blank=True,
+        help_text="Máximo de bilhetes por usuário (vazio = sem limite por usuário)",    
     )
 
     status = models.CharField(
+        "Status",
         max_length=20,
         choices=Status.choices,
         default=Status.DRAFT,
-        help_text="Status atual da rifa",
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
+    created_at = models.DateTimeField("Criada em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizada em", auto_now=True)
+    
     objects = RaffleQuerySet.as_manager()
 
     class Meta:
