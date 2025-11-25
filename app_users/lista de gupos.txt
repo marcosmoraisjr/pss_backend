@@ -1,0 +1,14 @@
+sugestão organizacional de grupos:
+
+webmaster — acesso total para manutenção do sistema (infraestrutura, deploy).
+administrador — gerência da aplicação: configurações, relatórios e gerenciamento de conteúdos.
+vendedor — cria e gerencia rifas e anúncios (vendas).
+operador_caixa — controla pagamentos, emissão/validação de comprovantes.
+financeiro — acessa relatórios financeiros, exportações e conciliações.
+suporte — acessa tickets/contatos e dados para atendimento ao cliente.
+moderador — modera conteúdo e denúncias (se houver).
+auditor — acesso somente leitura a relatórios e logs (compliance).
+visitante (ou cliente) — permissões mínimas, apenas consultar rifas e comprar.
+
+Motivo: separar responsabilidades facilita concessão de permissões finas e auditoria. 
+O dono da rifa pode misturar/renomear conforme a necessidade do negócio.

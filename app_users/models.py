@@ -1,12 +1,11 @@
-# app_users/models.py (COMPLETO E CORRIGIDO)
+# app_users/models.py
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.urls import reverse
-from django.contrib import admin 
-from django.utils.html import format_html 
-from django.db.models.base import Model as Model 
+from django.contrib import admin
+from django.utils.html import format_html
 
-User = get_user_model() 
+User = get_user_model()
 
 # O ÚNICO modelo para dados do usuário.
 class Avatar(models.Model):
@@ -18,7 +17,7 @@ class Avatar(models.Model):
     avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
 
     class Meta:
-        db_table = 'app_user_avatar' # Nome da tabela no DB
+        db_table = 'app_user_avatar'  # Nome da tabela no DB
 
     def has_avatar(self) -> bool:
         return bool(self.avatar_bytes)
@@ -34,19 +33,43 @@ class Avatar(models.Model):
         default_html = format_html(
              '<img src="/static/img/avatar_default.png" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />'
         )
-        
+
         try:
             # 1. Tenta usar a rota da API (users-avatar) se houver avatar no banco
-            if self.avatar_bytes and self.user_id: 
+            if self.avatar_bytes and self.user_id:
                  avatar_url = reverse("users-avatar", args=[self.user_id])
                  return format_html(
-                     '<img src="{}" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />', 
+                     '<img src="{}" width="100" height="100" style="border-radius: 5px; object-fit: cover;" />',
                      avatar_url
                  )
-            
+
             # 2. Se não tem bytes, retorna o fallback estático
             return default_html
-            
+
         except Exception:
             # 3. Em caso de erro na resolução de URL, retorna o fallback estático
             return default_html
+
+
+# -------------------------------------------------------------------------
+# Perfil adicional para os grupos do Django (sem tocar nas tabelas auth)
+# -------------------------------------------------------------------------
+from django.contrib.auth.models import Group
+
+class GroupProfile(models.Model):
+    """
+    Perfil estendido para o Group do Django.
+    Mantém descrição livre e flag 'active' (True por padrão).
+    Relacionamento OneToOne com auth.Group para não alterar tabelas do Django.
+    """
+    group = models.OneToOneField(Group, on_delete=models.CASCADE, related_name="profile")
+    description = models.TextField("Descrição", blank=True, null=True)
+    active = models.BooleanField("Ativo", default=True)
+
+    class Meta:
+        db_table = "app_group_profile"
+        verbose_name = "Perfil de Grupo"
+        verbose_name_plural = "Perfis de Grupo"
+
+    def __str__(self):
+        return f"Perfil do grupo: {self.group.name}"
