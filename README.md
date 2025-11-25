@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 43 (AUTO-INCREMENTO)
-Data de Atualização..: 25/11/2025 17:29:20
+Versão...............: 44 (AUTO-INCREMENTO)
+Data de Atualização..: 25/11/2025 17:35:23
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -77,7 +77,10 @@ app_dashboard
 - É a parte administrativa ou painel de controle. Deve reunir relatórios, estatísticas, gráficos e interfaces para gerenciar os outros módulos. 
 
 app_reports
-- é o módulo responsável pela geração de relatórios. Deve conter consultas e exportações de dados dos outros módulos, disponibilizando informações analíticas e gerenciais para o app_dashboard.
+- É o módulo responsável pela geração de relatórios. Deve conter consultas e exportações de dados dos outros módulos, disponibilizando informações analíticas e gerenciais para o app_dashboard.
+
+app_webhooks (opicioal)
+- é o módulo responsável por receber e processar webhooks externos. Deve conter as rotas e lógica para validar, registrar e repassar eventos de serviços terceiros aos módulos da aplicação.
 
 ## 📂 Documentos
 
