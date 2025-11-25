@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 37 (AUTO-INCREMENTO)
-Data de Atualização..: 25/11/2025 11:57:32
+Versão...............: 38 (AUTO-INCREMENTO)
+Data de Atualização..: 25/11/2025 16:57:46
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -67,6 +67,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   ├── 📄 PSS_REGRA_PRODUTO_RIFADO.md
 │   └── 📄 PSS_TUTORIAL_REPRODUCAO_PROJETO.md
 ├── 📄 pss_backend.url
+├── 📄 pss_descricao.txt
 ├── 📄 pss_frontend.url
 ├── 📄 pss_portifolio.url
 └── 📄 repositorios.md
@@ -127,6 +128,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 │   │   ├── 📄 PSS_REGRA_PRODUTO_RIFADO.md
 │   │   └── 📄 PSS_TUTORIAL_REPRODUCAO_PROJETO.md
 │   ├── 📄 pss_backend.url
+│   ├── 📄 pss_descricao.txt
 │   ├── 📄 pss_frontend.url
 │   ├── 📄 pss_portifolio.url
 │   └── 📄 repositorios.md
