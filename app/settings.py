@@ -336,8 +336,8 @@ SWAGGER_SETTINGS = {
 LOGIN_URL = "/admin/login/"
 LOGIN_REDIRECT_URL = "/admin/dashboard/"
 LOGOUT_REDIRECT_URL = "/admin/login/"
-PLATFORM_URL = os.getenv("PLATFORM_URL", "https://portosegurodasorte.com.br")
-DASHBOARD_URL = os.getenv("DASHBOARD_URL", "https://admin.portosegurodasorte.com.br")
+PLATFORM_URL = os.getenv("PLATFORM_URL", "/r/slug_da_rifa?seller_reference")
+DASHBOARD_URL = os.getenv("DASHBOARD_URL", "/r/slug_da_rifa?seller_reference")
 
 # ===== 12. Email =====
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", os.getenv("EMAIL_HOST_USER", "mmstec@gmail.com"))
