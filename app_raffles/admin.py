@@ -174,7 +174,7 @@ class RaffleSellerLinkInline(admin.TabularInline):
         if not obj or not obj.pk or not obj.code:
             return "—"
         base_url = getattr(settings, "PLATFORM_URL", "")
-        url = f"{base_url}/r/{obj.code}/"
+        url = f"{base_url}/{obj.code}/"
         return url
     seller_url_ro.short_description = "Link do vendedor"
 
@@ -554,7 +554,7 @@ class RaffleSellerLinkAdmin(admin.ModelAdmin):
         if not obj or not obj.pk or not obj.code:
             return "—"
         base_url = getattr(settings, "PLATFORM_URL", "").rstrip("/")
-        url = f"{base_url}/r/{obj.code}/"
+        url = f"{base_url}/{obj.code}/"
         return format_html('<a href="{}" target="_blank">{}</a>', url, url)
     seller_url_ro.short_description = "Link do vendedor"
     seller_url_ro.admin_order_field = "code"
