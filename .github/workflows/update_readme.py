@@ -458,9 +458,9 @@ def gerar_readme(versao, data_hora, repos_from_docs, imagens_from_dir, estrutura
         # NOVO: Seção Estrutura dos Apps (se o arquivo existir)
         if estrutura_apps_conteudo:
             readme.write("## 🌳 Estrutura dos Apps\n\n")
-            readme.write("```\n")
+            readme.write("\n")
             readme.write(estrutura_apps_conteudo.strip()) # Adiciona o conteúdo
-            readme.write("\n```\n")
+            readme.write("\n\n")
 
         # Seção 5: Documentos (Antiga Seção 5)
         readme.write("## 📂 Documentos\n\n")
@@ -495,3 +495,4 @@ if __name__ == "__main__":
         print("Erro: A biblioteca Pillow (PIL) não está instalada. Execute 'pip install Pillow' para habilitar o redimensionamento de imagens.")
     except Exception as e:
         print(f"Ocorreu um erro durante a atualização do README: {e}")
+
