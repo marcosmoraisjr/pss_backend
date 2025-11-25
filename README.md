@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 36 (AUTO-INCREMENTO)
-Data de Atualização..: 25/11/2025 11:30:21
+Versão...............: 37 (AUTO-INCREMENTO)
+Data de Atualização..: 25/11/2025 11:57:32
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -86,6 +86,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 ├── 📂 app_auth
 │   └── 🗂️ migrations
 ├── 📂 app_core
+│   ├── 🗂️ errors
 │   ├── 📂 management
 │   │   └── 🗂️ commands
 │   └── 🗂️ migrations
@@ -112,6 +113,7 @@ O nome do arquivo define as colunas, ex.: `Equipe 0X - Campo Inteligente – Bac
 ├── 📂 backups
 │   ├── 📄 BKP_2011-11-23_11H07_UTF8
 │   └── 📄 BKP_2011-11-23_16H04_UTF8
+├── 📄 db.sqlite3
 ├── 📂 documentos
 │   ├── 📂 1_documentacao_tecnica
 │   │   ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
