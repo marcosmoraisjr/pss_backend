@@ -1,14 +1,8 @@
-# app_raffles/urls.py
 from rest_framework.routers import DefaultRouter
-from django.urls import path, include
-from .views import RaffleViewSet, RaffleNumberViewSet
 
-app_name = "raffles_api"
+from .views import RaffleViewSet
 
 router = DefaultRouter()
-router.register("raffles", RaffleViewSet, basename="raffles")
-router.register("numbers", RaffleNumberViewSet, basename="numbers")
+router.register("raffles", RaffleViewSet, basename="raffle")
 
-urlpatterns = [
-    path("", include(router.urls)),
-]
+urlpatterns = router.urls

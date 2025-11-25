@@ -32,7 +32,7 @@ API_PATTERNS = [
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
-    
+
     # ✅ MANTIDA: Apenas o seu app_auth personalizado
     path("api/v1/auth/", include("app_auth.urls")),
 ]
@@ -108,8 +108,7 @@ urlpatterns = [
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
-    
-    # ✅ Rotas de Autenticação para a API
+
     path("api/v1/auth/", include("app_auth.urls")),
 ]
 

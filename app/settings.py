@@ -69,11 +69,11 @@ INSTALLED_APPS = [
     # 4. Apps de Domínio
     "app_dashboard",        # Métricas e gráficos
     "app_core",             # Configs gerais
-    "app_raffles",          # Lógica de rifas
     
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",             # Autenticação personalizada
     "app_users.apps.AppUsersConfig",
+    "app_raffles",
 ]
 
 MIDDLEWARE = [
@@ -204,20 +204,13 @@ JAZZMIN_SETTINGS = {
         "token_blacklist.OutstandingToken", # Oculta Tokens Pendentes (Tokens não utilizados)
         "token_blacklist.BlacklistedToken", # Oculta Tokens na Lista Negra
     ],
-    "order_with_respect_to": ["admin:index", "app_dashboard", "app_raffles", "auth", "app_users"],
+    "order_with_respect_to": ["admin:index", "app_dashboard", "auth", "app_users"],
     
     # Ícones
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
-        "app_raffles.Lottery": "fas fa-trophy",
-        "app_raffles.Raffle": "fas fa-ticket-alt",
-        "app_raffles.RaffleNumber": "far fa-list-alt",
-        "app_raffles.Order": "fas fa-shopping-cart",
-        "app_raffles.OrderItem": "fas fa-list",
-        "app_raffles.Payment": "fas fa-credit-card",
-        "app_raffles.RaffleSellerLink": "fas fa-link",
         "app_dashboard": "fas fa-chart-line",
         "app_users.CustomUser": "fas fa-user-circle",
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
