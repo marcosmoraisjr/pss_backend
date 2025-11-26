@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 47 (AUTO-INCREMENTO)
-Data de Atualização..: 26/11/2025 08:41:11
+Versão...............: 48 (AUTO-INCREMENTO)
+Data de Atualização..: 26/11/2025 08:41:51
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -36,6 +36,16 @@ Responsável..........: Marcos Morais
   <img src='https://img.shields.io/badge/drf--yasg-Swagger_Integration-6DB33F?logo=swagger&logoColor=white' alt='drf-yasg' />
 </p>
 
+## 📈 Estatísticas do Código
+
+Análise das **Linhas de Código (LOC)** por extensão do projeto, gerada automaticamente pelo `update_graph.py`.
+
+<div align='center'>
+  <img src="./imagens/grafico_loc_extensoes.png" alt="Gráfico de Pizza LOC por Extensão" width="800"/>
+</div>
+
+
+---
 ## 📚 Sumário dos Repositórios Técnicos
 
 > *Gerado automaticamente a partir de arquivos `.url` em `./documentos/`. 
@@ -163,6 +173,8 @@ app_webhooks (opicioal)
 │   ├── 📄 pss_frontend.url
 │   ├── 📄 pss_portifolio.url
 │   └── 📄 repositorios.md
+├── 📂 imagens
+│   └── 📄 grafico_loc_extensoes.png
 ├── 📂 raffles
 │   ├── 📂 2025
 │   │   └── 📂 11
