@@ -3,12 +3,12 @@
 Rotas de autenticação / JWT.
 Usa swagger_auto_schema para garantir tag "🔐 Autenticação" e inclui Blacklist.
 """
-
 from django.urls import path
 from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-    TokenVerifyView,
+    TokenObtainPairView,   # endpoint para login (gera access + refresh)
+    TokenRefreshView,      # endpoint para renovar o access token usando o refresh
+    TokenVerifyView,       # endpoint para verificar se um token é válido
+    TokenBlacklistView,    # opcional: endpoint para invalidar (logout) o refresh token
 )
 
 # NOVO: Importa a view de registro
@@ -69,23 +69,27 @@ RegisterView_schema = swagger_auto_schema(
 # (UsersMeView deve ser decorada em app_users/views.py)
 UsersMeView_decorated = UsersMeView.as_view()
 
-
+# rotas
 urlpatterns = [
     # Rotas de acesso:
     path("login/", TokenObtainPairView_schema, name="token_obtain_pair"),
     path("register/", RegisterView_schema, name="register"),
-    path("me/", UsersMeView_decorated, name="users_me"), # 👈 ROTA /me/ ADICIONADA
+    path("me/", UsersMeView_decorated, name="users_me"), 
     
     # Rotas JWT core (mantidas em /token/):
-    path("token/refresh/", TokenRefreshView_schema, name="token_refresh"),
-    path("token/verify/", TokenVerifyView_schema, name="token_verify"),
+    path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("api/token/verify/", TokenVerifyView.as_view(), name="token_verify"),
+    path("api/token/blacklist/", TokenBlacklistView.as_view(), name="token_blacklist"),  # se quiser logout
 ]
 
 # --- 2. Endpoints de Blacklist (Logout) ---
 try:
-    from rest_framework_simplejwt.token_blacklist.views import (
-        BlacklistView,
-        OutstandingTokenListView,
+    from rest_framework_simplejwt.views import (
+        TokenObtainPairView,
+        TokenRefreshView,
+        TokenVerifyView,
+        TokenBlacklistView,  
     )
 
     # Logout (BlacklistView) -> Mapeado para 'logout/'
