@@ -7,12 +7,12 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AbstractBaseUser
 
 from app_core.errors import HttpError
 from app_raffles.models import Raffle, RaffleTicket
 from app_orders.models import Order
 
-User = get_user_model()
 
 DEFAULT_RESERVATION_MINUTES = 15
 
@@ -135,13 +135,13 @@ def initialize_raffle_tickets(*, raffle: Raffle) -> Iterable[RaffleTicket]:
 def _validate_user_ticket_limit(
     *,
     raffle: Raffle,
-    user: User,
+    user: AbstractBaseUser,
     new_tickets_count: int,
 ) -> None:
     if raffle.max_tickets_per_user is None:
         return
 
-    # Considera bilhetes já reservados ou comprados pelo usuário nesta rifa
+    # bilhetes já reservados ou comprados pelo usuário nesta rifa
     current_count = (
         RaffleTicket.objects.filter(
             raffle=raffle,
@@ -173,7 +173,7 @@ def _validate_user_ticket_limit(
 def reserve_tickets(
     *,
     raffle: Raffle,
-    user: User,
+    user: AbstractBaseUser,
     order: Order,
     numbers: Sequence[int],
     minutes_to_expire: int = DEFAULT_RESERVATION_MINUTES,
