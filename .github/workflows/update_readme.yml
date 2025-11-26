@@ -17,17 +17,19 @@ jobs:
 
     steps:
       - name: Checkout do repositório
-        uses: actions/checkout@v3
-        
-        # 1. PASSO CRUCIAL: Instalar as dependências necessárias
-      - name: 📦 Instalar dependências
-        run: pip install Pillow matplotlib
+        uses: actions/checkout@v4 # Atualizado
 
-      - name: Configurar Python
-        uses: actions/setup-python@v4
+      # 1. Configurar o ambiente Python primeiro
+      - name: 🐍 Configurar Python
+        uses: actions/setup-python@v5 # Atualizado
         with:
           python-version: '3.11'
 
+      # 2. INSTALAR TODAS AS DEPENDÊNCIAS (Pillow é necessário para update_readme.py, matplotlib para update_graph.py)
+      - name: 📦 Instalar dependências (Pillow, Matplotlib, pytz)
+        run: python -m pip install Pillow matplotlib pytz
+
+      # 3. Ajustar fuso horário para Brasília
       - name: Ajustar fuso horário para Brasília
         run: |
           sudo apt-get update
@@ -35,27 +37,28 @@ jobs:
           sudo ln -fs /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime
           sudo dpkg-reconfigure -f noninteractive tzdata
 
-      - name: Instalar dependências (Pillow e pytz)
-        run: python -m pip install Pillow pytz
-
-      - name: Executar update_readme.py
-        run: python .github/workflows/update_readme.py
+      # 4. Executar o script principal (update_readme.py chama update_graph.py)
+      - name: 📝 Executar update_readme.py
+        # CORRIGIDO: Usando o nome com underscore
+        run: python .github/workflows/update_readme.py 
 
       - name: Configurar Git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Commit e push do README.md e versao.txt
+      - name: Commit e push do README.md e artefatos
         run: |
+          # Adiciona o README.md, versao.txt, a pasta imagens (que contém o gráfico) e documents (que contém repositorios.md)
+          git add README.md versao.txt imagens documentos
+          
           if [ -z "$(git status --porcelain)" ]; then
             echo '✅ Nenhuma mudança detectada. Nada a fazer.'
           else
             echo '🚀 Mudanças detectadas. Comitando arquivos...'
-            git add .
-            git commit -m '📄 Atualização automática do README.md via GitHub Actions'
-
-            echo "🔄 Tentando rebase antes do push..."
+            git commit -m '📄 Atualização automática do README.md e gráficos via GitHub Actions'
+            
+            echo "🔄 Tentando pull/rebase antes do push..."
             git pull --rebase origin main || {
               echo '⚠️ Conflito detectado. Abortando rebase e ignorando commit.'
               git rebase --abort || true
@@ -65,4 +68,3 @@ jobs:
             git push
             echo '✅ Push realizado com sucesso.'
           fi
-
