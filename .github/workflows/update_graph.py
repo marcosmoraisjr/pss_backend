@@ -6,12 +6,11 @@ import matplotlib.pyplot as plt
 from PIL import Image
 
 # Configuração do Caminho Base (raiz do repositório)
-# Usa sys.argv[1] para receber o BASE_DIR passado pelo script principal
 if len(sys.argv) < 2:
     print("Erro: O caminho base do repositório não foi fornecido.")
     sys.exit(1)
     
-BASE_DIR = sys.argv[1] # Recebe o caminho base como argumento de linha de comando
+BASE_DIR = sys.argv[1]
 IMAGENS_DIR = os.path.join(BASE_DIR, "imagens")
 os.makedirs(IMAGENS_DIR, exist_ok=True)
 
@@ -22,7 +21,7 @@ EXTENSOES_CODIGO = {
     ".cs", ".go", ".rb", ".swift", ".kt", ".sh", ".sql", ".md" 
 }
 
-# Diretórios a ignorar na contagem (diretórios ocultos ou de dados)
+# Diretórios a ignorar na contagem
 DIR_IGNORADOS_CONTAGEM = {
     ".git", ".github", ".gitignore", ".env", ".env.local", "Facebook", 
     "Instagram", "Linkedin", "Twitter", "cache", "documentos", "imagens"
@@ -40,7 +39,6 @@ def contar_linhas_por_extensao(path_dir: str) -> dict[str, int]:
     
     for dirpath, dirnames, filenames in os.walk(path_dir):
         
-        # Filtra dirnames in-place para pular diretórios ignorados
         dirnames[:] = [
             d for d in dirnames 
             if d not in DIR_IGNORADOS_CONTAGEM and not d.startswith(".")
@@ -53,7 +51,6 @@ def contar_linhas_por_extensao(path_dir: str) -> dict[str, int]:
                 
             caminho_completo = os.path.join(dirpath, filename)
             
-            # Garante que não está em um subdiretório ignorado
             if any(oculto in dirpath for oculto in DIR_IGNORADOS_CONTAGEM):
                  continue
 
@@ -62,7 +59,6 @@ def contar_linhas_por_extensao(path_dir: str) -> dict[str, int]:
 
             if ext in EXTENSOES_CODIGO and os.path.isfile(caminho_completo):
                 try:
-                    # Contagem de linhas
                     with open(caminho_completo, 'r', encoding='utf-8', errors='ignore') as f:
                         loc = sum(1 for line in f)
                         loc_por_ext[ext] = loc_por_ext.get(ext, 0) + loc
@@ -74,14 +70,13 @@ def contar_linhas_por_extensao(path_dir: str) -> dict[str, int]:
 def gerar_grafico_pizza_loc(loc_por_ext: dict[str, int], caminho_saida: str) -> bool:
     """
     Gera um gráfico de pizza com as LOC e salva como imagem PNG.
-    Retorna True se o gráfico foi gerado com sucesso, False caso contrário.
     """
     if not loc_por_ext:
         print(f"Resultado: Falha. Dados de LOC vazios.")
         return False
 
     total_loc = sum(loc_por_ext.values())
-    limite_percentual = 2 # Exibe se for maior que 2% do total
+    limite_percentual = 2
     
     dados_filtrados = {}
     outros_loc = 0
@@ -103,7 +98,7 @@ def gerar_grafico_pizza_loc(loc_por_ext: dict[str, int], caminho_saida: str) -> 
 
     try:
         # Configurações do Matplotlib
-        plt.style.use('seaborn-v0_8-darkgrid') # Estilo mais moderno
+        plt.style.use('seaborn-v0_8-darkgrid') 
         fig, ax = plt.subplots(figsize=(10, 8))
         
         wedges, texts, autotexts = ax.pie(
@@ -116,19 +111,19 @@ def gerar_grafico_pizza_loc(loc_por_ext: dict[str, int], caminho_saida: str) -> 
         )
         
         ax.axis('equal')
-        ax.set_title(f'Linhas de Código por Extensão ({total_loc:,} LOC Total)'.replace(',', '.'), fontsize=16, pad=20)
+        titulo_total = f'{total_loc:,}'.replace(',', '.')
+        ax.set_title(f'Linhas de Código por Extensão ({titulo_total} LOC Total)', fontsize=16, pad=20)
         
-        # Otimiza a legenda (move para fora do gráfico)
-        ax.legend(wedges, [f'{e}: {l:,}'.replace(',', '.') for e, l in dados_filtrados.items()],
+        legend_labels = [f'{e}: {l:,}'.replace(',', '.') for e, l in dados_filtrados.items()]
+        ax.legend(wedges, legend_labels,
                   title="Extensões (LOC)",
                   loc="center left",
                   bbox_to_anchor=(1.05, 0.5))
 
-        plt.tight_layout(rect=[0, 0, 1, 1]) # Ajusta para caber
+        plt.tight_layout(rect=[0, 0, 1, 1])
         plt.savefig(caminho_saida, format='png', dpi=100)
         plt.close(fig)
         
-        # Retorna o nome do arquivo (sucesso)
         print(f"Resultado: Sucesso. Gráfico salvo como {NOME_ARQ_GRAFICO_LOC}")
         return True
     
@@ -140,6 +135,3 @@ def gerar_grafico_pizza_loc(loc_por_ext: dict[str, int], caminho_saida: str) -> 
 if __name__ == "__main__":
     loc_data = contar_linhas_por_extensao(BASE_DIR)
     gerar_grafico_pizza_loc(loc_data, CAMINHO_GRAFICO_LOC)
-
-# O script apenas imprime o resultado e salva a imagem.
-# O script principal (update-readme.py) verifica se a imagem existe.
