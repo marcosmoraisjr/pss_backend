@@ -18,6 +18,10 @@ jobs:
     steps:
       - name: Checkout do repositório
         uses: actions/checkout@v3
+        
+        # 1. PASSO CRUCIAL: Instalar as dependências necessárias
+      - name: 📦 Instalar dependências
+        run: pip install Pillow matplotlib
 
       - name: Configurar Python
         uses: actions/setup-python@v4
@@ -61,3 +65,4 @@ jobs:
             git push
             echo '✅ Push realizado com sucesso.'
           fi
+
