@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 49 (AUTO-INCREMENTO)
-Data de Atualização..: 26/11/2025 08:57:35
+Versão...............: 50 (AUTO-INCREMENTO)
+Data de Atualização..: 26/11/2025 09:03:32
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -36,12 +36,12 @@ Responsável..........: Marcos Morais
   <img src='https://img.shields.io/badge/drf--yasg-Swagger_Integration-6DB33F?logo=swagger&logoColor=white' alt='drf-yasg' />
 </p>
 
-## 📈 Estatísticas do Código
+## 📈 Estatísticas de Contribuição
 
-Análise das **Linhas de Código (LOC)** por extensão do projeto, gerada automaticamente pelo `update_graph.py`.
+Contagem de **Commits (sem merges)** por autor do projeto, gerada automaticamente pelo `update_graph.py` a partir do comando `git shortlog -s -n --all --no-merges`.
 
 <div align='center'>
-  <img src="./imagens/grafico_loc_extensoes.png" alt="Gráfico de Pizza LOC por Extensão" width="800"/>
+  <img src="./imagens/grafico_commits_autores.png" alt="Gráfico de Commits por Autor" width="800"/>
 </div>
 
 
@@ -589,6 +589,15 @@ app_webhooks (opicioal)
 ├── 📄 testes.txt
 └── 📄 versao.txt
 ```
+## 🖼️ Imagens do Projeto
+
+Aqui estão **1** telas do **Porto Seguro da Sorte** contidas na pasta `imagens/`:
+
+| Demonstração | Demonstração |
+|---|---|
+| **Tela 1**<br><img src="./imagens/grafico_loc_extensoes.png" alt="Tela 1" width="400"/> |   |
+
+---
 ## 📜 Licença
 
 Este projeto está licenciado sob os termos do arquivo [LICENSE](./documentos/LICENSE).
