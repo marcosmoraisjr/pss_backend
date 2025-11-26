@@ -2,8 +2,8 @@
 
 import os
 import re
-import sys # NOVO: Importado para usar sys.executable e sys.stderr
-import subprocess # NOVO: Importado para executar o script de gráfico
+import sys
+import subprocess 
 from datetime import datetime
 import pytz
 from PIL import Image
@@ -25,7 +25,6 @@ IMAGENS_DIR = os.path.join(BASE_DIR, "imagens")
 IMAGEM_EXTENSOES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".bmp", ".tiff"}
 
 DOCS_REPOS_FILE = os.path.join(DOCS_DIR, "repositorios.md")
-# NOVO ARQUIVO DE ESTRUTURA
 ESTRUTURA_APPS_FILE = os.path.join(DOCS_DIR, "estrutura.txt")
 
 # LIMITE MÁXIMO DE LARGURA PARA REDIMENSIONAMENTO (800px)
@@ -86,7 +85,6 @@ def redimensionar_imagem_se_necessario(caminho_imagem: str, max_largura: int):
                 
                 img = img.resize(nova_dimensao, Image.Resampling.LANCZOS)
                 
-                # Salvando com qualidade e otimização
                 img.save(caminho_imagem, quality=90, optimize=True)
 
                 print(f"Redimensionado: {os.path.basename(caminho_imagem)} de {largura}px para {max_largura}px.")
@@ -108,7 +106,6 @@ def coletar_imagens(path_dir: str) -> list[str]:
     imagens = []
     try:
         for item in os.listdir(path_dir):
-            # Filtro: Ignora arquivos ocultos ou de cache do sistema (começam com '.')
             if item.startswith('.'):
                 continue
             
@@ -144,41 +141,32 @@ def montar_tabela_imagens(imagens: list[str]) -> str:
 
     colunas = 2
     
-    # 1. CABEÇALHO DA TABELA
     cabecalho_descritivo = ["Demonstração"] * colunas
     linhas.append(f"| {' | '.join(cabecalho_descritivo)} |")
     
-    # 2. SEPARADOR DO CABEÇALHO
     linhas.append(f"|{'---|' * colunas}")
 
-    # Itera sobre a lista de 2 em 2
     for i in range(0, num_imagens, colunas):
         row_imagens = imagens_filtradas[i : i + colunas]
         
-        # --- LINHA ÚNICA: IMAGENS + NUMERAÇÃO (Tags <img>) ---
         img_tags = []
         for j, nome_imagem in enumerate(row_imagens):
             indice = i + j + 1
             caminho_relativo = f"./imagens/{nome_imagem}"
             
-            # Formato Estável: Numeração e imagem na mesma célula
             img_tags.append(f'**Tela {indice}**<br><img src="{caminho_relativo}" alt="Tela {indice}" width="400"/>')
             
-        # Preenche com colunas vazias se a última linha não for completa
         while len(img_tags) < colunas:
             img_tags.append(" ")
             
-        # Adiciona a linha ao conteúdo da tabela
         linhas.append(f"| {' | '.join(img_tags)} |")
         
-    linhas.append("\n---\n") # Separador após a seção
+    linhas.append("\n---\n")
     return "\n".join(linhas)
 
 # -------------------- Utilitários --------------------
 URL_LINE_RE = re.compile(r"^\s*URL\s*=\s*(?P<url>.+?)\s*$", re.IGNORECASE)
 
-# ... (Funções gerar_arvore, ler_url_de_arquivo, ler_descricao_sidecar, extrair_equipe_projeto_do_nome, coletar_repositorios_de_documentos)
-# Estas funções foram mantidas iguais às originais para brevidade, mas devem estar no script.
 def gerar_arvore(path, ignorar=None, prefixo="", is_root=True, nome_raiz=None):
     ignorar = set(ignorar) if ignorar else set()
     linhas = []
@@ -331,13 +319,12 @@ def executar_geracao_grafico() -> bool:
     Chama o update_graph.py via subprocess.
     Retorna True se o arquivo do gráfico foi criado com sucesso.
     """
-    # NOVO CAMINHO CORRIGIDO
+    # CORRIGIDO: NOME DO ARQUIVO COM UNDERSCORE
     caminho_script_grafico = os.path.join(os.path.dirname(__file__), "update_graph.py")
     caminho_grafico_final = os.path.join(IMAGENS_DIR, NOME_ARQ_GRAFICO_LOC)
 
     print(f"Executando {os.path.basename(caminho_script_grafico)}...")
     
-    # 1. Executa o script de gráfico
     try:
         # Passa o BASE_DIR como argumento para o update_graph.py
         resultado = subprocess.run(
@@ -353,8 +340,6 @@ def executar_geracao_grafico() -> bool:
         
         if resultado.returncode != 0:
             print(f"Aviso: O script de gráfico falhou com código de retorno {resultado.returncode}.")
-            # Se falhou, retorna False, mas verifica a existência do arquivo na próxima etapa
-            # em caso de um erro não-fatal que ainda gerou o arquivo.
 
     except FileNotFoundError:
         print(f"Erro: O interpretador Python não foi encontrado ou o script {os.path.basename(caminho_script_grafico)} não existe.")
@@ -363,9 +348,8 @@ def executar_geracao_grafico() -> bool:
         print(f"Erro ao executar o script de gráfico: {e}")
         return False
         
-    # 2. Verifica se o arquivo foi criado
     if os.path.exists(caminho_grafico_final):
-        # Opcional: Redimensiona o gráfico gerado se for maior que MAX_LARGURA
+        # Redimensiona o gráfico gerado se for maior que MAX_LARGURA
         redimensionar_imagem_se_necessario(caminho_grafico_final, MAX_LARGURA) 
         return True
     
@@ -434,28 +418,20 @@ def atualizar_readme():
 
     data_hora = obter_data_hora_brasilia()
 
-    # 1) Coleta repositórios
     repos = coletar_repositorios_de_documentos()
-    
-    # 2) Coleta e REDIMENSIONA imagens
     imagens = coletar_imagens(IMAGENS_DIR) 
 
-    # 3) NOVO: Lê conteúdo do estrutura.txt
     estrutura_apps_conteudo = ler_estrutura_apps()
     
-    # ================== NOVO: EXECUTA GERAÇÃO DE GRÁFICO ==================
+    # EXECUTA GERAÇÃO DE GRÁFICO
     grafico_loc_gerado = executar_geracao_grafico()
     
-    # Se o gráfico foi gerado com sucesso, garante que ele esteja na lista de imagens
     if grafico_loc_gerado and NOME_ARQ_GRAFICO_LOC not in imagens:
          imagens.append(NOME_ARQ_GRAFICO_LOC)
-         imagens.sort() # Reordenar
-    # ======================================================================
+         imagens.sort()
 
-    # 4) Gera/atualiza documentos/repositorios.md
     salvar_repositorios_em_documentos(repos, DOCS_REPOS_FILE)
 
-    # 5) Atualiza README
     grafico_para_readme = NOME_ARQ_GRAFICO_LOC if grafico_loc_gerado else None
     gerar_readme(nova_versao, data_hora, repos, imagens, estrutura_apps_conteudo, grafico_para_readme)
 
@@ -463,6 +439,9 @@ def gerar_readme(versao, data_hora, repos_from_docs, imagens_from_dir, estrutura
     with open(README_FILE, "w", encoding="utf-8") as readme:
         # Seção 1: Cabeçalho e Informações Básicas
         readme.write("# Bem-vindo ao 🍀**Porto Seguro da Sorte**\n\n")
+        # ... (Conteúdo das Seções 1, 2 e 3)
+
+        # Seção 1: Cabeçalho e Informações Básicas
         readme.write(
             "O Porto Seguro da Sorte é uma plataforma digital voltada para a organização e participação em rifas online,"
             " oferecendo uma experiência prática e segura tanto para quem cria quanto para quem participa. "
@@ -470,7 +449,6 @@ def gerar_readme(versao, data_hora, repos_from_docs, imagens_from_dir, estrutura
             "desde a criação até o sorteio, com notificações automáticas, controle de pagamentos e emissão de comprovantes."
             " A navegação é intuitiva, com foco na acessibilidade e na transparência dos processos.\n\n"
         )
-
         readme.write("## ℹ️ Importante \n\n")
         readme.write("ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN \n\n")
         readme.write("```\n")
@@ -484,3 +462,89 @@ def gerar_readme(versao, data_hora, repos_from_docs, imagens_from_dir, estrutura
         # Seção 2: Participantes
         readme.write("## 👥 Participantes\n\n")
         readme.write("<table style='width:100%'>\n")
+        readme.write("<thead><tr>")
+        readme.write("<th style='text-align:left'>Nome</th>")
+        readme.write("<th style='text-align:left'>Função</th>")
+        readme.write("<th style='text-align:left'>Contato</th>")
+        readme.write("</tr></thead>\n")
+        readme.write("<tbody>\n")
+        readme.write(
+            "<tr><td>MARCOS MORAIS DE SOUSA            </td><td>Gerente de Projetos                       </td><td><a href='https://www.linkedin.com/in/marcosmoraisjr/'>LinkedIn</a> | <a href='mailto:mmstec@gmail.com'>Email</a></td></tr>\n"
+        )
+        readme.write(
+            "<tr><td>VINICIUS ANDRADE                  </td><td>Full Stack Web Developer/Líder Técnico    </td><td><a href='https://www.linkedin.com/in/andrade787/'   >LinkedIn</a> | <a href='mailto:vinigta30@gmail.com'>Email</a></td></tr>\n"
+        )
+        readme.write(
+            "<tr><td>DIMITRI M. REIS DE SOUSA          </td><td>Full Stack Web Developer                  </td><td><a href='https://www.linkedin.com/in/dimitrimrs/'   >LinkedIn</a> | <a href='mailto:dimitrimrs@gmail.com'>Email</a></td></tr>\n"
+        )
+        readme.write("</tbody>\n</table>\n\n")
+
+        # Seção 3: Tecnologias
+        readme.write("## 🧩 Tecnologias Utilizadas\n\n")
+        readme.write("<p align='left'>\n")
+        readme.write("  <img src='https://img.shields.io/badge/Figma-F24E1E?logo=figma&logoColor=white' alt='Figma' />\n")
+        readme.write("  <img src='https://img.shields.io/badge/GitHub-100000?logo=github&logoColor=white&style=flat' alt='GitHub' />\n")
+        readme.write("  <img src='https://img.shields.io/badge/PostgreSQL-13+-4169E1?logo=postgresql&logoColor=white' alt='PostgreSQL' />\n")
+        readme.write("  <img src='https://img.shields.io/badge/Python-3.8+-3776AB?logo=python&logoColor=white' alt='Python' />\n")
+        readme.write("  <img src='https://img.shields.io/badge/Uvicorn-ASGI-121212?logo=fastapi&logoColor=white' alt='Uvicorn' />\n")
+        readme.write("  <img src='https://img.shields.io/badge/Daphne-ASGI-11B5AF?logoColor=white' alt='Daphne' />\n")
+        readme.write("  <img src='https://img.shields.io/badge/drf--yasg-Swagger_Integration-6DB33F?logo=swagger&logoColor=white' alt='drf-yasg' />\n")
+        readme.write("</p>\n\n")
+        
+        # --- SEÇÃO DE GRÁFICO (NOVA) ---
+        if grafico_loc_arq:
+            readme.write("## 📈 Estatísticas do Código\n\n")
+            readme.write(f"Análise das **Linhas de Código (LOC)** por extensão do projeto, gerada automaticamente pelo `update_graph.py`.\n\n")
+            readme.write("<div align='center'>\n")
+            readme.write(f'  <img src="./imagens/{grafico_loc_arq}" alt="Gráfico de Pizza LOC por Extensão" width="{MAX_LARGURA}"/>\n')
+            readme.write("</div>\n\n")
+            readme.write("\n---\n") 
+        # --- FIM SEÇÃO GRÁFICO ---
+
+        # Seção 4: Sumário dos Repositórios
+        readme.write(montar_tabela_repositorios(repos_from_docs))
+        readme.write("\n")
+        readme.write(
+            f"🔗 Consulte também: [`documentos/{os.path.basename(DOCS_REPOS_FILE)}`](./documentos/{os.path.basename(DOCS_REPOS_FILE)}) para a lista de links externos.\n\n"
+        )
+
+        # NOVO: Seção Estrutura dos Apps
+        if estrutura_apps_conteudo:
+            readme.write("## 🌳 Estrutura dos Apps\n\n")
+            readme.write("\n")
+            readme.write(estrutura_apps_conteudo.strip())
+            readme.write("\n\n")
+
+        # Seção 5: Documentos
+        readme.write("## 📂 Documentos\n\n")
+        readme.write("```\n")
+        readme.write(gerar_arvore(DOCS_DIR, OCULTA_DIR))
+        readme.write("\n```\n")
+
+        # Seção 6: Estrutura do Repositório
+        readme.write("## 🌳 Estrutura do Repositório\n\n")
+        readme.write("```\n")
+        readme.write(gerar_arvore(BASE_DIR, OCULTA_DIR))
+        readme.write("\n```\n")
+
+        # Seção 7: IMAGENS DO PROJETO
+        readme.write(montar_tabela_imagens(imagens_from_dir))
+
+        # Seção 8: Licença
+        readme.write("## 📜 Licença\n\n")
+        readme.write("Este projeto está licenciado sob os termos do arquivo [LICENSE](./documentos/LICENSE).\n\n")
+
+        # Seção 9: Agradecimentos
+        readme.write("## 🤝 Agradecimentos\n\n")
+        readme.write("Contribuições, sugestões e feedbacks são muito bem-vindos! Caso tenha algum comentário ou queira contribuir com o projeto, sinta-se à vontade para abrir uma issue ou enviar um pull request.\n\n")
+        readme.write("--- \n\n")
+        readme.write("Desenvolvido com ❤️ pela equipe de [Marcos Morais](https://www.linkedin.com/in/marcosmoraisjr/) \n\n")
+
+# -------------------- Main --------------------
+if __name__ == "__main__":
+    try:
+        atualizar_readme()
+    except ImportError as e:
+        print(f"Erro: A biblioteca Pillow (PIL) não está instalada. Execute 'pip install Pillow' (e matplotlib e pytz para o fluxo completo). Detalhes: {e}")
+    except Exception as e:
+        print(f"Ocorreu um erro durante a atualização do README: {e}")
