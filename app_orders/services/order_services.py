@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 
 from app_core.errors import HttpError
 from app_raffles.models import Raffle
+from app_raffles.services.raffle_tickets_services import reserve_tickets_by_quantity
 from ..models import Order
 
 User = get_user_model()
@@ -90,7 +91,7 @@ def list_orders(
     user: Optional[User] = None,
     status: Optional[str] = None,
 ) -> Iterable[Order]:
-    qs = Order.objects.all()
+    qs = Order.objects.all().prefetch_related("tickets")
 
     if user is not None:
         qs = qs.filter(user=user)
@@ -105,8 +106,8 @@ def list_orders(
 def get_order_by_id(order_id: str, *, user: Optional[User] = None) -> Order:
     try:
         if user is not None:
-            return Order.objects.get(pk=order_id, user=user)
-        return Order.objects.get(pk=order_id)
+            return Order.objects.prefetch_related("tickets").get(pk=order_id, user=user)
+        return Order.objects.prefetch_related("tickets").get(pk=order_id)
     except Order.DoesNotExist:
         raise HttpError.not_found(
             message="Pedido não encontrado",
@@ -119,6 +120,7 @@ def create_order(
     *,
     user: User,
     raffle: Raffle,
+    tickets_quantity: int,
     payment_method: str,
     payment_gateway: str,
     total_amount: int,
@@ -140,6 +142,13 @@ def create_order(
     paid_at: Optional[datetime] = None,
     expires_at: Optional[datetime] = None,
 ) -> Order:
+    if tickets_quantity <= 0:
+        raise HttpError.bad_request(
+            message="Quantidade de bilhetes deve ser maior que zero",
+            code="invalid_ticket_quantity",
+            details={"tickets_quantity": tickets_quantity},
+        )
+
     if not payment_method:
         raise HttpError.bad_request(
             message="Meio de pagamento é obrigatório",
@@ -191,6 +200,13 @@ def create_order(
             pix_expires_at=pix_expires_at,
             paid_at=paid_at,
             expires_at=expires_at,
+        )
+
+        reserve_tickets_by_quantity(
+            raffle=raffle,
+            user=user,
+            order=order,
+            quantity=tickets_quantity,
         )
 
     return order

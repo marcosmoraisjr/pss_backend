@@ -9,6 +9,11 @@ class OrderCreateUpdateSerializer(serializers.ModelSerializer):
         queryset=Raffle.objects.all(),
         help_text="ID da rifa relacionada ao pedido.",
     )
+    tickets_quantity = serializers.IntegerField(
+        min_value=1,
+        write_only=True,
+        help_text="Quantidade de bilhetes a reservar para o pedido.",
+    )
     status = serializers.ChoiceField(
         choices=Order.Status.choices,
         required=False,
@@ -57,6 +62,7 @@ class OrderCreateUpdateSerializer(serializers.ModelSerializer):
         model = Order
         fields = [
             "raffle",
+            "tickets_quantity",
             "status",
             "payment_method",
             "payment_gateway",
@@ -83,6 +89,7 @@ class OrderCreateUpdateSerializer(serializers.ModelSerializer):
 class OrderSerializer(serializers.ModelSerializer):
     raffle = serializers.PrimaryKeyRelatedField(read_only=True)
     user = serializers.PrimaryKeyRelatedField(read_only=True)
+    ticket_numbers = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -112,6 +119,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "created_at",
             "paid_at",
             "expires_at",
+            "ticket_numbers",
         ]
         read_only_fields = [
             "id",
@@ -119,3 +127,6 @@ class OrderSerializer(serializers.ModelSerializer):
             "order_code",
             "created_at",
         ]
+
+    def get_ticket_numbers(self, order: Order) -> list[int]:
+        return [ticket.number for ticket in order.tickets.all().order_by("number")]

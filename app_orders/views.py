@@ -89,10 +89,12 @@ class OrderViewSet(viewsets.ViewSet):
             "Cria um novo pedido para o usuário autenticado.\n\n"
             "Campos obrigatórios mínimos:\n"
             "- `raffle` (ID da rifa)\n"
+            "- `tickets_quantity` (quantidade de bilhetes que serão reservados)\n"
             "- `payment_method` (`pix`, `credit_card`, `boleto`, ...)\n"
             "- `payment_gateway` (ex.: `stripe`, `pagarme`)\n"
             "- `total_amount` (centavos)\n\n"
-            "Campos opcionais incluem informações de cartão, Pix, comissões, etc."
+            "Campos opcionais incluem informações de cartão, Pix, comissões, etc.\n\n"
+            "Os bilhetes são escolhidos de forma segura e retornados em `ticket_numbers`."
         ),
         tags=["Pedidos"],
         request_body=OrderCreateUpdateSerializer,

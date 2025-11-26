@@ -141,6 +141,8 @@ def _validate_user_ticket_limit(
     if raffle.max_tickets_per_user is None:
         return
 
+    now = timezone.now()
+
     # bilhetes já reservados ou comprados pelo usuário nesta rifa
     current_count = (
         RaffleTicket.objects.filter(
@@ -150,6 +152,11 @@ def _validate_user_ticket_limit(
                 RaffleTicket.Status.RESERVED,
                 RaffleTicket.Status.PURCHASED,
             ],
+        )
+        .filter(
+            Q(status=RaffleTicket.Status.PURCHASED)
+            | Q(reserved_until__isnull=True)
+            | Q(reserved_until__gt=now)
         )
         .select_for_update()
         .count()
@@ -167,6 +174,99 @@ def _validate_user_ticket_limit(
                 "max_tickets_per_user": raffle.max_tickets_per_user,
             },
         )
+
+
+@transaction.atomic
+def reserve_tickets_by_quantity(
+    *,
+    raffle: Raffle,
+    user: AbstractBaseUser,
+    order: Order,
+    quantity: int,
+    minutes_to_expire: int = DEFAULT_RESERVATION_MINUTES,
+) -> list[RaffleTicket]:
+    """
+    Reserva uma quantidade de bilhetes disponiveis para um usuario e pedido.
+
+    - Seleciona bilhetes disponiveis ou com reserva expirada, ordenados pelo numero;
+    - Usa select_for_update (com skip_locked quando suportado) para evitar corrida;
+    - Respeita max_tickets_per_user da rifa.
+    """
+    _ensure_raffle_is_active(raffle)
+
+    if quantity <= 0:
+        raise HttpError.bad_request(
+            message="Quantidade de bilhetes deve ser maior que zero",
+            code="invalid_ticket_quantity",
+            details={"requested_quantity": quantity},
+        )
+
+    now = timezone.now()
+    reserved_until = now + timedelta(minutes=minutes_to_expire)
+
+    _validate_user_ticket_limit(
+        raffle=raffle,
+        user=user,
+        new_tickets_count=quantity,
+    )
+
+    lock_kwargs: dict[str, bool] = {}
+    connection = transaction.get_connection()
+    if getattr(connection.features, "has_select_for_update_skip_locked", False):
+        lock_kwargs["skip_locked"] = True
+
+    tickets_qs = (
+        RaffleTicket.objects.select_for_update(**lock_kwargs)
+        .filter(raffle=raffle)
+        .filter(
+            Q(status=RaffleTicket.Status.AVAILABLE)
+            | Q(
+                status=RaffleTicket.Status.RESERVED,
+                reserved_until__lte=now,
+                purchased_at__isnull=True,
+            )
+        )
+        .order_by("number")
+    )
+
+    tickets = list(tickets_qs[:quantity])
+
+    if len(tickets) < quantity:
+        raise HttpError.bad_request(
+            message="Nao ha bilhetes suficientes disponiveis para esta rifa",
+            code="not_enough_tickets_available",
+            details={
+                "raffle_id": str(raffle.pk),
+                "requested_quantity": quantity,
+                "available_quantity": len(tickets),
+            },
+        )
+
+    for ticket in tickets:
+        ticket.status = RaffleTicket.Status.RESERVED
+        ticket.user = user
+        ticket.order = order
+        ticket.reserved_until = reserved_until
+        ticket.purchased_at = None
+
+    try:
+        RaffleTicket.objects.bulk_update(
+            tickets,
+            fields=["status", "user", "order", "reserved_until", "purchased_at"],
+            batch_size=100,
+        )
+    except Exception as exc:
+        raise HttpError.internal(
+            message="Erro ao reservar bilhetes",
+            code="ticket_reservation_failed",
+            details={
+                "raffle_id": str(raffle.pk),
+                "order_id": str(order.pk),
+                "error": str(exc),
+            },
+        )
+
+    return tickets
 
 
 @transaction.atomic
