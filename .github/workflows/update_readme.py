@@ -47,8 +47,8 @@ OCULTA_DIR = {
 
 FUSO_HORARIO_BRASIL = pytz.timezone("America/Sao_Paulo")
 
-# Variável para o nome do arquivo do gráfico gerado
-NOME_ARQ_GRAFICO_LOC = "grafico_loc_extensoes.png"
+# Variável para o nome do arquivo do gráfico (CONTROLE DE COMMITS)
+NOME_ARQ_GRAFICO_COMMITS = "grafico_commits_autores.png" # <--- NOME ATUALIZADO
 
 # -------------------- Versão --------------------
 def ler_versao():
@@ -118,7 +118,7 @@ def coletar_imagens(path_dir: str) -> list[str]:
                     redimensionar_imagem_se_necessario(caminho_item, MAX_LARGURA)
                     imagens.append(item)
                     
-    except (FileNotFoundError, PermissionError):
+    except (FileNotFoundNotFoundError, PermissionError):
         pass
 
     return sorted(imagens)
@@ -128,7 +128,7 @@ def montar_tabela_imagens(imagens: list[str]) -> str:
     Gera a seção de demonstração em formato de tabela (2 colunas) para o README.md.
     """
     # Filtra o arquivo do gráfico, pois ele já tem sua seção própria
-    imagens_filtradas = [img for img in imagens if img != NOME_ARQ_GRAFICO_LOC]
+    imagens_filtradas = [img for img in imagens if img != NOME_ARQ_GRAFICO_COMMITS] # <--- ATUALIZADO
 
     if not imagens_filtradas:
         return ""
@@ -164,10 +164,14 @@ def montar_tabela_imagens(imagens: list[str]) -> str:
     linhas.append("\n---\n")
     return "\n".join(linhas)
 
-# -------------------- Utilitários --------------------
+# -------------------- Utilitários (Não alterados) --------------------
 URL_LINE_RE = re.compile(r"^\s*URL\s*=\s*(?P<url>.+?)\s*$", re.IGNORECASE)
 
+# ... (Funções gerar_arvore, ler_url_de_arquivo, ler_descricao_sidecar, extrair_equipe_projeto_do_nome, coletar_repositorios_de_documentos, ler_estrutura_apps)
+# Para brevidade, funções utilitárias que não sofreram alteração estrutural foram omitidas, mas devem estar no script.
+
 def gerar_arvore(path, ignorar=None, prefixo="", is_root=True, nome_raiz=None):
+    # Conteúdo da função gerar_arvore...
     ignorar = set(ignorar) if ignorar else set()
     linhas = []
 
@@ -228,7 +232,7 @@ def gerar_arvore(path, ignorar=None, prefixo="", is_root=True, nome_raiz=None):
     return "\n".join(linhas)
 
 def ler_url_de_arquivo(path_url: str) -> str | None:
-    """Lê o conteúdo de um .url (formato InternetShortcut) e retorna o valor após 'URL='."""
+    # Conteúdo da função ler_url_de_arquivo...
     try:
         with open(path_url, "r", encoding="utf-8") as f:
             for line in f:
@@ -240,9 +244,7 @@ def ler_url_de_arquivo(path_url: str) -> str | None:
     return None
 
 def ler_descricao_sidecar(stem: str) -> str:
-    """
-    Busca descrição em arquivos 'stem.desc.md' ou 'stem.desc.txt' dentro de documentos/.
-    """
+    # Conteúdo da função ler_descricao_sidecar...
     candidatos = [
         os.path.join(DOCS_DIR, f"{stem}.desc.md"),
         os.path.join(DOCS_DIR, f"{stem}.desc.txt"),
@@ -257,9 +259,7 @@ def ler_descricao_sidecar(stem: str) -> str:
     return ""
 
 def extrair_equipe_projeto_do_nome(stem: str) -> tuple[str, str]:
-    """
-    Extrai Equipe e Projeto do nome do arquivo.
-    """
+    # Conteúdo da função extrair_equipe_projeto_do_nome...
     m = re.match(r"^\s*(Equipe\s+\d+)\s*[-—]\s*(.+)\s*$", stem, flags=re.IGNORECASE)
     if m:
         equipe = m.group(1).strip().title()
@@ -268,9 +268,7 @@ def extrair_equipe_projeto_do_nome(stem: str) -> tuple[str, str]:
     return ("", stem.strip())
 
 def coletar_repositorios_de_documentos() -> list[dict]:
-    """
-    Vasculha 'documentos/' por arquivos .url e monta a lista de repositórios.
-    """
+    # Conteúdo da função coletar_repositorios_de_documentos...
     repos = []
     try:
         for item in sorted(os.listdir(DOCS_DIR)):
@@ -304,7 +302,7 @@ def coletar_repositorios_de_documentos() -> list[dict]:
     return repos
 
 def ler_estrutura_apps() -> str | None:
-    """Lê e retorna o conteúdo do arquivo documentos/estrutura.txt, se existir."""
+    # Conteúdo da função ler_estrutura_apps...
     if not os.path.exists(ESTRUTURA_APPS_FILE):
         return None
     try:
@@ -313,20 +311,18 @@ def ler_estrutura_apps() -> str | None:
     except OSError:
         return None
 
+
 # -------------------- Execução do Script de Gráfico --------------------
 def executar_geracao_grafico() -> bool:
     """
     Chama o update_graph.py via subprocess.
-    Retorna True se o arquivo do gráfico foi criado com sucesso.
     """
-    # CORRIGIDO: NOME DO ARQUIVO COM UNDERSCORE
     caminho_script_grafico = os.path.join(os.path.dirname(__file__), "update_graph.py")
-    caminho_grafico_final = os.path.join(IMAGENS_DIR, NOME_ARQ_GRAFICO_LOC)
+    caminho_grafico_final = os.path.join(IMAGENS_DIR, NOME_ARQ_GRAFICO_COMMITS) # <--- ATUALIZADO
 
     print(f"Executando {os.path.basename(caminho_script_grafico)}...")
     
     try:
-        # Passa o BASE_DIR como argumento para o update_graph.py
         resultado = subprocess.run(
             [sys.executable, caminho_script_grafico, BASE_DIR], 
             capture_output=True,
@@ -349,7 +345,6 @@ def executar_geracao_grafico() -> bool:
         return False
         
     if os.path.exists(caminho_grafico_final):
-        # Redimensiona o gráfico gerado se for maior que MAX_LARGURA
         redimensionar_imagem_se_necessario(caminho_grafico_final, MAX_LARGURA) 
         return True
     
@@ -358,9 +353,7 @@ def executar_geracao_grafico() -> bool:
 
 # -------------------- Sumário (README) e página em documentos --------------------
 def montar_tabela_repositorios(repos: list[dict]) -> str:
-    """
-    Gera markdown da seção de sumário de repositórios.
-    """
+    # Conteúdo da função montar_tabela_repositorios...
     linhas = []
     linhas.append("## 📚 Sumário dos Repositórios Técnicos\n")
     linhas.append("> *Gerado automaticamente a partir de arquivos `.url` em `./documentos/`. ")
@@ -384,9 +377,7 @@ def montar_tabela_repositorios(repos: list[dict]) -> str:
     return "\n".join(linhas)
 
 def salvar_repositorios_em_documentos(repos: list[dict], destino_md: str):
-    """
-    Gera 'documentos/repositorios.md' com a mesma lógica.
-    """
+    # Conteúdo da função salvar_repositorios_em_documentos...
     linhas = []
     linhas.append("# 📚 Repositórios Técnicos — Links Externos\n")
     linhas.append("_Fonte: arquivos `.url` dentro de `./documentos/`._\n")
@@ -404,6 +395,7 @@ def salvar_repositorios_em_documentos(repos: list[dict], destino_md: str):
 
     with open(destino_md, "w", encoding="utf-8") as f:
         f.write("\n".join(linhas).rstrip() + "\n")
+
 
 # -------------------- README --------------------
 def atualizar_readme():
@@ -426,22 +418,19 @@ def atualizar_readme():
     # EXECUTA GERAÇÃO DE GRÁFICO
     grafico_loc_gerado = executar_geracao_grafico()
     
-    if grafico_loc_gerado and NOME_ARQ_GRAFICO_LOC not in imagens:
-         imagens.append(NOME_ARQ_GRAFICO_LOC)
+    if grafico_loc_gerado and NOME_ARQ_GRAFICO_COMMITS not in imagens: # <--- ATUALIZADO
+         imagens.append(NOME_ARQ_GRAFICO_COMMITS) # <--- ATUALIZADO
          imagens.sort()
 
     salvar_repositorios_em_documentos(repos, DOCS_REPOS_FILE)
 
-    grafico_para_readme = NOME_ARQ_GRAFICO_LOC if grafico_loc_gerado else None
+    grafico_para_readme = NOME_ARQ_GRAFICO_COMMITS if grafico_loc_gerado else None # <--- ATUALIZADO
     gerar_readme(nova_versao, data_hora, repos, imagens, estrutura_apps_conteudo, grafico_para_readme)
 
 def gerar_readme(versao, data_hora, repos_from_docs, imagens_from_dir, estrutura_apps_conteudo, grafico_loc_arq: str | None):
     with open(README_FILE, "w", encoding="utf-8") as readme:
         # Seção 1: Cabeçalho e Informações Básicas
         readme.write("# Bem-vindo ao 🍀**Porto Seguro da Sorte**\n\n")
-        # ... (Conteúdo das Seções 1, 2 e 3)
-
-        # Seção 1: Cabeçalho e Informações Básicas
         readme.write(
             "O Porto Seguro da Sorte é uma plataforma digital voltada para a organização e participação em rifas online,"
             " oferecendo uma experiência prática e segura tanto para quem cria quanto para quem participa. "
@@ -493,14 +482,16 @@ def gerar_readme(versao, data_hora, repos_from_docs, imagens_from_dir, estrutura
         
         # --- SEÇÃO DE GRÁFICO (NOVA) ---
         if grafico_loc_arq:
-            readme.write("## 📈 Estatísticas do Código\n\n")
-            readme.write(f"Análise das **Linhas de Código (LOC)** por extensão do projeto, gerada automaticamente pelo `update_graph.py`.\n\n")
+            readme.write("## 📈 Estatísticas de Contribuição\n\n") # <--- NOVO TÍTULO
+            readme.write(
+                f"Contagem de **Commits (sem merges)** por autor do projeto, gerada automaticamente pelo `update_graph.py` "
+                f"a partir do comando `git shortlog -s -n --all --no-merges`.\n\n" # <--- NOVA DESCRIÇÃO
+            )
             readme.write("<div align='center'>\n")
-            readme.write(f'  <img src="./imagens/{grafico_loc_arq}" alt="Gráfico de Pizza LOC por Extensão" width="{MAX_LARGURA}"/>\n')
+            readme.write(f'  <img src="./imagens/{grafico_loc_arq}" alt="Gráfico de Commits por Autor" width="{MAX_LARGURA}"/>\n')
             readme.write("</div>\n\n")
             readme.write("\n---\n") 
-        # --- FIM SEÇÃO GRÁFICO ---
-
+        
         # Seção 4: Sumário dos Repositórios
         readme.write(montar_tabela_repositorios(repos_from_docs))
         readme.write("\n")
@@ -545,6 +536,6 @@ if __name__ == "__main__":
     try:
         atualizar_readme()
     except ImportError as e:
-        print(f"Erro: A biblioteca Pillow (PIL) não está instalada. Execute 'pip install Pillow' (e matplotlib e pytz para o fluxo completo). Detalhes: {e}")
+        print(f"Erro: Certifique-se de que todas as bibliotecas necessárias (Pillow, matplotlib, pytz) estão instaladas. Detalhes: {e}")
     except Exception as e:
         print(f"Ocorreu um erro durante a atualização do README: {e}")
