@@ -227,6 +227,6 @@ class UsersMeView(DefaultAuthMixin, APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    @swagger_auto_schema(tags=["👤 Usuários"], operation_summary="Obter dados do usuário autenticado (/me) (GET /me/)")
+    @swagger_auto_schema(tags=["🔐 Autenticação"], operation_summary="Obter dados do usuário autenticado (/me) (GET /me/)")
     def get(self, request):
         return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
