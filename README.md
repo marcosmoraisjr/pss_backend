@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 48 (AUTO-INCREMENTO)
-Data de Atualização..: 26/11/2025 08:41:51
+Versão...............: 49 (AUTO-INCREMENTO)
+Data de Atualização..: 26/11/2025 08:57:35
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -174,6 +174,7 @@ app_webhooks (opicioal)
 │   ├── 📄 pss_portifolio.url
 │   └── 📄 repositorios.md
 ├── 📂 imagens
+│   ├── 📄 grafico_commits_autores.png
 │   └── 📄 grafico_loc_extensoes.png
 ├── 📂 raffles
 │   ├── 📂 2025
