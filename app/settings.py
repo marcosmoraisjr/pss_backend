@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "app_auth",             # Autenticação personalizada
     "app_users.apps.AppUsersConfig",
     "app_raffles",
+    "app_orders",
 ]
 
 MIDDLEWARE = [

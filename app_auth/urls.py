@@ -1,7 +1,7 @@
 # app_auth/urls.py (COMPLETO E CORRIGIDO)
 """
 Rotas de autenticação / JWT.
-Usa swagger_auto_schema para garantir tag "🔐 Autenticação" e inclui Blacklist.
+Usa swagger_auto_schema para garantir tag "Autenticação" e inclui Blacklist.
 """
 
 from django.urls import path
@@ -23,7 +23,7 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 # TAG PADRÃO
-AUTH_TAG = ["🔐 Autenticação"]
+AUTH_TAG = ["Autenticação"]
 
 # --- 1. Views de Geração e Verificação (Com Schema) ---
 
