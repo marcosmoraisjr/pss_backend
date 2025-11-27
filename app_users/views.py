@@ -5,7 +5,7 @@ Views do app_users — versão definitiva sem BasicAuthentication.
 - Mantém toda a lógica de avatar, ETag, Content-Disposition e cache.
 - Corrige o queryset do GroupViewSet para retornar Group.objects.
 - CORREÇÃO SWAGGER: O GroupViewSet agora tem todos os seus métodos decorados com
-  @swagger_auto_schema(tags=["👥 Grupos"]) para forçar o agrupamento em português.
+  @swagger_auto_schema(tags=["Grupos"]) para forçar o agrupamento em português.
 """
 import hashlib
 import os
@@ -129,7 +129,7 @@ class GroupViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     ViewSet para grupos.
     """
     # 🚨 CORREÇÃO: Removendo a propriedade 'swagger_tags' da classe
-    # Não usar: swagger_tags = ["👥 Grupos"] 
+    # Não usar: swagger_tags = ["Grupos"] 
     serializer_class = GroupSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
@@ -138,29 +138,29 @@ class GroupViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
         # Retorna objetos Group corretamente ordenados
         return Group.objects.all().order_by("id")
 
-    # 🚨 CORREÇÃO PRINCIPAL: Decorar TODOS os métodos CRUD para forçar a tag "👥 Grupos"
+    # 🚨 CORREÇÃO PRINCIPAL: Decorar TODOS os métodos CRUD para forçar a tag "Grupos"
 
-    @swagger_auto_schema(tags=["👥 Grupos"], operation_summary="Lista todos os grupos (GET /groups/)")
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Lista todos os grupos (GET /groups/)")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["👥 Grupos"], operation_summary="Cria um novo grupo (POST /groups/)")
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Cria um novo grupo (POST /groups/)")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["👥 Grupos"], operation_summary="Recupera um grupo por ID (GET /groups/{id}/)")
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Recupera um grupo por ID (GET /groups/{id}/)")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["👥 Grupos"], operation_summary="Substitui um grupo por ID (PUT /groups/{id}/)")
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Substitui um grupo por ID (PUT /groups/{id}/)")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["👥 Grupos"], operation_summary="Atualiza parcialmente um grupo (PATCH /groups/{id}/)")
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Atualiza parcialmente um grupo (PATCH /groups/{id}/)")
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["👥 Grupos"], operation_summary="Remove um grupo por ID (DELETE /groups/{id}/)")
+    @swagger_auto_schema(tags=["Grupos"], operation_summary="Remove um grupo por ID (DELETE /groups/{id}/)")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
@@ -219,14 +219,3 @@ class UsersAvatarMeView(DefaultAuthMixin, APIView):
         resp["Cache-Control"] = "max-age=3600, public"
         resp["ETag"] = _etag_for_bytes(b)
         return resp
-
-
-class UsersMeView(DefaultAuthMixin, APIView):
-    """
-    GET /me/ -> retorna os dados do usuário autenticado serializados.
-    """
-    permission_classes = [permissions.IsAuthenticated]
-
-    @swagger_auto_schema(tags=["Autenticação"], operation_summary="xxxObter dados do usuário autenticado (/me) (GET /me/)")
-    def get(self, request):
-        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
