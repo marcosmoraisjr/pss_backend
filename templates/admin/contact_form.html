@@ -1,4 +1,7 @@
 {% extends "admin/base_site.html" %}
+{% load i18n static %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}{% endblock page_title %}
 
 {% block extrastyle %}
 <style>
@@ -14,9 +17,12 @@
 {% endblock %}
 
 {% block breadcrumbs %}
-  <div class="breadcrumbs">
-    <a href="{% url 'admin:index' %}">Início</a> &rsaquo; Contato
-  </div>
+<h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
+<ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Início</a></li>
+  <li class="breadcrumb-item active">{{ title }}</li>
+</ol>
+
 {% endblock %}
 
 {% block content %}
