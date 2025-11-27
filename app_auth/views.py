@@ -13,8 +13,6 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 from rest_framework_simplejwt.serializers import (
-    TokenObtainPairSerializer,
-    TokenRefreshSerializer,
     TokenVerifySerializer,
     TokenBlacklistSerializer,
 )
@@ -24,7 +22,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 
 from app_core.errors.serializer import ErrorResponseSerializer
 from app_core.errors import HttpError
-from app_auth.serializers import CustomTokenObtainPairSerializer, CustomTokenRefreshSerializer, TokenPairResponseSerializer
+from app_auth.serializers import CustomTokenObtainPairSerializer, CustomTokenRefreshSerializer
 from .auth import CompositeAuthentication
 
 from app_users.serializers import UserSerializer  

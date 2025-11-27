@@ -64,7 +64,6 @@ INSTALLED_APPS = [
     "drf_yasg",             # Swagger
     
     "rest_framework_simplejwt",  # JWT Auth
-    "rest_framework_simplejwt.token_blacklist",  # JWT Blacklist
     "whitenoise.runserver_nostatic",  # WhiteNoise para servir arquivos estááticos  
 
     # 4. Apps de Domínio
