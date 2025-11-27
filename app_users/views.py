@@ -219,3 +219,17 @@ class UsersAvatarMeView(DefaultAuthMixin, APIView):
         resp["Cache-Control"] = "max-age=3600, public"
         resp["ETag"] = _etag_for_bytes(b)
         return resp
+<<<<<<< HEAD
+=======
+
+
+class UsersMeView(DefaultAuthMixin, APIView):
+    """
+    GET /me/ -> retorna os dados do usuário autenticado serializados.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @swagger_auto_schema(tags=["🔐 Autenticação"], operation_summary="xxxObter dados do usuário autenticado (/me) (GET /me/)")
+    def get(self, request):
+        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+>>>>>>> 14fe1e8ce6df195631afc3ec9eb2381c753d1fb1

@@ -59,6 +59,7 @@ INSTALLED_APPS = [
       
     # 3. Bibliotecas de Terceiros
     "rest_framework",       # APIs REST/CRUD
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",          # CORS
     "drf_yasg",             # Swagger
     
