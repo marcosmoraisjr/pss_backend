@@ -7,6 +7,7 @@ from . import views
 app_name = "app_users"
 
 router = DefaultRouter()
+router.trailing_slash = "/?" 
 
 # Registra os ViewSets (presume que app_users.views define UserViewSet e GroupViewSet)
 router.register(r"users", views.UserViewSet, basename="users")

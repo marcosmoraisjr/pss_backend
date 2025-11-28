@@ -109,7 +109,7 @@ urlpatterns = [
     path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_orders.urls")),
 
-    path("api/v1/auth/", include("app_auth.urls")),
+    path("api/v1/", include("app_auth.urls")),
 ]
 
 # Em DEBUG sirva media (útil para avatars em dev)
