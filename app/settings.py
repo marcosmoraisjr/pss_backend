@@ -84,7 +84,7 @@ INSTALLED_APPS = [
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                                     # Autenticação personalizada
-    "app_user",                                     # Gestão de usuários
+    "app_users",                                     # Gestão de usuários
     # "app_users.apps.AppUsersConfig",              # Alternativa caso use AppConfig customizado
 ]
 
