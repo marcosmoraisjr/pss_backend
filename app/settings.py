@@ -5,17 +5,19 @@ from dotenv import load_dotenv
 from urllib.parse import urlparse, parse_qsl
 from django.utils.translation import gettext_lazy as _
 
+# ===== 1. Idiomas =====
 LANGUAGES = [
-    ('pt-br', _('Português')),
-    ('en', _('English')),
+    ("pt-br", _("Português")),
+    ("en", _("English")),
 ]
 
-# ===== 1. Carregamento de Ambiente =====
-load_dotenv()
+# ===== 2. Carregamento de Ambiente =====
+# Carrega variáveis do sistema e do arquivo .env na raiz do projeto
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+load_dotenv()                       # tenta carregar do ambiente
+load_dotenv(BASE_DIR / ".env")   # força carregar do arquivo .env
 
-# ===== 2. Helpers =====
+# ===== 3. Helpers =====
 def env_bool(name: str, default: bool) -> bool:
     val = os.getenv(name, str(default))
     return str(val).strip().lower() in {"1", "true", "t", "yes", "y", "on"}
@@ -29,7 +31,7 @@ def _as_str(v):
         return v.decode()
     return v
 
-# ===== 3. Segurança e Hosts =====
+# ===== 4. Segurança e Hosts =====
 SECRET_KEY = os.getenv("SECRET_KEY", "unsafe_dev_key")
 DEBUG = env_bool("DEBUG", True)
 
@@ -44,43 +46,45 @@ CSRF_TRUSTED_ORIGINS = [
 if DEBUG and not CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS = ["http://localhost", "http://127.0.0.1"]
 
-# ===== 4. Application Definition =====
+# ===== 5. Application Definition =====
 INSTALLED_APPS = [
     # 1. Tema/Admin (Jazzmin deve vir antes do admin padrão)
     "jazzmin",
 
     # 2. Apps Django Padrão
-    "django.contrib.admin",
-    "django.contrib.auth",
-    "django.contrib.contenttypes",
-    "django.contrib.sessions",
-    "django.contrib.messages",
-    "django.contrib.staticfiles",
-      
+    "django.contrib.admin",                      # Admin padrão do Django
+    "django.contrib.auth",                       # Sistema de autenticação
+    "django.contrib.contenttypes",               # Tipos de conteúdo (necessário para permissões)
+    "django.contrib.sessions",                   # Controle de sessões
+    "django.contrib.messages",                   # Framework de mensagens
+    "django.contrib.staticfiles",                # Gerenciamento de arquivos estáticos
+
     # 3. Bibliotecas de Terceiros
-    "rest_framework",       # APIs REST/CRUD
-    "rest_framework_simplejwt.token_blacklist",
-    "corsheaders",          # CORS
-    "drf_yasg",             # Swagger
-    
-    "rest_framework_simplejwt",  # JWT Auth
-    "whitenoise.runserver_nostatic",  # WhiteNoise para servir arquivos estááticos  
+    "corsheaders",                               # Controle de CORS
+    "whitenoise.runserver_nostatic",             # WhiteNoise para servir arquivos estáticos
+    "rest_framework",                            # APIs REST/CRUD
+    "rest_framework_simplejwt",                  # JWT Authentication
+    "rest_framework_simplejwt.token_blacklist",  # Blacklist de tokens JWT
+    "drf_yasg",                                  # Documentação Swagger/OpenAPI
 
     # 4. Apps de Domínio
-    "app_dashboard",        # Métricas e gráficos
-    "app_core",             # Configs gerais
-    
+    "app_core",                                  # Configurações gerais e utilitários
+    "app_dashboard",                             # Métricas e gráficos
+    "app_orders",                                # Gestão de pedidos
+    "app_raffles",                               # Gestão de sorteios
+    "app_tickets",                               # Gestão de bilhetes
+
     # 5. Users (Deve ser o último para garantir overrides corretos)
-    "app_auth",             # Autenticação personalizada
-    "app_users.apps.AppUsersConfig",
-    "app_raffles",
-    "app_orders",
+    "app_auth",                                  # Autenticação personalizada
+    "app_users",                                 # Gestão de usuários
+    # "app_users.apps.AppUsersConfig",          # Alternativa caso use AppConfig customizado
 ]
 
+# ===== 6. Middlewares =====
 MIDDLEWARE = [
-    "corsheaders.middleware.CorsMiddleware",
+    "corsheaders.middleware.CorsMiddleware",        # Sempre primeiro para CORS
     "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",  # Logo após Security
+    "whitenoise.middleware.WhiteNoiseMiddleware",   # Logo após Security
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -91,6 +95,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+# ===== 7. URLs / Templates / WSGI =====
 ROOT_URLCONF = "app.urls"
 
 TEMPLATES = [
@@ -112,14 +117,14 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "app.wsgi.application"
 
-# ===== 5. Banco de Dados =====
+# ===== 8. Banco de Dados =====
 tmpPostgres = urlparse(os.getenv("DATABASE_URL", ""))
 
 if tmpPostgres.scheme:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": (tmpPostgres.path.decode() if isinstance(tmpPostgres.path, (bytes, bytearray)) else tmpPostgres.path).lstrip('/'),
+            "NAME": _as_str(tmpPostgres.path).lstrip("/"),
             "USER": _as_str(tmpPostgres.username) or "",
             "PASSWORD": _as_str(tmpPostgres.password) or "",
             "HOST": _as_str(tmpPostgres.hostname) or "",
@@ -136,7 +141,7 @@ else:
         }
     }
 
-# ===== 6. Validação de Senha =====
+# ===== 9. Validação de Senha =====
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -144,7 +149,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-# ===== 7. i18n / Timezone =====
+# ===== 10. i18n / Timezone =====
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Bahia"
 USE_I18N = True
@@ -154,7 +159,7 @@ USE_L10N = False
 DATE_FORMAT = "d/m/Y"
 DATETIME_FORMAT = "d/m/Y H:i"
 
-# ===== 8. Arquivos Estáticos =====
+# ===== 11. Arquivos Estáticos =====
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
@@ -164,7 +169,7 @@ if _static_dir.exists():
 else:
     STATICFILES_DIRS = []
 
-# ===== 9. Configurações do Jazzmin =====
+# ===== 12. Configurações do Jazzmin =====
 JAZZMIN_SETTINGS = {
     # Branding
     "site_title": "PSS - Administração",
@@ -187,27 +192,25 @@ JAZZMIN_SETTINGS = {
     "usermenu_links": [
         {"name": "Painel Principal", "url": "admin:index", "icon": "fas fa-home"},
         {"name": "Dashboard", "url": "/admin/dashboard/", "icon": "fas fa-chart-line"},
-
-        #{"model": "auth.user"},
-        #{"model": "auth.user"},
-        #{"model": "auth.group"},
-        #  {"name": "Minha Conta", "url": "admin:password_change", "icon": "fas fa-user-cog"},
-        #{"name": "Alterar Senha", "url": "admin:password_change", "icon": "fas fa-key"},
-        #{"name": "Sair", "url": "admin:logout", "icon": "fas fa-sign-out-alt"},
+        # Exemplos comentados (manter conforme sua necessidade)
+        # {"model": "auth.user"},
+        # {"model": "auth.group"},
+        # {"name": "Minha Conta", "url": "admin:password_change", "icon": "fas fa-user-cog"},
+        # {"name": "Alterar Senha", "url": "admin:password_change", "icon": "fas fa-key"},
+        # {"name": "Sair", "url": "admin:logout", "icon": "fas fa-sign-out-alt"},
     ],
 
     # Sidebar e Navegação
     "show_sidebar": True,
     "navigation_expanded": True,
     "hide_apps": ["django.contrib.admin"],
-    #"hide_models": [],
     "hide_models": [
-        "token_blacklist.OutstandingToken", # Oculta Tokens Pendentes (Tokens não utilizados)
-        "token_blacklist.BlacklistedToken", # Oculta Tokens na Lista Negra
+        "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
+        "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
     ],
     "order_with_respect_to": ["admin:index", "app_dashboard", "auth", "app_users"],
-    
-    # Ícones
+
+    # Ícones 
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
@@ -216,54 +219,96 @@ JAZZMIN_SETTINGS = {
         "app_users.CustomUser": "fas fa-user-circle",
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-
+        
+        # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
+        "app_raffles": "fas fa-hand-holding-usd",
+        "app_raffles.Rifa": "fas fa-ticket-alt", 
+        "app_tickets": "fas fa-receipt",
+        "app_tickets.Bilhete": "fas fa-receipt",
+        "app_orders": "fas fa-shopping-cart",
+        "app_orders.Pedido": "fas fa-box-open",
     },
+    
+    # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
+    "app_list": [
+        # 1. Painel Principal (Início)
+        {
+            "name": "Painel Principal",
+            "url": "admin:index",
+            "icon": "fas fa-home",
+            "models": ["admin:index"]
+        },
+        
+        # 2. Dashboard
+        "app_dashboard",
+        
+        # 3. Autenticação e Usuários
+        {
+            "name": "Autenticação e Autorização",
+            "icon": "fas fa-user-shield",
+            "models": [
+                "auth.User",
+                "auth.Group",
+                "app_users.CustomUser", 
+            ]
+        },
+        
+        # 4. GRUPO: App_Raffles (Inclui Rifas e Bilhetes) - AGORA DEVE AGRUPAR
+        {
+            "name": "Gestão de Rifas", 
+            "icon": "fas fa-hand-holding-usd", 
+            "models": [
+                # REFERÊNCIA DO MODELO RIFAS
+                "app_raffles.Rifa",
+                # REFERÊNCIA DO MODELO BILHETES
+                "app_tickets.Bilhete", 
+            ]
+        },
+        
+        # 5. GRUPO: Pedidos - AGORA DEVE EXIBIR CORRETAMENTE
+        {
+            "name": "Gestão de Pedidos", # Renomeia o grupo para mais claro
+            "icon": "fas fa-shopping-cart",
+            "models": [
+                # REFERÊNCIA DO MODELO PEDIDO
+                "app_orders.Pedido",
+            ]
+        },
+        
+        # 6. Utilitários (Apps restantes que podem ter modelos no admin)
+        "app_core", 
+        "app_auth",
+    ],
 
     # UI / UX
-    # IMPORTANTE: Definido como False para evitar erro 500 (NoReverseMatch)
-    "language_chooser": True, 
-    
+    "language_chooser": True,   # IMPORTANTE: Evita erro 500 (NoReverseMatch)
     "default_icon_parents": "fas fa-chevron-circle-right",
     "default_icon_children": "fas fa-circle",
     "related_modal_active": True,
     "use_google_fonts_cdn": True,
     "show_ui_builder": False,
-    
+
     # User Avatar (Defina como None ou um campo do model User ex: 'avatar')
     "user_avatar": "api/v1/avatar/me/",
-    #"user_avatar": "none",
+    # "user_avatar": "none",
 
     # Layout dos Formulários
     "changeform_format": "horizontal_tabs",
-    # As opções de formato que podem ser usadas são:
     "changeform_format_overrides": {
-        #single → Exibe todos os campos em uma única coluna (layout padrão).
-        #horizontal_tabs → Organiza os fieldsets em abas horizontais.
-        #vertical_tabs → Organiza os fieldsets em abas verticais (pode ser colapsável).
-        #collapsible → Permite que os fieldsets sejam recolhidos/expandidos.
-        #carousel → Exibe os fieldsets em formato de carrossel (um por vez, com navegação).
-        #accordion → Mostra os fieldsets em estilo acordeão (expansível).
-        "auth.user": "horizontal_tabs", 
-        "auth.group": "horizontal_tabs"
+        "auth.user": "horizontal_tabs",
+        "auth.group": "horizontal_tabs",
     },
-    
+
     "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css, css/custom_fonts.css",
     "custom_js": "js/sidebar.js",
 }
 
 JAZZMIN_UI_TWEAKS = {
-    
-    #"show_ui_builder": True, #ltere temporariamente para True para acessar o construtor UI
-    #"theme": "flatly",         # campeão de popularidade
-    #"theme": "lumen", 
-    #"theme": "litera", 
-    #"theme": "simplex", 
-    #"theme": "cosmo",          # segundo mais utilizado
-    #"theme": "materia", 
-    #"theme": "darkly",         # Favorito dos Desenvolvedores
-    #"theme": "solar", 
-    #"theme": "cyborg", 
-    #"theme": "cerulean",       # Antes da moda do design "Flat", este era o rei. 
+    # Temas sugeridos (comente/descomente conforme necessidade)
+    # "show_ui_builder": True,
+    # "theme": "flatly",
+    # "theme": "cosmo",
+    # "theme": "darkly",
 
     "layout": "sidebar-mini",
     "layout_boxed": False,
@@ -297,7 +342,7 @@ JAZZMIN_UI_TWEAKS = {
     "dark_mode_theme": None,
 }
 
-# ===== 10. DRF / Swagger / API =====
+# ===== 13. DRF / Swagger / API =====
 REST_FRAMEWORK = {
     # Forçar autenticação composta globalmente: Session (sem CSRF) + JWT.
     # Isso garante que requisições sem credenciais recebam 401 (e não 403).
@@ -319,23 +364,23 @@ SWAGGER_SETTINGS = {
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
     "TAGS": [
-        {"name": "🔐 Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},  
+        {"name": "🔐 Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},
         {"name": "👤 Usuários", "description": "Endpoints para manipulação de usuários."},
         {"name": "👥 Grupos", "description": "Endpoints de gerenciamento de permissões."},
         {"name": "🎟️ Rifas", "description": "Rotas relacionadas a rifas."},
         {"name": "🎫 Bilhetes", "description": "Rotas relacionadas a bilhetes."},
-        {"name": "🎫 Pedidos", "description": "Os pedidos que agrupa os bilhetes comprados e vincula ao pagamento."}
-    ]
+        {"name": "🎫 Pedidos", "description": "Os pedidos que agrupa os bilhetes comprados e vincula ao pagamento."},
+    ],
 }
 
-# ===== 11. Auth / Login / URLs =====
+# ===== 14. Auth / Login / URLs =====
 LOGIN_URL = "/admin/login/"
 LOGIN_REDIRECT_URL = "/admin/dashboard/"
 LOGOUT_REDIRECT_URL = "/admin/login/"
 PLATFORM_URL = os.getenv("PLATFORM_URL", "/r/slug_da_rifa?seller_reference")
 DASHBOARD_URL = os.getenv("DASHBOARD_URL", "/r/slug_da_rifa?seller_reference")
 
-# ===== 12. Email =====
+# ===== 15. Email =====
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", os.getenv("EMAIL_HOST_USER", "mmstec@gmail.com"))
 EMAIL_SUBJECT_PREFIX = os.getenv("EMAIL_SUBJECT_PREFIX", "[PSS] ")
 SERVER_EMAIL = os.getenv("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
@@ -350,8 +395,11 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 PASSWORD_RESET_TIMEOUT = int(os.getenv("PASSWORD_RESET_TIMEOUT", "3600"))
 
-# ===== 13. CORS & Session =====
-CORS_ALLOWED_ORIGINS = split_csv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
+# ===== 16. CORS & Session =====
+CORS_ALLOWED_ORIGINS = split_csv(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:5173,https://meu-dominio.com"
+)
 CORS_ALLOW_CREDENTIALS = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -363,7 +411,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 CSRF_COOKIE_SAMESITE = os.getenv("CSRF_COOKIE_SAMESITE", "Lax")
 SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 
-# ===== 14. Segurança (Produção) =====
+# ===== 17. Segurança (Produção) =====
 # Proxy SSL Header (para Nginx/Cloudflare)
 if env_bool("USE_PROXY_SSL_HEADER", False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
