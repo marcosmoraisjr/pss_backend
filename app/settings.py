@@ -201,9 +201,7 @@ JAZZMIN_SETTINGS = {
             "name": "TESTES",
             "children": [
                 {"name": "V1 - Arquivo estático", "url": "csrf_test_v1", "new_tab": True},
-                {"name": "V2 - Template Django",  "url": "csrf_test_v2"},
-                {"name": "V1 - Arquivo estático", "url": "/v1/teste_csrf/", "new_tab": True},
-                {"name": "V2 - Template Django",  "url": "/v2/teste_csrf/"},
+                {"name": "V2 - Template Django",  "url": "csrf_test_v2", "new_tab": True},
             ],
             "icon": "fas fa-vial",
         },
@@ -236,7 +234,7 @@ JAZZMIN_SETTINGS = {
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
         "app_tests_csrf": "fas fa-flask",
-        
+
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
@@ -324,7 +322,7 @@ JAZZMIN_SETTINGS = {
     },
 
     "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css, css/custom_fonts.css",
-    "custom_js": "js/sidebar.js",
+    "custom_js": "js/sidebar.js",    
 }
 
 JAZZMIN_UI_TWEAKS = {
