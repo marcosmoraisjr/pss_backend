@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "app_auth",                                  # Autenticação personalizada
     "app_users",                                 # Gestão de usuários
     # "app_users.apps.AppUsersConfig",          # Alternativa caso use AppConfig customizado
+    "app_tests_csrf",
 ]
 
 # ===== 6. Middlewares =====

@@ -1,0 +1,99 @@
+﻿<!--templates\app_tests_csrf\test_csrf.html/-->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <title>Teste CSRF — app_tests_csrf</title>
+  <style>
+    body { font-family: system-ui,Segoe UI,Roboto; max-width:820px; margin:2rem auto; padding:1rem; }
+    pre { background:#f4f4f4; padding:10px; border:1px solid #ddd; white-space:pre-wrap; }
+    .controls { margin:1rem 0; display:flex; gap:0.5rem; flex-wrap:wrap; }
+    button { padding:0.45rem 0.7rem; border-radius:6px; border:1px solid #ccc; background:#fff; cursor:pointer; }
+    button#btn-start { background:#0ea5a4; color:white; border-color: #0b8382; font-weight:600; }
+    button#btn-post-with { background:#10b981; color:white; border-color:#0b8f61; }
+    button#btn-post-without { background:#ef4444; color:white; border-color:#b31f1f; }
+    button#btn-get-cookie { background:#f3f4f6; color:#111827; border-color:#d1d5db; }
+    button#btn-clear { background:#e5e7eb; color:#111827; border-color:#d1d5db; }
+  </style>
+</head>
+<body>
+  <h2>Teste CSRF — fetch / POST</h2>
+  <p>Abra o DevTools (F12) e veja o log ou use os botões.</p>
+
+  <div class="controls">
+    <button id="btn-start" title="Ir para o início da aplicação">INICIAR</button>
+    <button id="btn-get-cookie" title="Mostrar cookie csrftoken">📌 Mostrar cookie csrftoken</button>
+    <button id="btn-post-with" title="Enviar POST com CSRF">🟢 POST com CSRF</button>
+    <button id="btn-post-without" title="Enviar POST sem CSRF">🔴 POST sem CSRF</button>
+    <button id="btn-clear" title="Limpar log de saída">🧹 LIMPAR</button>
+  </div>
+
+  <pre id="log"></pre>
+
+<script>
+function log(msg){
+  const el = document.getElementById('log');
+  el.textContent += msg + "\n";
+  console.log(msg);
+}
+
+function getCookie(name){
+  const pairs = document.cookie.split(';').map(s => s.trim()).filter(Boolean);
+  for (const p of pairs) {
+    if (p.startsWith(name + '=')) {
+      return decodeURIComponent(p.substring(name.length + 1));
+    }
+  }
+  return null;
+}
+
+async function doPost(sendCsrf){
+  const url = "/app-tests-csrf/test-csrf-endpoint/";
+  const payload = { teste: "ok", ts: Date.now() };
+  const headers = { "Content-Type": "application/json" };
+
+  if (sendCsrf){
+    const token = getCookie('csrftoken');
+    headers['X-CSRFToken'] = token;
+    log("Enviando com X-CSRFToken: " + token);
+  } else {
+    log("Enviando sem X-CSRFToken");
+  }
+
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers,
+      body: JSON.stringify(payload)
+    });
+    log("Status: " + res.status + " " + res.statusText);
+    const txt = await res.text();
+    log("Resposta: " + txt);
+  } catch(e) {
+    log("Erro fetch: " + e);
+  }
+}
+
+document.getElementById('btn-get-cookie').addEventListener('click', () => {
+  log("document.cookie => " + document.cookie);
+  log("csrftoken => " + getCookie('csrftoken'));
+});
+
+document.getElementById('btn-post-with').addEventListener('click', () => doPost(true));
+document.getElementById('btn-post-without').addEventListener('click', () => doPost(false));
+
+// ✅ Botão INICIAR: volta para a raiz da aplicação
+document.getElementById('btn-start').addEventListener('click', () => {
+  window.location.href = "/";
+});
+
+// ✅ Botão LIMPAR: limpa o log (e opcionalmente o console)
+document.getElementById('btn-clear').addEventListener('click', () => {
+  document.getElementById('log').textContent = "";
+  console.clear();
+  log("Log limpo.");
+});
+</script>
+</body>
+</html>

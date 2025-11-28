@@ -18,6 +18,7 @@ from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from rest_framework.permissions import AllowAny
 from drf_yasg.utils import swagger_auto_schema
+from django.views.generic import TemplateView
 
 # Views do dashboard (import direto do app_dashboard)
 from app_dashboard.views import admin_dashboard_view, admin_dashboard_metrics
@@ -110,6 +111,30 @@ urlpatterns = [
     path("api/v1/", include("app_orders.urls")),
 
     path("api/v1/", include("app_auth.urls")),
+
+    path("app-core/", include("app_core.urls")),
+
+    #duas formas para testar csrf
+      
+    # V1: redireciona para o arquivo estático
+    path(
+        "v1/teste_csrf/",
+        RedirectView.as_view(
+            url="/static/app_tests_csrf/test_csrf.html",
+            permanent=False,
+        ),
+        name="csrf_test_v1",
+    ),
+
+    # V2: renderiza o template Django
+    path(
+        "v2/teste_csrf/",
+        TemplateView.as_view(
+            template_name="app_tests_csrf/test_csrf.html",
+        ),
+        name="csrf_test_v2",
+    ),
+   
 ]
 
 # Em DEBUG sirva media (útil para avatars em dev)
