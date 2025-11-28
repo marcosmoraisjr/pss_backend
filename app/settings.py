@@ -197,6 +197,16 @@ JAZZMIN_SETTINGS = {
         {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
+        {
+            "name": "TESTES",
+            "children": [
+                {"name": "V1 - Arquivo estático", "url": "csrf_test_v1", "new_tab": True},
+                {"name": "V2 - Template Django",  "url": "csrf_test_v2"},
+                {"name": "V1 - Arquivo estático", "url": "/v1/teste_csrf/", "new_tab": True},
+                {"name": "V2 - Template Django",  "url": "/v2/teste_csrf/"},
+            ],
+            "icon": "fas fa-vial",
+        },
     ],
 
     # Menu do Usuário
@@ -317,7 +327,7 @@ JAZZMIN_SETTINGS = {
 JAZZMIN_UI_TWEAKS = {
     # Temas sugeridos (comente/descomente conforme necessidade)
     # "show_ui_builder": True,
-    # "theme": "flatly",
+    "theme": "flatly",
     # "theme": "cosmo",
     # "theme": "darkly",
 

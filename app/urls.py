@@ -115,7 +115,7 @@ urlpatterns = [
     path("app-core/", include("app_core.urls")),
 
     #duas formas para testar csrf
-      
+    path("app-tests-csrf/", include("app_tests_csrf.urls")),  
     # V1: redireciona para o arquivo estático
     path(
         "v1/teste_csrf/",
