@@ -81,7 +81,7 @@ INSTALLED_APPS = [
     "app_dashboard",                             # Métricas e gráficos
     "app_orders",                                # Gestão de pedidos
     "app_raffles",                               # Gestão de sorteios
-    "app_tickets",                               # Gestão de bilhetes (Adicionado o app_tickets aqui)
+    "app_tickets",                               # Gestão de bilhetes
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                                  # Autenticação personalizada
@@ -220,7 +220,7 @@ JAZZMIN_SETTINGS = {
     ],
     "order_with_respect_to": ["admin:index", "app_dashboard", "auth", "app_users"],
 
-    # Ícones (CORRIGIDO/COMPLEMENTADO)
+    # Ícones 
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
@@ -239,10 +239,9 @@ JAZZMIN_SETTINGS = {
         "app_orders.Pedido": "fas fa-box-open",
     },
     
-    # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO DEFINITIVA)
-    # Define a ordem e o agrupamento no menu lateral.
+    # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
     "app_list": [
-        # Link para o Painel Principal
+        # 1. Painel Principal (Início)
         {
             "name": "Painel Principal",
             "url": "admin:index",
@@ -250,44 +249,45 @@ JAZZMIN_SETTINGS = {
             "models": ["admin:index"]
         },
         
-        # Dashboard
+        # 2. Dashboard
         "app_dashboard",
         
-        # GRUPO 1: Autenticação e Usuários
+        # 3. Autenticação e Usuários
         {
-            "app": "auth", # Usa o app "auth" como base para permissões
             "name": "Autenticação e Autorização",
             "icon": "fas fa-user-shield",
             "models": [
                 "auth.User",
                 "auth.Group",
-                "app_users", # Inclui todos os modelos do app_users
-                "app_auth", # Inclui todos os modelos do app_auth
+                "app_users.CustomUser", 
             ]
         },
         
-        # GRUPO 2: Sorteios e Bilhetes (App_Raffles + App_Tickets) - Agrupamento Desejado
+        # 4. GRUPO: App_Raffles (Inclui Rifas e Bilhetes) - AGORA DEVE AGRUPAR
         {
-            "name": "App_Raffles", # Nome do Grupo (usado como título principal)
-            "icon": "fas fa-hand-holding-usd", # Ícone do Grupo
+            "name": "Gestão de Rifas", 
+            "icon": "fas fa-hand-holding-usd", 
             "models": [
-                # Modelos agrupados (usando o nome da classe do Model)
-                {"model": "app_raffles.Rifa", "name": "Rifas"},
-                {"model": "app_tickets.Bilhete", "name": "Bilhetes"},
+                # REFERÊNCIA DO MODELO RIFAS
+                "app_raffles.Rifa",
+                # REFERÊNCIA DO MODELO BILHETES
+                "app_tickets.Bilhete", 
             ]
         },
         
-        # GRUPO 3: Pedidos
+        # 5. GRUPO: Pedidos - AGORA DEVE EXIBIR CORRETAMENTE
         {
-            "name": "Pedidos", 
+            "name": "Gestão de Pedidos", # Renomeia o grupo para mais claro
             "icon": "fas fa-shopping-cart",
             "models": [
-                "app_orders.Pedido", # Assumindo Pedido é o modelo principal em app_orders
+                # REFERÊNCIA DO MODELO PEDIDO
+                "app_orders.Pedido",
             ]
         },
         
-        # Apps utilitários (se houver outros que não precisam de agrupamento/renomeação)
+        # 6. Utilitários (Apps restantes que podem ter modelos no admin)
         "app_core", 
+        "app_auth",
     ],
 
     # UI / UX
