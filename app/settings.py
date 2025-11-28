@@ -72,7 +72,6 @@ INSTALLED_APPS = [
     "app_dashboard",                             # Métricas e gráficos
     "app_orders",                                # Gestão de pedidos
     "app_raffles",                               # Gestão de sorteios
-    "app_tickets",                               # Gestão de bilhetes
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                                  # Autenticação personalizada
