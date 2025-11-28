@@ -33,17 +33,16 @@ def _as_str(v):
 SECRET_KEY = os.getenv("SECRET_KEY", "unsafe_dev_key")
 DEBUG = env_bool("DEBUG", True)
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", ".vercel.app"]
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,.vercel.app").split(",") if h.strip()]
 
-# CSRF_TRUSTED_ORIGINS
-_csrf = split_csv(
-    "CSRF_TRUSTED_ORIGINS",
-    "http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://127.0.0.1:3000",
-)
-CSRF_TRUSTED_ORIGINS = [o.rstrip("/") for o in _csrf]
+_csrf = os.getenv("CSRF_TRUSTED_ORIGINS", "https://*.vercel.app")
+CSRF_TRUSTED_ORIGINS = [
+    f"https://{d.strip()}" if not d.startswith("https://") else d.strip()
+    for d in _csrf.split(",") if d.strip()
+]
 # Fallback amigável para DEV
 if DEBUG and not CSRF_TRUSTED_ORIGINS:
-    CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1"]
+    CSRF_TRUSTED_ORIGINS = ["http://localhost", "http://127.0.0.1"]
 
 # ===== 4. Application Definition =====
 INSTALLED_APPS = [
@@ -86,7 +85,6 @@ MIDDLEWARE = [
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "app_core.middleware.ApiExceptionMiddleware",
-    "app_core.middleware.DisableCSRFMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
