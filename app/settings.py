@@ -14,7 +14,7 @@ LANGUAGES = [
 # ===== 2. Carregamento de Ambiente =====
 # Carrega variáveis do sistema e do arquivo .env na raiz do projeto
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv()                    # tenta carregar do ambiente
+load_dotenv()                       # tenta carregar do ambiente
 load_dotenv(BASE_DIR / ".env")   # força carregar do arquivo .env
 
 # ===== 3. Helpers =====
@@ -61,31 +61,32 @@ INSTALLED_APPS = [
     "jazzmin",
 
     # 2. Apps Django Padrão
-    "django.contrib.admin",                         # Admin padrão do Django
-    "django.contrib.auth",                          # Sistema de autenticação
-    "django.contrib.contenttypes",                  # Tipos de conteúdo (necessário para permissões)
-    "django.contrib.sessions",                      # Controle de sessões
-    "django.contrib.messages",                      # Framework de mensagens
-    "django.contrib.staticfiles",                   # Gerenciamento de arquivos estáticos
+    "django.contrib.admin",                      # Admin padrão do Django
+    "django.contrib.auth",                       # Sistema de autenticação
+    "django.contrib.contenttypes",               # Tipos de conteúdo (necessário para permissões)
+    "django.contrib.sessions",                   # Controle de sessões
+    "django.contrib.messages",                   # Framework de mensagens
+    "django.contrib.staticfiles",                # Gerenciamento de arquivos estáticos
 
     # 3. Bibliotecas de Terceiros
-    "corsheaders",                                  # Controle de CORS
-    "whitenoise.runserver_nostatic",                # WhiteNoise para servir arquivos estáticos
-    "rest_framework",                               # APIs REST/CRUD
-    "rest_framework_simplejwt",                     # JWT Authentication
-    "rest_framework_simplejwt.token_blacklist",     # Blacklist de tokens JWT
-    "drf_yasg",                                     # Documentação Swagger/OpenAPI
+    "corsheaders",                               # Controle de CORS
+    "whitenoise.runserver_nostatic",             # WhiteNoise para servir arquivos estáticos
+    "rest_framework",                            # APIs REST/CRUD
+    "rest_framework_simplejwt",                  # JWT Authentication
+    "rest_framework_simplejwt.token_blacklist",  # Blacklist de tokens JWT
+    "drf_yasg",                                  # Documentação Swagger/OpenAPI
 
     # 4. Apps de Domínio
-    "app_core",                                     # Configurações gerais e utilitários
-    "app_dashboard",                                # Métricas e gráficos
-    "app_orders",                                   # Gestão de pedidos
-    "app_raffles",                                  # Gestão de sorteios
+    "app_core",                                  # Configurações gerais e utilitários
+    "app_dashboard",                             # Métricas e gráficos
+    "app_orders",                                # Gestão de pedidos
+    "app_raffles",                               # Gestão de sorteios
+    "app_tickets",                               # Gestão de bilhetes (Adicionado o app_tickets aqui)
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
-    "app_auth",                                     # Autenticação personalizada
-    "app_users",                                     # Gestão de usuários
-    # "app_users.apps.AppUsersConfig",              # Alternativa caso use AppConfig customizado
+    "app_auth",                                  # Autenticação personalizada
+    "app_users",                                 # Gestão de usuários
+    # "app_users.apps.AppUsersConfig",          # Alternativa caso use AppConfig customizado
 ]
 
 # ===== 6. Middlewares =====
@@ -219,7 +220,7 @@ JAZZMIN_SETTINGS = {
     ],
     "order_with_respect_to": ["admin:index", "app_dashboard", "auth", "app_users"],
 
-    # Ícones
+    # Ícones (CORRIGIDO/COMPLEMENTADO)
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
@@ -228,10 +229,69 @@ JAZZMIN_SETTINGS = {
         "app_users.CustomUser": "fas fa-user-circle",
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
+        
+        # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
+        "app_raffles": "fas fa-hand-holding-usd",
+        "app_raffles.Rifa": "fas fa-ticket-alt", 
+        "app_tickets": "fas fa-receipt",
+        "app_tickets.Bilhete": "fas fa-receipt",
+        "app_orders": "fas fa-shopping-cart",
+        "app_orders.Pedido": "fas fa-box-open",
     },
+    
+    # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO DEFINITIVA)
+    # Define a ordem e o agrupamento no menu lateral.
+    "app_list": [
+        # Link para o Painel Principal
+        {
+            "name": "Painel Principal",
+            "url": "admin:index",
+            "icon": "fas fa-home",
+            "models": ["admin:index"]
+        },
+        
+        # Dashboard
+        "app_dashboard",
+        
+        # GRUPO 1: Autenticação e Usuários
+        {
+            "app": "auth", # Usa o app "auth" como base para permissões
+            "name": "Autenticação e Autorização",
+            "icon": "fas fa-user-shield",
+            "models": [
+                "auth.User",
+                "auth.Group",
+                "app_users", # Inclui todos os modelos do app_users
+                "app_auth", # Inclui todos os modelos do app_auth
+            ]
+        },
+        
+        # GRUPO 2: Sorteios e Bilhetes (App_Raffles + App_Tickets) - Agrupamento Desejado
+        {
+            "name": "App_Raffles", # Nome do Grupo (usado como título principal)
+            "icon": "fas fa-hand-holding-usd", # Ícone do Grupo
+            "models": [
+                # Modelos agrupados (usando o nome da classe do Model)
+                {"model": "app_raffles.Rifa", "name": "Rifas"},
+                {"model": "app_tickets.Bilhete", "name": "Bilhetes"},
+            ]
+        },
+        
+        # GRUPO 3: Pedidos
+        {
+            "name": "Pedidos", 
+            "icon": "fas fa-shopping-cart",
+            "models": [
+                "app_orders.Pedido", # Assumindo Pedido é o modelo principal em app_orders
+            ]
+        },
+        
+        # Apps utilitários (se houver outros que não precisam de agrupamento/renomeação)
+        "app_core", 
+    ],
 
     # UI / UX
-    "language_chooser": True,  # IMPORTANTE: Evita erro 500 (NoReverseMatch)
+    "language_chooser": True,   # IMPORTANTE: Evita erro 500 (NoReverseMatch)
     "default_icon_parents": "fas fa-chevron-circle-right",
     "default_icon_children": "fas fa-circle",
     "related_modal_active": True,
