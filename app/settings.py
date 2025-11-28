@@ -229,17 +229,19 @@ JAZZMIN_SETTINGS = {
         "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
         "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
     ],
-    "order_with_respect_to": ["admin:index", "app_dashboard", "auth", "app_users"],
+    "order_with_respect_to": ["admin:index", "app_dashboard", "app_users"],
 
     # Ícones 
     "icons": {
+        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
+        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
+        "app_tests_csrf": "fas fa-flask",
+        
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
         "app_dashboard": "fas fa-chart-line",
         "app_users.CustomUser": "fas fa-user-circle",
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
         
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-hand-holding-usd",
@@ -248,6 +250,7 @@ JAZZMIN_SETTINGS = {
         "app_tickets.Bilhete": "fas fa-receipt",
         "app_orders": "fas fa-shopping-cart",
         "app_orders.Pedido": "fas fa-box-open",
+        
     },
     
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
