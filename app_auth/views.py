@@ -1,5 +1,4 @@
 from typing import Any
-import re
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
@@ -23,16 +22,10 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 
 from app_core.errors.serializer import ErrorResponseSerializer
 from app_core.errors import HttpError
-from app_auth.serializers import (
-    AuthSessionSerializer,
-    CustomTokenObtainPairSerializer,
-    CustomTokenRefreshSerializer,
-    build_auth_session_for_user,
-)
+from app_auth.serializers import CustomTokenObtainPairSerializer, CustomTokenRefreshSerializer
 from .auth import CompositeAuthentication
 
-from app_users.serializers import UserResponseSerializer, UserWriteSerializer
-from app_users.models import UserProfile
+from app_users.serializers import UserSerializer  
 
 User = get_user_model()
 
@@ -78,12 +71,35 @@ class AuthViewSet(viewsets.ViewSet):
             required=["email", "password"],
         ),
         responses={
-            200: openapi.Response(
-                description="Sessao iniciada com sucesso.",
-                schema=AuthSessionSerializer,
-            ),
+    200: openapi.Response(
+        description="Tokens gerados com sucesso.",
+        schema=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                "access": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Token de acesso (JWT).",
+                ),
+                "refresh": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Token de refresh (JWT).",
+                ),
+                "access_expires_at": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    format="date-time",
+                    description="Data/hora de expiração do access token (ISO 8601).",
+                ),
+                "refresh_expires_at": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    format="date-time",
+                    description="Data/hora de expiração do refresh token (ISO 8601).",
+                ),
+            },
+            required=["access", "refresh", "access_expires_at", "refresh_expires_at"],
+        ),
+    ),
             401: openapi.Response(
-                description="Credenciais invalidas.",
+                description="Credenciais inválidas.",
                 schema=ErrorResponseSerializer,
             ),
         },
@@ -99,13 +115,7 @@ class AuthViewSet(viewsets.ViewSet):
                 details=serializer.errors,
             )
 
-        payload = {
-            **serializer.validated_data,
-            "user": UserResponseSerializer(serializer.user).data,
-        }
-
-        out = AuthSessionSerializer(payload)
-        return Response(out.data, status=status.HTTP_200_OK)
+        return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
 
     @swagger_auto_schema(
@@ -206,7 +216,7 @@ class AuthViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Token válido. Dados da sessão retornados.",
-                schema=UserResponseSerializer,
+                schema=UserSerializer,
             ),
             401: openapi.Response(
                 description="Token inválido ou expirado.",
@@ -247,7 +257,7 @@ class AuthViewSet(viewsets.ViewSet):
                 details={"user_id": str(user_id)},
             )
 
-        out = UserResponseSerializer(user)
+        out = UserSerializer(user)
         return Response(out.data, status=status.HTTP_200_OK)
 
 
@@ -314,11 +324,11 @@ class AuthViewSet(viewsets.ViewSet):
             "- `last_name` (opcional)\n"
         ),
         tags=["Autenticação"],
-        request_body=UserWriteSerializer,
+        request_body=UserSerializer,
         responses={
             201: openapi.Response(
-                description="Usuario criado com sucesso e autenticado.",
-                schema=AuthSessionSerializer,
+                description="Usuário criado com sucesso.",
+                schema=UserSerializer,
             ),
             400: openapi.Response(
                 description="Erro de validação dos dados de registro.",
@@ -328,43 +338,16 @@ class AuthViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=["post"], url_path="register")
     def register(self, request: Request) -> Response:
-        serializer = UserWriteSerializer(data=request.data)
-        serializer.is_valid()
-
-        errors = dict(serializer.errors)
-
-        username = serializer.validated_data.get("username") or request.data.get("username")
-        if username and "username" not in errors:
-            if User.objects.filter(username=username).exists():
-                errors.setdefault("username", []).append("Username já está em uso.")
-
-        email = serializer.validated_data.get("email") or request.data.get("email")
-        if email and "email" not in errors:
-            if User.objects.filter(email=email).exists():
-                errors.setdefault("email", []).append("Este Email já está em uso.")
-
-        cpf_raw = serializer.validated_data.get("cpf") or request.data.get("cpf")
-        if cpf_raw and "cpf" not in errors:
-            cpf_digits = re.sub(r"\D", "", cpf_raw)
-            if UserProfile.objects.filter(cpf=cpf_digits).exists():
-                errors.setdefault("cpf", []).append("CPF já está em uso.")
-
-        if errors:
+        serializer = UserSerializer(data=request.data)
+        if not serializer.is_valid():
             raise HttpError.bad_request(
-                message="Erro de validacao ao registrar usuario",
+                message="Erro de validação ao registrar usuário",
                 code="invalid_user_data",
-                details=errors,
+                details=serializer.errors,
             )
 
         user = serializer.save()
-
-        session = build_auth_session_for_user(user)
-        payload = {
-            **session,
-            "user": UserResponseSerializer(user).data,
-        }
-
-        out = AuthSessionSerializer(payload)
+        out = UserSerializer(user)
         return Response(out.data, status=status.HTTP_201_CREATED)
 
 
@@ -382,7 +365,7 @@ class AuthViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Dados do usuário retornados com sucesso.",
-                schema=UserResponseSerializer,
+                schema=UserSerializer,
             ),
             401: openapi.Response(
                 description="Usuário não autenticado.",
@@ -401,5 +384,5 @@ class AuthViewSet(viewsets.ViewSet):
                 details={},
             )
 
-        serializer = UserResponseSerializer(user)
+        serializer = UserSerializer(user)
         return Response(serializer.data, status=status.HTTP_200_OK)

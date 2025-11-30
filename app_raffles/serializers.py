@@ -1,9 +1,8 @@
 from rest_framework import serializers
 
+from app_raffles.models import Raffle
 from app_raffles.models import RaffleImage
 from app_raffles.models import RaffleSeller
-
-from app_raffles.models import Raffle
 
 
 class RaffleCreateUpdateSerializer(serializers.ModelSerializer):
@@ -24,19 +23,16 @@ class RaffleCreateUpdateSerializer(serializers.ModelSerializer):
             "max_tickets_per_user",
             "status",
         ]
-        
-class RaffleImageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = RaffleImage
-        fields = [
-            "id",
-            "image",
-            "is_cover",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = ["id", "created_at", "updated_at"]
-        
+
+
+class RaffleImageSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    image = serializers.ImageField()
+    is_cover = serializers.BooleanField()
+    created_at = serializers.DateTimeField()
+    updated_at = serializers.DateTimeField()
+
+
 class RaffleImageCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = RaffleImage
@@ -45,27 +41,23 @@ class RaffleImageCreateSerializer(serializers.ModelSerializer):
             "is_cover",
         ]
 
-class RaffleSerializer(serializers.ModelSerializer):
-    images = RaffleImageSerializer(many=True, read_only=True)
 
-    class Meta:
-        model = Raffle
-        fields = [
-            "id",
-            "title",
-            "description",
-            "slug",
-            "ticket_price",
-            "max_tickets",
-            "max_tickets_per_user",
-            "status",
-            "created_at",
-            "updated_at",
-            "images",
-        ]
-        read_only_fields = ["id", "slug", "created_at", "updated_at"]
-        
-        
+class RaffleSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    title = serializers.CharField()
+    description = serializers.CharField(allow_blank=True)
+    slug = serializers.SlugField()
+    ticket_price = serializers.IntegerField()
+    max_tickets = serializers.IntegerField()
+    max_tickets_per_user = serializers.IntegerField(allow_null=True)
+    status = serializers.ChoiceField(choices=Raffle.Status.choices)
+    created_at = serializers.DateTimeField()
+    updated_at = serializers.DateTimeField()
+    participants_count = serializers.IntegerField()
+    tickets_sold = serializers.IntegerField()
+    images = RaffleImageSerializer(many=True)
+
+
 class RaffleSellerSerializer(serializers.ModelSerializer):
     seller_name = serializers.SerializerMethodField()
 

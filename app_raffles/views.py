@@ -1,17 +1,20 @@
 from typing import Optional
+
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.decorators import action
-from drf_yasg.utils import swagger_auto_schema
+
 from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 
 from .models import Raffle, RaffleSeller
 from .serializers import (
-    RaffleImageCreateSerializer,
-    RaffleSerializer,
     RaffleCreateUpdateSerializer,
+    RaffleImageCreateSerializer,
     RaffleImageSerializer,
+    RaffleSerializer,
     RaffleSellerSerializer,
     RaffleSellerCreateSerializer,
 )
@@ -38,6 +41,13 @@ from app_core.errors import HttpError
 
 
 class RaffleViewSet(viewsets.ViewSet):
+    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action in ["list", "retrieve"]:
+            return [AllowAny()]
+        return [permission() for permission in self.permission_classes]
+
     @swagger_auto_schema(
         operation_id="listRaffles",
         operation_summary="Listar rifas",

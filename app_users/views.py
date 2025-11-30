@@ -22,7 +22,7 @@ from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema # Import Essencial
 
 from .models import Avatar
-from .serializers import UserResponseSerializer, UserWriteSerializer, GroupSerializer
+from .serializers import UserSerializer, GroupSerializer
 
 # Import do mixin de autenticação composto (CompositeAuthentication via DefaultAuthMixin)
 from app_auth.auth import DefaultAuthMixin
@@ -82,19 +82,9 @@ class UserViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     """
     # MANTIDO: O decorator é aplicado em cada método abaixo.
     # Removida a propriedade 'swagger_tags' da classe, pois o decorator a substitui.
-    serializer_class = UserResponseSerializer
+    serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
-
-    def get_serializer_class(self):
-        try:
-            action = self.action
-        except Exception:
-            action = None
-
-        if action in ("create", "update", "partial_update"):
-            return UserWriteSerializer
-        return UserResponseSerializer
 
     def get_queryset(self):
         try:
@@ -113,48 +103,21 @@ class UserViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(
-        tags=["Usuários"],
-        operation_summary="Cria um novo usuário (POST /users/)",
-        request_body=UserWriteSerializer,
-        responses={201: UserResponseSerializer},
-    )
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Cria um novo usuário (POST /users/)")
     def create(self, request, *args, **kwargs):
-        serializer = UserWriteSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        out = UserResponseSerializer(user)
-        headers = self.get_success_headers(out.data)
-        return Response(out.data, status=status.HTTP_201_CREATED, headers=headers)
+        return super().create(request, *args, **kwargs)
 
     @swagger_auto_schema(tags=["Usuários"], operation_summary="Recupera um usuário por ID (GET /users/{id}/)")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(
-        tags=["Usuários"],
-        operation_summary="Substitui um usuário por ID (PUT /users/{id}/)",
-        request_body=UserWriteSerializer,
-        responses={200: UserResponseSerializer},
-    )
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Substitui um usuário por ID (PUT /users/{id}/)")
     def update(self, request, *args, **kwargs):
-        partial = kwargs.pop("partial", False)
-        instance = self.get_object()
-        serializer = UserWriteSerializer(instance, data=request.data, partial=partial)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        out = UserResponseSerializer(user)
-        return Response(out.data, status=status.HTTP_200_OK)
+        return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(
-        tags=["Usuários"],
-        operation_summary="Atualiza parcialmente um usuário (PATCH /users/{id}/)",
-        request_body=UserWriteSerializer,
-        responses={200: UserResponseSerializer},
-    )
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Atualiza parcialmente um usuário (PATCH /users/{id}/)")
     def partial_update(self, request, *args, **kwargs):
-        kwargs["partial"] = True
-        return self.update(request, *args, **kwargs)
+        return super().partial_update(request, *args, **kwargs)
 
     @swagger_auto_schema(tags=["Usuários"], operation_summary="Remove um usuário por ID (DELETE /users/{id}/)")
     def destroy(self, request, *args, **kwargs):

@@ -4,7 +4,6 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.contrib import admin
 from django.utils.html import format_html
-from django.core.validators import RegexValidator
 
 User = get_user_model()
 
@@ -51,23 +50,6 @@ class Avatar(models.Model):
         except Exception:
             # 3. Em caso de erro na resolução de URL, retorna o fallback estático
             return default_html
-
-cpf_validator = RegexValidator(
-    regex=r"^\d{11}$", message="CPF must have exactly 11 digits (numbers only)."
-)
-
-
-class UserProfile(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
-    cpf = models.CharField("CPF", max_length=11, unique=True, validators=[cpf_validator])
-
-    class Meta:
-        db_table = "app_user_profile"
-        verbose_name = "Perfil de Usuário"
-        verbose_name_plural = "Perfis de Usuários"
-
-    def __str__(self):
-        return f"Perfil de {self.user.username}"
 
 # -------------------------------------------------------------------------
 # Perfil adicional para os grupos do Django (sem tocar nas tabelas auth)
