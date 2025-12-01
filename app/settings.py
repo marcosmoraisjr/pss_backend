@@ -182,7 +182,21 @@ JAZZMIN_SETTINGS = {
     # Menus Superiores
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
+        
+        {
+            "name": "Dashboard", 
+            "url": "app_dashboard:dash1",
+            "icon": "fas fa-chart-line",
+            "new_tab": False,
+        },
+        
+        #{
+        #    "name": "Dash2",
+        #    "url": "app_dashboard:dash2", 
+        #    "icon": "fas fa-chart-line",
+        #    "target_blank": False,
+        #},
+
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
     ],
@@ -190,7 +204,9 @@ JAZZMIN_SETTINGS = {
     # Menu do Usuário
     "usermenu_links": [
         {"name": "Painel Principal", "url": "admin:index", "icon": "fas fa-home"},
-        {"name": "Dashboard", "url": "/admin/dashboard/", "icon": "fas fa-chart-line"},
+        {"name": "Dashboard", "url": "app_dashboard:dash1", "icon": "fas fa-chart-line"},
+        #{"name": "Dashboard2", "url": "app_dashboard:dash2", "icon": "fas fa-chart-line"},
+
         # Exemplos comentados (manter conforme sua necessidade)
         # {"model": "auth.user"},
         # {"model": "auth.group"},
@@ -288,8 +304,8 @@ JAZZMIN_SETTINGS = {
     "show_ui_builder": False,
 
     # User Avatar (Defina como None ou um campo do model User ex: 'avatar')
-    "user_avatar": "api/v1/avatar/me/",
-    # "user_avatar": "none",
+    #"user_avatar": "api/v1/avatar/me/",
+    "user_avatar": "none",
 
     # Layout dos Formulários
     "changeform_format": "horizontal_tabs",
@@ -374,7 +390,7 @@ SWAGGER_SETTINGS = {
 
 # ===== 14. Auth / Login / URLs =====
 LOGIN_URL = "/admin/login/"
-LOGIN_REDIRECT_URL = "/admin/dashboard/"
+LOGIN_REDIRECT_URL = "/admin/dashboard/dash1/"
 LOGOUT_REDIRECT_URL = "/admin/login/"
 PLATFORM_URL = os.getenv("PLATFORM_URL", "/r/slug_da_rifa?seller_reference")
 DASHBOARD_URL = os.getenv("DASHBOARD_URL", "/r/slug_da_rifa?seller_reference")

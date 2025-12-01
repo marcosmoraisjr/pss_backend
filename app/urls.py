@@ -1,3 +1,4 @@
+# app/urls.py (PRINCIPAL - COMPLETO E CORRIGIDO)
 """
 URLConf principal do projeto.
 Inclui:
@@ -18,9 +19,10 @@ from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from rest_framework.permissions import AllowAny
 from drf_yasg.utils import swagger_auto_schema
+from django.views.generic import TemplateView
 
-# Views do dashboard (import direto do app_dashboard)
-from app_dashboard.views import admin_dashboard_view, admin_dashboard_metrics
+# Views do dashboard (Importar todas as views do app_dashboard usadas fora do include)
+from app_dashboard.views import dashboard1_view, dashboard2_view
 
 # views de suporte do admin (contato)
 from app_users.views_contact import contato_suporte_admin
@@ -67,16 +69,11 @@ urlpatterns = [
 
     # Página de contato do admin
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
-
-    # Dashboard do admin (inclui urls do app_dashboard via include para que namespace funcione)
     path("admin/dashboard/", include("app_dashboard.urls", namespace="app_dashboard")),
-
     # Admin padrão
     path("admin/", admin.site.urls),
-
     # i18n (set_language)
     path("i18n/", include("django.conf.urls.i18n")),
-
     # Accounts padrão (web session/password reset)
     path("accounts/", include("django.contrib.auth.urls")),
 
@@ -108,8 +105,11 @@ urlpatterns = [
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_orders.urls")),
-
     path("api/v1/", include("app_auth.urls")),
+    path("app-core/", include("app_core.urls")),
+
+    
+    
 ]
 
 # Em DEBUG sirva media (útil para avatars em dev)
