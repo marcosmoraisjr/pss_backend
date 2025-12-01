@@ -1,5 +1,6 @@
 # app_dashboard/views.py
 from django.shortcuts import render
+from django.contrib import admin
 from django.http import JsonResponse
 from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
@@ -29,76 +30,18 @@ def find_admin_changelist_for_modelname_substrings(*substrings):
     return None
 
 @staff_member_required
-def dashboard2_view(request):
-    return render(request, 'app_dashboard/dashboard2.html', {})
-
-@staff_member_required
 def dashboard1_view(request):
-    return render(request, 'app_dashboard/dashboard1.html', {})
-
-@staff_member_required
-def admin_dashboard_view(request):
     ctx = admin.site.each_context(request)
-
-    # Resolve URL do endpoint de métricas (tentar namespace primeiro)
-    try:
-        metrics_url = reverse("app_dashboard:admin_dashboard_metrics")
-    except NoReverseMatch:
-        try:
-            metrics_url = reverse("admin_dashboard_metrics")
-        except NoReverseMatch:
-            metrics_url = "/admin/dashboard/metrics/"
-
-
-    # Pega as últimas ações do admin (LogEntry)
-    try:
-        recent_actions = (
-            LogEntry.objects
-            .select_related("user", "content_type")
-            .order_by("-action_time")[:12]
-        )
-    except Exception:
-        # Se LogEntry não estiver pronta (por causa de migrações ou startup),
-        # evite falhar e retorne uma lista vazia.
-        recent_actions = []
-
-    ctx.update({
-        "title": "Dashboard",
-        "subtitle": "Visão geral do sistema",
-        "site_title": getattr(admin.site, 'site_title', "PSS"),
-        "site_header": getattr(admin.site, 'site_header', "Porto Seguro da Sorte"),
-        "metrics_url": metrics_url,
-        "recent_actions": recent_actions,
-        # Você pode adicionar URLs de atalho aqui se precisar, como
-        # "new_users_url": find_admin_changelist_for_modelname_substrings("user"),
-    })
-    
-    # CORREÇÃO CRÍTICA: Mudar o caminho do template para o local correto
-    # Se você quiser que o caminho /admin/dashboard/ use o seu dashboard1.html customizado:
-    return render(request, "app_dashboard/dashboard1.html", ctx) # <-- APONTA PARA app_dashboard/templates/app_dashboard/dashboard1.html
+    ctx["title"] = "Dashboard1"
+    return render(request, "app_dashboard/dashboard1.html", ctx)
 
 @staff_member_required
-def dashboard_completo_view(request):
-    """
-    Renderiza o dashboard completo (usando o mesmo dashboard1.html, ou outro template se for diferente).
-    URL: /admin/dashboard/completo/
-    """
-    # A lógica deve ser similar ao admin_dashboard_view, se você estiver usando o layout do admin.
+def dashboard2_view(request):
     ctx = admin.site.each_context(request)
-    ctx.update({
-        "title": "Dashboard Completo",
-        "subtitle": "Visualização aprofundada",
-    })
-    
-    # Neste caso, vamos renderizar o template 'dashboard1.html' ou 'dashboard2.html' novamente,
-    # dependendo de qual template você quer que seja o "completo".
-    # Vou assumir que você quer usar o dashboard1.html para essa rota também.
-    return render(request, 'app_dashboard/dashboard1.html', ctx)
+    ctx["title"] = "Dashboard 2"
+    return render(request, "app_dashboard/dashboard2.html", ctx)
 
 
-# NOTE: A view admin_dashboard_metrics não precisa de correção, pois não chama render().
-@staff_member_required
-def admin_dashboard_metrics(request):
     # Sua lógica de métricas (função que retorna JSON)
     # Tentei inferir o que você pode estar fazendo, mas vou usar um retorno simples.
     

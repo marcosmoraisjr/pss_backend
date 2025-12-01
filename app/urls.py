@@ -22,7 +22,7 @@ from drf_yasg.utils import swagger_auto_schema
 from django.views.generic import TemplateView
 
 # Views do dashboard (Importar todas as views do app_dashboard usadas fora do include)
-from app_dashboard.views import admin_dashboard_view, admin_dashboard_metrics, dashboard1_view, dashboard2_view, dashboard_completo_view
+from app_dashboard.views import dashboard1_view, dashboard2_view
 
 # views de suporte do admin (contato)
 from app_users.views_contact import contato_suporte_admin
@@ -69,15 +69,11 @@ urlpatterns = [
 
     # Página de contato do admin
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
-
     path("admin/dashboard/", include("app_dashboard.urls", namespace="app_dashboard")),
-
     # Admin padrão
     path("admin/", admin.site.urls),
-
     # i18n (set_language)
     path("i18n/", include("django.conf.urls.i18n")),
-
     # Accounts padrão (web session/password reset)
     path("accounts/", include("django.contrib.auth.urls")),
 
