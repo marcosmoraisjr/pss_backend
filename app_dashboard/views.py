@@ -10,15 +10,6 @@ from django.utils import timezone
 # imports para queries/agregações seguras
 from django.db.models import Count, Q
 
-@staff_member_required
-def meu_dashboard_view(request):
-    """
-    Renderiza o dashboard simples (dashboard2.html).
-    URL: /admin/dashboard/dash/
-    """
-    # CORREÇÃO: Usar o caminho do template dentro do app
-    return render(request, 'app_dashboard/dashboard2.html', {})
-
 def find_admin_changelist_for_modelname_substrings(*substrings):
     """
     Procura no admin.site._registry um model cujo model_name ou app_label contenha
@@ -38,11 +29,15 @@ def find_admin_changelist_for_modelname_substrings(*substrings):
     return None
 
 @staff_member_required
+def dashboard2_view(request):
+    return render(request, 'app_dashboard/dashboard2.html', {})
+
+@staff_member_required
+def dashboard1_view(request):
+    return render(request, 'app_dashboard/dashboard1.html', {})
+
+@staff_member_required
 def admin_dashboard_view(request):
-    """
-    Renderiza o dashboard principal.
-    URL: /admin/dashboard/
-    """
     ctx = admin.site.each_context(request)
 
     # Resolve URL do endpoint de métricas (tentar namespace primeiro)

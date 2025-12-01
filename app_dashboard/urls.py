@@ -2,7 +2,7 @@
 from django.urls import path
 # As views dependem dos models. A importação delas aqui é segura,
 # pois o módulo urls.py só é importado após o App Registry estar pronto (pelo app/urls.py).
-from .views import meu_dashboard_view, dashboard_completo_view, admin_dashboard_view, admin_dashboard_metrics
+from .views import dashboard2_view, dashboard1_view, dashboard_completo_view, admin_dashboard_view, admin_dashboard_metrics
 
 app_name = "app_dashboard"
 
@@ -17,5 +17,8 @@ urlpatterns = [
     path("completo/", dashboard_completo_view, name="dashboard_completo"),
     
     # 4. Rota Simples (URL: /admin/dashboard/dash/)
-    path("dash/", meu_dashboard_view, name="dash_simples"),
+    path("dash1/", dashboard1_view, name="dash1"),
+
+    # 5. Rota Simples (URL: /admin/dashboard/dash/)
+    path("dash2/", dashboard2_view, name="dash2"),
 ]

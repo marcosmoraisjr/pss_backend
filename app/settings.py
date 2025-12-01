@@ -195,14 +195,24 @@ JAZZMIN_SETTINGS = {
     
     # Menus Superiores
     "topmenu_links": [
+        
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "Dash1", "url": "/admin/dashboard/", "new_tab": False},
+        
+        {
+            "name": "Dash1", 
+            "url": "app_dashboard:dash1",
+            #"url": "/admin/dashboard/", 
+            "icon": "fas fa-chart-line",
+            "new_tab": False,
+        },
+        
         {
             "name": "Dash2",
-            "url": "app_dashboard:dash_simples", # Nome corrigido para refletir a URL real
+            "url": "app_dashboard:dash2", 
             "icon": "fas fa-chart-line",
             "target_blank": False,
         },
+
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
         
@@ -232,7 +242,9 @@ JAZZMIN_SETTINGS = {
     # Menu do Usuário
     "usermenu_links": [
         {"name": "Painel Principal", "url": "admin:index", "icon": "fas fa-home"},
-        {"name": "Dashboard", "url": "app_dashboard:dash_simples", "icon": "fas fa-chart-line"},
+        {"name": "Dashboard1", "url": "app_dashboard:dash1", "icon": "fas fa-chart-line"},
+        {"name": "Dashboard2", "url": "app_dashboard:dash2", "icon": "fas fa-chart-line"},
+        
         # Exemplos comentados (manter conforme sua necessidade)
         # {"model": "auth.user"},
         # {"model": "auth.group"},

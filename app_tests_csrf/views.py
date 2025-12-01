@@ -16,7 +16,7 @@ def test_csrf_endpoint(request):
         "post_data": body_text
     })
 
-def meu_dashboard_view(request):
+def dashboard2_view(request):
     # Lógica necessária para o dashboard
     # Certifique-se de que o template está em 'templates/app_dashboard/dashboard2.html'
     return render(request, 'app_dashboard/dashboard2.html', {})

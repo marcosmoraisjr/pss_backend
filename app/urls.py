@@ -22,7 +22,7 @@ from drf_yasg.utils import swagger_auto_schema
 from django.views.generic import TemplateView
 
 # Views do dashboard (Importar todas as views do app_dashboard usadas fora do include)
-from app_dashboard.views import admin_dashboard_view, admin_dashboard_metrics, meu_dashboard_view, dashboard_completo_view
+from app_dashboard.views import admin_dashboard_view, admin_dashboard_metrics, dashboard1_view, dashboard2_view, dashboard_completo_view
 
 # views de suporte do admin (contato)
 from app_users.views_contact import contato_suporte_admin
@@ -70,8 +70,6 @@ urlpatterns = [
     # Página de contato do admin
     path("admin/contato/", contato_suporte_admin, name="admin_contato"),
 
-    # Dashboard do admin (INCLUSÃO ÚNICA E CORRETA)
-    # Rota base: /admin/dashboard/ que usa as URLs definidas em app_dashboard.urls
     path("admin/dashboard/", include("app_dashboard.urls", namespace="app_dashboard")),
 
     # Admin padrão
@@ -111,18 +109,12 @@ urlpatterns = [
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_orders.urls")),
-
     path("api/v1/", include("app_auth.urls")),
-
     path("app-core/", include("app_core.urls")),
 
-    # REMOVIDAS INCLUSÕES DUPLICADAS
-    # path('meus-dashboards/', include('app_dashboard.urls', namespace='app_dashboard')), 
-    # path('meu-dashboard/', include('app_dashboard.urls')),
-    
     #duas formas para testar csrf
     path("app-tests-csrf/", include("app_tests_csrf.urls")),  
-    # V1: redireciona para o arquivo estático
+    
     path(
         "v1/teste_csrf/",
         RedirectView.as_view(
