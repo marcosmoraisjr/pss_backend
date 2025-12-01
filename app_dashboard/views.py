@@ -10,7 +10,14 @@ from django.utils import timezone
 # imports para queries/agregações seguras
 from django.db.models import Count, Q
 
-
+@staff_member_required
+def meu_dashboard_view(request):
+    """
+    Renderiza o dashboard simples (dashboard2.html).
+    URL: /admin/dashboard/dash/
+    """
+    # CORREÇÃO: Usar o caminho do template dentro do app
+    return render(request, 'app_dashboard/dashboard2.html', {})
 
 def find_admin_changelist_for_modelname_substrings(*substrings):
     """
@@ -30,12 +37,11 @@ def find_admin_changelist_for_modelname_substrings(*substrings):
                     continue
     return None
 
-
 @staff_member_required
 def admin_dashboard_view(request):
     """
-    Renderiza o dashboard dentro do layout do admin.
-    Adiciona 'recent_actions' ao contexto para o include admin/includes/recent_actions.html.
+    Renderiza o dashboard principal.
+    URL: /admin/dashboard/
     """
     ctx = admin.site.each_context(request)
 
@@ -57,6 +63,8 @@ def admin_dashboard_view(request):
             .order_by("-action_time")[:12]
         )
     except Exception:
+        # Se LogEntry não estiver pronta (por causa de migrações ou startup),
+        # evite falhar e retorne uma lista vazia.
         recent_actions = []
 
     ctx.update({
@@ -66,12 +74,70 @@ def admin_dashboard_view(request):
         "site_header": getattr(admin.site, 'site_header', "Porto Seguro da Sorte"),
         "metrics_url": metrics_url,
         "recent_actions": recent_actions,
-        "now": timezone.now(),
+        # Você pode adicionar URLs de atalho aqui se precisar, como
+        # "new_users_url": find_admin_changelist_for_modelname_substrings("user"),
     })
-    return render(request, "admin/dashboard.html", ctx)
-
+    
+    # CORREÇÃO CRÍTICA: Mudar o caminho do template para o local correto
+    # Se você quiser que o caminho /admin/dashboard/ use o seu dashboard1.html customizado:
+    return render(request, "app_dashboard/dashboard1.html", ctx) # <-- APONTA PARA app_dashboard/templates/app_dashboard/dashboard1.html
 
 @staff_member_required
-def admin_dashboard_metrics(request):
+def dashboard_completo_view(request):
+    """
+    Renderiza o dashboard completo (usando o mesmo dashboard1.html, ou outro template se for diferente).
+    URL: /admin/dashboard/completo/
+    """
+    # A lógica deve ser similar ao admin_dashboard_view, se você estiver usando o layout do admin.
+    ctx = admin.site.each_context(request)
+    ctx.update({
+        "title": "Dashboard Completo",
+        "subtitle": "Visualização aprofundada",
+    })
+    
+    # Neste caso, vamos renderizar o template 'dashboard1.html' ou 'dashboard2.html' novamente,
+    # dependendo de qual template você quer que seja o "completo".
+    # Vou assumir que você quer usar o dashboard1.html para essa rota também.
+    return render(request, 'app_dashboard/dashboard1.html', ctx)
 
-    return JsonResponse()
+
+# NOTE: A view admin_dashboard_metrics não precisa de correção, pois não chama render().
+@staff_member_required
+def admin_dashboard_metrics(request):
+    # Sua lógica de métricas (função que retorna JSON)
+    # Tentei inferir o que você pode estar fazendo, mas vou usar um retorno simples.
+    
+    # Você deve obter ou criar o Model que armazena suas estatísticas
+    # Exemplo: Importar Model da sua app_raffles ou app_users
+    
+    # Exemplo de lógica (APENAS UM PLACEHOLDER)
+    try:
+        # Importações dentro da função são menos perigosas, mas melhor
+        # seria ter a referência ao modelo globalmente se for seguro.
+        # Não posso importar modelos aqui, pois não tenho seu código.
+        # Supondo que você tem um modelo Raffle (app_raffles) e User (app_users)
+        
+        # Total de usuários
+        # from app_users.models import User 
+        # total_users = User.objects.count()
+
+        # Total de rifas ativas
+        # from app_raffles.models import Raffle
+        # active_raffles = Raffle.objects.filter(status='active').count()
+
+        data = {
+            "total_users": 1000, # Valor mockado
+            "active_raffles": 5, # Valor mockado
+            "last_login_avg": 7, # Valor mockado (média de dias)
+            "updated_at": timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+
+    except Exception as e:
+        print(f"Erro ao calcular métricas: {e}")
+        data = {
+            "error": "Erro ao carregar dados",
+            "details": str(e)
+        }
+        return JsonResponse(data, status=500)
+    
+    return JsonResponse(data)

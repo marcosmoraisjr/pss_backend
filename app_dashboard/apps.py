@@ -1,4 +1,4 @@
-# app_dashboard/apps.py
+# app_dashboard/apps.py (COMPLETO E CORRIGIDO)
 from django.apps import AppConfig
 
 
@@ -6,19 +6,11 @@ class AppDashboardConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "app_dashboard"
     verbose_name = "Métricas"
-
+    
     def ready(self):
         """
-        Lugar seguro para executar importações que dependem do app registry.
-        NÃO importe modelos no nível do módulo deste arquivo. Se precisar
-        registrar signals ou executar inicialização que dependa de modelos,
-        importe-os aqui (dentro deste método).
+        Lugar seguro para executar inicializações que dependem do App Registry.
+        Não insira importações de views ou models aqui, a menos que sejam usadas
+        apenas dentro deste método e não no nível do módulo.
         """
-
-        # Exemplo de import seguro (descomente se realmente precisar):
-        # from django.contrib.admin.models import LogEntry   # OK aqui, se precisar apenas importar
-        # from . import signals  # importar signals que registram handlers
-
-        # Se você quiser executar alguma ação que use modelos, faça aqui.
-        # Evite consultas pesadas — isso é chamado toda vez que o Django inicia.
         return

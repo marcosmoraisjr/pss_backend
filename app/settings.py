@@ -86,7 +86,7 @@ INSTALLED_APPS = [
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                                  # Autenticação personalizada
     "app_users",                                 # Gestão de usuários
-    # "app_users.apps.AppUsersConfig",          # Alternativa caso use AppConfig customizado
+    # "app_users.apps.AppUsersConfig",           # Alternativa caso use AppConfig customizado
     "app_tests_csrf",
 ]
 
@@ -191,14 +191,36 @@ JAZZMIN_SETTINGS = {
     "site_icon": "img/logoapp.ico",
     "copyright": "Porto Seguro da Sorte",
 
+    "search_model": ["auth.User", "auth.Group"],
+    
     # Menus Superiores
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "Dashboard", "url": "/admin/dashboard/", "new_tab": False},
+        {"name": "Dash1", "url": "/admin/dashboard/", "new_tab": False},
+        {
+            "name": "Dash2",
+            "url": "app_dashboard:dash_simples", # Nome corrigido para refletir a URL real
+            "icon": "fas fa-chart-line",
+            "target_blank": False,
+        },
         {"name": "Contato", "url": "/admin/contato/", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
+        
+        {"name": "v1/Test", "url": "csrf_test_v1", "icon": "fas fa-book", "target_blank": True},
+        {"name": "v2/Test", "url": "csrf_test_v2", "icon": "fas fa-book", "target_blank": True},
+        
+        
+        
         {
-            "name": "TESTES",
+            "name": "Testes",
+            "icon": "fas fa-vial",
+            "children": [
+                {"name": "V1", "url": "csrf_test_v1"},
+                {"name": "V2", "url": "csrf_test_v2"},
+            ],
+        },
+        {
+            "name": "Testes CSRF",
             "children": [
                 {"name": "V1 - Arquivo estático", "url": "csrf_test_v1", "new_tab": True},
                 {"name": "V2 - Template Django",  "url": "csrf_test_v2", "new_tab": True},
@@ -210,7 +232,7 @@ JAZZMIN_SETTINGS = {
     # Menu do Usuário
     "usermenu_links": [
         {"name": "Painel Principal", "url": "admin:index", "icon": "fas fa-home"},
-        {"name": "Dashboard", "url": "/admin/dashboard/", "icon": "fas fa-chart-line"},
+        {"name": "Dashboard", "url": "app_dashboard:dash_simples", "icon": "fas fa-chart-line"},
         # Exemplos comentados (manter conforme sua necessidade)
         # {"model": "auth.user"},
         # {"model": "auth.group"},
@@ -320,8 +342,11 @@ JAZZMIN_SETTINGS = {
         "auth.user": "horizontal_tabs",
         "auth.group": "horizontal_tabs",
     },
-
-    "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css, css/custom_fonts.css",
+     "custom_css": [
+        "css/jazzmin_custom.css",
+        "css/jazzmin_login.css",
+        "css/custom_fonts.css",
+    ],
     "custom_js": "js/sidebar.js",    
 }
 
