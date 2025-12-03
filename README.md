@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 52 (AUTO-INCREMENTO)
-Data de Atualização..: 26/11/2025 10:33:11
+Versão...............: 53 (AUTO-INCREMENTO)
+Data de Atualização..: 03/12/2025 10:55:17
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -118,7 +118,7 @@ app_webhooks (opicioal)
 ```
 📂 pss_backend
 ├── 📄 .env.example
-├── 📄 .env_modelo
+├── 📄 .tools
 ├── 📂 .vscode
 │   └── 📄 settings.json
 ├── 📄 APP_ESTRUTURA_MODELO_ANDRADE_OLHA.md
@@ -127,26 +127,32 @@ app_webhooks (opicioal)
 ├── 🗂️ app
 ├── 📂 app_auth
 │   └── 🗂️ migrations
+├── 📂 app_company
+│   ├── 📄 app_company_diagramaER.txt
+│   ├── 🗂️ migrations
+│   └── 📂 templates
+│       └── 📂 app_company
+│           ├── 📄 company_detail.html
+│           └── 📄 company_form.html
 ├── 📂 app_core
 │   ├── 🗂️ errors
 │   ├── 📂 management
 │   │   └── 🗂️ commands
 │   └── 🗂️ migrations
 ├── 📂 app_dashboard
-│   └── 🗂️ migrations
+│   ├── 🗂️ migrations
+│   └── 📂 templates
+│       └── 📂 app_dashboard
+│           ├── 📄 dashboard1.html
+│           └── 📄 dashboard2.html
 ├── 📂 app_orders
-│   └── 🗂️ migrations
+│   ├── 🗂️ migrations
+│   └── 🗂️ services
 ├── 📂 app_raffles
 │   ├── 🗂️ migrations
-│   ├── 📄 sql_update_total_revenue.pgsql
-│   ├── 📂 templates
-│   │   └── 📂 admin
-│   │       └── 📂 app_raffles
-│   │           └── 📂 raffle
-│   │               └── 📄 change_list.html
-│   └── 📄 teste.txt
-├── 📂 app_tickets
-│   └── 🗂️ migrations
+│   ├── 🗂️ models
+│   ├── 🗂️ services
+│   └── 🗂️ templates
 ├── 📂 app_users
 │   ├── 📄 lista de gupos.txt
 │   ├── 🗂️ migrations
@@ -178,16 +184,22 @@ app_webhooks (opicioal)
 │   └── 📄 grafico_loc_extensoes.png
 ├── 📂 raffles
 │   ├── 📂 2025
-│   │   └── 📂 11
-│   │       ├── 📄 JACA_2025.jpg
-│   │       ├── 📄 JACA_2025_67GepUX.jpg
-│   │       ├── 📄 WhatsApp_Image_2025-11-05_at_13.41.30.jpeg
-│   │       ├── 📄 combi.jpg
-│   │       ├── 📄 imagem1.png
-│   │       ├── 📄 imagem1_6muxYzH.png
-│   │       ├── 📄 imagem1_ZNeY4Ll.png
-│   │       ├── 📄 wallpaper-civic.jpg
-│   │       └── 📄 wallpaper-civic_ksosoto.jpg
+│   │   ├── 📂 11
+│   │   │   ├── 🗂️ 25
+│   │   │   ├── 📄 JACA_2025.jpg
+│   │   │   ├── 📄 JACA_2025_67GepUX.jpg
+│   │   │   ├── 📄 WhatsApp_Image_2025-11-05_at_13.41.30.jpeg
+│   │   │   ├── 📄 combi.jpg
+│   │   │   ├── 📄 imagem1.png
+│   │   │   ├── 📄 imagem1_6muxYzH.png
+│   │   │   ├── 📄 imagem1_ZNeY4Ll.png
+│   │   │   ├── 📄 wallpaper-civic.jpg
+│   │   │   └── 📄 wallpaper-civic_ksosoto.jpg
+│   │   └── 📂 12
+│   │       └── 📂 03
+│   │           ├── 📄 civic.jpg
+│   │           ├── 📄 ilha1.png
+│   │           └── 📄 moto.png
 │   ├── 📂 8
 │   │   ├── 📄 imagem1.png
 │   │   └── 📄 imagem2.png
@@ -196,6 +208,9 @@ app_webhooks (opicioal)
 ├── 📄 report_test.txt
 ├── 📄 requirements.txt
 ├── 📂 static
+│   ├── 📂 admin
+│   │   └── 📂 js
+│   │       └── 📄 raffle_ticket_price_mask.js
 │   ├── 📂 app_raffles
 │   │   ├── 📄 raffle_price_mask.js
 │   │   └── 📄 raffle_suggest.js
@@ -285,6 +300,7 @@ app_webhooks (opicioal)
 │   │       ├── 📄 popup_response.js
 │   │       ├── 📄 prepopulate.js
 │   │       ├── 📄 prepopulate_init.js
+│   │       ├── 📄 raffle_ticket_price_mask.js
 │   │       ├── 📄 theme.js
 │   │       ├── 📄 unusable_password_field.js
 │   │       ├── 📄 urlify.js
@@ -570,7 +586,6 @@ app_webhooks (opicioal)
 │   ├── 📄 404.html
 │   ├── 📂 admin
 │   │   ├── 📄 contact_form.html
-│   │   ├── 📄 dashboard.html
 │   │   ├── 📄 login.html
 │   │   ├── 📄 password_reset_link.html
 │   │   └── 📄 user_menu.html
