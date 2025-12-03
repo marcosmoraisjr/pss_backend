@@ -92,6 +92,7 @@ urlpatterns = [
         ),
         name="schema-json",
     ),
+
     path(
         "api/v1/swagger/",
         swagger_auto_schema(method="get", tags=["📑 Documentação"], operation_summary="Swagger UI")(
@@ -101,14 +102,12 @@ urlpatterns = [
     ),
 
     # Inclui as urls reais da API (repetimos aqui para garantir funcionamento em runtime)
+    path("api/v1/", include("app_company.api_urls")),
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_orders.urls")),
     path("api/v1/", include("app_auth.urls")),
-    path("app-core/", include("app_core.urls")),
-
-    
     
 ]
 
