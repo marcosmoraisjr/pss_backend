@@ -36,6 +36,7 @@ API_PATTERNS = [
     path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_orders.urls")),
     path("api/v1/", include("app_auth.urls")),
+    path("api/v1/metrics/", include("app_metrics.urls")),
 ]
 
 # ---------------------------------------------------------------
