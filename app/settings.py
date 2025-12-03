@@ -247,52 +247,51 @@ JAZZMIN_SETTINGS = {
     
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
     "app_list": [
-        # 1. Painel Principal (Início)
         {
             "name": "Painel Principal",
             "url": "admin:index",
             "icon": "fas fa-home",
             "models": ["admin:index"]
         },
-        
-        # 2. Dashboard
+
         "app_dashboard",
-        
-        # 3. Autenticação e Usuários
+
         {
             "name": "Autenticação e Autorização",
             "icon": "fas fa-user-shield",
             "models": [
                 "auth.User",
                 "auth.Group",
-                "app_users.CustomUser", 
+                "app_users.CustomUser",
             ]
         },
-        
-        # 4. GRUPO: App_Raffles (Inclui Rifas e Bilhetes) - AGORA DEVE AGRUPAR
+
         {
-            "name": "Gestão de Rifas", 
-            "icon": "fas fa-hand-holding-usd", 
+            "name": "Gestão de Rifas",
+            "icon": "fas fa-hand-holding-usd",
             "models": [
-                # REFERÊNCIA DO MODELO RIFAS
                 "app_raffles.Rifa",
-                # REFERÊNCIA DO MODELO BILHETES
-                "app_tickets.Bilhete", 
+                "app_tickets.Bilhete",
             ]
         },
-        
-        # 5. GRUPO: Pedidos - AGORA DEVE EXIBIR CORRETAMENTE
+
         {
-            "name": "Gestão de Pedidos", # Renomeia o grupo para mais claro
+            "name": "Gestão de Pedidos",
             "icon": "fas fa-shopping-cart",
             "models": [
-                # REFERÊNCIA DO MODELO PEDIDO
                 "app_orders.Pedido",
             ]
         },
-        
-        # 6. Utilitários (Apps restantes que podem ter modelos no admin)
-        "app_core", 
+
+        {
+            "name": "Gestão da Empresa",
+            "icon": "fas fa-building",
+            "models": [
+                "app_company.Company",   # modelo do seu app_company
+            ]
+        },
+
+        "app_core",
         "app_auth",
     ],
 
