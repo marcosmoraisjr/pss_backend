@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "app_dashboard",                             # Métricas e gráficos
     "app_orders",                                # Gestão de pedidos
     "app_raffles",                               # Gestão de sorteios
+    'app_company',                               # Gestão da empersa dona do sistema de rifa
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                                  # Autenticação personalizada
@@ -227,15 +228,15 @@ JAZZMIN_SETTINGS = {
 
     # Ícones 
     "icons": {
+        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
+        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
+        
+        "app_company": "fas fa-building",   # Ícone de empresa
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
         "app_dashboard": "fas fa-chart-line",
         "app_users.CustomUser": "fas fa-user-circle",
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-        
-        # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-hand-holding-usd",
         "app_raffles.Rifa": "fas fa-ticket-alt", 
         "app_tickets": "fas fa-receipt",
@@ -304,8 +305,8 @@ JAZZMIN_SETTINGS = {
     "show_ui_builder": False,
 
     # User Avatar (Defina como None ou um campo do model User ex: 'avatar')
-    #"user_avatar": "api/v1/avatar/me/",
-    "user_avatar": "none",
+    "user_avatar": "api/v1/avatar/me/",
+    #"user_avatar": "none",
 
     # Layout dos Formulários
     "changeform_format": "horizontal_tabs",

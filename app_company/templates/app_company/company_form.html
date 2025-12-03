@@ -1,0 +1,20 @@
+<!-- templates/app_company/company_form.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Criar Empresa</title>
+</head>
+<body>
+  <h1>Criar Empresa</h1>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <p>
+      <label for="id_logo_file">Logo:</label>
+      <input type="file" name="logo_file" id="id_logo_file" accept="image/*">
+    </p>
+    <button type="submit">Salvar</button>
+  </form>
+</body>
+</html>
