@@ -4,6 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse, parse_qsl
 from django.utils.translation import gettext_lazy as _
+from datetime import timedelta
 
 # ===== 1. Idiomas =====
 LANGUAGES = [
@@ -64,7 +65,6 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",             # WhiteNoise para servir arquivos estáticos
     "rest_framework",                            # APIs REST/CRUD
     "rest_framework_simplejwt",                  # JWT Authentication
-    "rest_framework_simplejwt.token_blacklist",  # Blacklist de tokens JWT
     "drf_yasg",                                  # Documentação Swagger/OpenAPI
 
     # 4. Apps de Domínio
@@ -373,11 +373,33 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "app_core.errors.custom_exception_handler",
 }
 
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(days=7),   # ⬅️ Expiração do access token
+
+    "ROTATE_REFRESH_TOKENS": False,
+    "BLACKLIST_AFTER_ROTATION": False,
+    "SIGNING_KEY": SECRET_KEY,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "AUTH_TOKEN_CLASSES": ("rest_framework_simplejwt.tokens.AccessToken",),
+}
+
+
 SWAGGER_SETTINGS = {
     "USE_SESSION_AUTH": True,
     "LOGIN_URL": "/admin/login/",
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
+
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "Authorization",
+            "description": "JWT Authorization header. Use: Bearer <token>",
+        }
+    },
+
     "TAGS": [
         {"name": "🔐 Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},
         {"name": "👤 Usuários", "description": "Endpoints para manipulação de usuários."},
@@ -387,6 +409,7 @@ SWAGGER_SETTINGS = {
         {"name": "🎫 Pedidos", "description": "Os pedidos que agrupa os bilhetes comprados e vincula ao pagamento."},
     ],
 }
+
 
 # ===== 14. Auth / Login / URLs =====
 LOGIN_URL = "/admin/login/"

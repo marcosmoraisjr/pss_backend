@@ -22,7 +22,7 @@ from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema # Import Essencial
 
 from .models import Avatar
-from .serializers import UserSerializer, GroupSerializer
+from .serializers import UserSerializer, GroupSerializer, UserReadSerializer, UserUpdateSerializer
 
 # Import do mixin de autenticação composto (CompositeAuthentication via DefaultAuthMixin)
 from app_auth.auth import DefaultAuthMixin
@@ -80,9 +80,6 @@ class UserViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
     - Usa DefaultAuthMixin para garantir Session (sem CSRF falso) + JWT.
     - permission_classes: IsAuthenticated
     """
-    # MANTIDO: O decorator é aplicado em cada método abaixo.
-    # Removida a propriedade 'swagger_tags' da classe, pois o decorator a substitui.
-    serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
 
@@ -92,34 +89,39 @@ class UserViewSet(DefaultAuthMixin, viewsets.ModelViewSet):
         except Exception:
             action = None
 
-        # list() retorna apenas usuários ativos (is_active=True)
         if action == "list":
-            return User.objects.filter(is_active=True).order_by("id")
-        # demais ações usam queryset completo (para lookup funcionar em admin/testes)
-        return User.objects.all().order_by("id")
+            return User.objects.filter(is_active=True).select_related("profile").order_by("id")
+        return User.objects.select_related("profile").all().order_by("id")
 
-    # Decorators para o Swagger — (MANTIDOS como estavam)
+    def get_serializer_class(self):
+        # 🔁 Leitura: lista e retrieve -> não retornam password
+        if self.action in ["list", "retrieve"]:
+            return UserReadSerializer
+
+        # ✏️ Update/PATCH: só podem editar first_name e last_name
+        if self.action in ["update", "partial_update"]:
+            return UserUpdateSerializer
+
+        # 🆕 Create: usa serializer completo com password, cpf, etc.
+        return UserSerializer
+
     @swagger_auto_schema(tags=["Usuários"], operation_summary="Lista todos os usuários ativos")
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Cria um novo usuário (POST /users/)")
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Cria um novo usuário")
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Recupera um usuário por ID (GET /users/{id}/)")
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Recupera um usuário por ID")
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Substitui um usuário por ID (PUT /users/{id}/)")
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Atualiza um usuário por ID")
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Atualiza parcialmente um usuário (PATCH /users/{id}/)")
-    def partial_update(self, request, *args, **kwargs):
-        return super().partial_update(request, *args, **kwargs)
-
-    @swagger_auto_schema(tags=["Usuários"], operation_summary="Remove um usuário por ID (DELETE /users/{id}/)")
+    @swagger_auto_schema(tags=["Usuários"], operation_summary="Remove um usuário por ID")
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
 
