@@ -47,7 +47,7 @@ class CompanyAdmin(admin.ModelAdmin):
         ('Contato', {'fields': ('email', 'phone', 'website')}),
         ('Endereço', {'fields': ('street', 'number', 'complement', 'neighborhood', 'city', 'state', 'postal_code', 'country')}),
         ('Logo', {'fields': ('logo_file', 'logo_filename', 'logo_content_type', 'logo_size', 'logo_preview')}),
-        ('Metadados', {'fields': ('notes', 'created_at', 'updated_at', 'deleted_at')}),
+        ('Informações Complementares', {'fields': ('notes', 'created_at', 'updated_at', 'deleted_at')}),
     )
 
     # --------------------------------------------------------

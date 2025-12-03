@@ -8,6 +8,7 @@ erDiagram
         varchar website
         varchar email
         varchar phone
+        varchar whastapp
         varchar street
         varchar number
         varchar complement
