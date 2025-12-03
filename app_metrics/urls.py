@@ -1,7 +1,7 @@
-# app_metrics/urls.py
-from django.urls import path
-from .views import ActiveRafflesView
+from rest_framework.routers import DefaultRouter
+from .views import MetricsViewSet
 
-urlpatterns = [
-    path("active-raffles/", ActiveRafflesView.as_view(), name="metrics-active-raffles"),
-]
+router = DefaultRouter()
+router.register(r"", MetricsViewSet, basename="metrics")
+
+urlpatterns = router.urls

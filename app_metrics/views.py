@@ -1,53 +1,94 @@
-# app_metrics/views.py
-from django.apps import apps
-from rest_framework.views import APIView
-from rest_framework.response import Response
+from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
+from .metrics_service import (
+    count_active_raffles,
+    count_finished_raffles,
+    count_canceled_raffles,
+    count_draft_raffles,
+)
 
-class ActiveRafflesView(APIView):
-    permission_classes = (AllowAny,)
+
+class MetricsViewSet(viewsets.ViewSet):
+    permission_classes = [AllowAny]
 
     @swagger_auto_schema(
-        operation_id="isActive",
-        operation_summary="Número de rifas ativas",
-        operation_description="Lista rifas ativas",
+        operation_id="getActiveRafflesCount",
+        operation_summary="Quantidade de rifas ativas",
+        operation_description="Retorna o número total de rifas com status `active`.",
         tags=["Métricas"],
         responses={
-            200: openapi.Schema(
-                type=openapi.TYPE_OBJECT,
-                properties={
-                    "active_raffles": openapi.Schema(type=openapi.TYPE_INTEGER)
-                },
-            )
+            200: openapi.Response(
+                description="Contagem retornada com sucesso.",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"active_raffles": openapi.Schema(type=openapi.TYPE_INTEGER)},
+                ),
+            ),
         },
     )
-    def get(self, request):
-        """
-        Retorna {"active_raffles": <n>} contando rifas ativas em app_raffles.
-        Lógica:
-         - se existir campo booleano `is_active` ou `active` filtra por True
-         - se existir campo `status` filtra por 'active' (case-insensitive)
-         - senão, retorna contagem total como fallback
-        """
-        try:
-            Model = apps.get_model("app_raffles", "Raffle")
-        except LookupError:
-            return Response({"detail": "Modelo app_raffles.Raffle não encontrado."}, status=404)
+    @action(detail=False, methods=["get"], url_path="active-raffles")
+    def active_raffles(self, request):
+        return Response({"active_raffles": count_active_raffles()})
 
-        field_names = [f.name for f in Model._meta.fields]
+    @swagger_auto_schema(
+        operation_id="getFinishedRafflesCount",
+        operation_summary="Quantidade de rifas sorteadas",
+        operation_description="Retorna o número total de rifas com status `finished`.",
+        tags=["Métricas"],
+        responses={
+            200: openapi.Response(
+                description="Contagem retornada com sucesso.",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"finished_raffles": openapi.Schema(type=openapi.TYPE_INTEGER)},
+                ),
+            ),
+        },
+    )
+    @action(detail=False, methods=["get"], url_path="finished-raffles")
+    def finished_raffles(self, request):
+        return Response({"finished_raffles": count_finished_raffles()})
 
-        if "is_active" in field_names:
-            qs = Model.objects.filter(is_active=True)
-        elif "active" in field_names:
-            qs = Model.objects.filter(active=True)
-        elif "status" in field_names:
-            qs = Model.objects.filter(status__iexact="active")
-        else:
-            qs = Model.objects.all()  # fallback: conta tudo
+    @swagger_auto_schema(
+        operation_id="getCanceledRafflesCount",
+        operation_summary="Quantidade de rifas canceladas",
+        operation_description="Retorna o número total de rifas com status `canceled`.",
+        tags=["Métricas"],
+        responses={
+            200: openapi.Response(
+                description="Contagem retornada com sucesso.",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"canceled_raffles": openapi.Schema(type=openapi.TYPE_INTEGER)},
+                ),
+            ),
+        },
+    )
+    @action(detail=False, methods=["get"], url_path="canceled-raffles")
+    def canceled_raffles(self, request):
+        return Response({"canceled_raffles": count_canceled_raffles()})
 
-        count = qs.count()
-        return Response({"active_raffles": count})
+    @swagger_auto_schema(
+        operation_id="getDraftRafflesCount",
+        operation_summary="Quantidade de rifas em rascunho",
+        operation_description="Retorna o número total de rifas com status `draft`.",
+        tags=["Métricas"],
+        responses={
+            200: openapi.Response(
+                description="Contagem retornada com sucesso.",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"draft_raffles": openapi.Schema(type=openapi.TYPE_INTEGER)},
+                ),
+            ),
+        },
+    )
+    @action(detail=False, methods=["get"], url_path="draft-raffles")
+    def draft_raffles(self, request):
+        return Response({"draft_raffles": count_draft_raffles()})
