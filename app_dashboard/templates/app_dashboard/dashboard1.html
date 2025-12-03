@@ -1,13 +1,6 @@
 {% extends "admin/base_site.html" %}
 {% load i18n static %}
-
-{# =========================================================================
-   Dashboard do Admin - app_raffles (organizado e comentado)
-   ========================================================================= #}
-
-{% block title %}Dashboard{% endblock %}
-
-{% block page_title %}{% endblock page_title %}
+{% block page_title %}{{ title }}{% endblock page_title %}
 
 {# ------------------------- Breadcrumbs ------------------------- #}
 {% block breadcrumbs %}
@@ -82,6 +75,31 @@
       </div>
     </div> {# fim LINHA 1 #}
 
+    {# ------------------ LINHA 1B: KPIs (Bilhetes) ------------------ #}
+    <div class="row">
+      <!-- Bilhetes à venda -->
+      <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-success pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-tickets-free">0</h3>
+            <p>Bilhetes à venda</p>
+          </div>
+          <div class="icon"><i class="fas fa-ticket-alt"></i></div>
+        </div>
+      </div>
+
+      <!-- Bilhetes vendidos -->
+      <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-primary pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-tickets-sold">0</h3>
+            <p>Bilhetes vendidos</p>
+          </div>
+          <div class="icon"><i class="fas fa-shopping-cart"></i></div>
+        </div>
+      </div>
+    </div> {# fim LINHA 1B #}
+
     {# ------------------ LINHA 2: Tabela (últimas 5 rifas) + gráficos ------------------ #}
     <div class="row">
       <!-- Tabela: últimas 5 rifas abertas (prioriza ATIVAS) -->
@@ -113,7 +131,9 @@
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
           <div class="card-header"><h3 class="card-title">Rifas por Situação</h3></div>
-          <div class="card-body"><canvas id="chartRifasGeral" height="200"></canvas></div>
+          <div class="card-body chart-body">
+            <canvas id="chartRifasGeral" height="200"></canvas>
+          </div>
         </div>
       </div>
 
@@ -121,7 +141,9 @@
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
         <div class="card h-100 w-100">
           <div class="card-header"><h3 class="card-title">Bilhetes por status (Pizza)</h3></div>
-          <div class="card-body"><canvas id="chartBilhetesPizza" height="200"></canvas></div>
+          <div class="card-body chart-body">
+            <canvas id="chartBilhetesPizza" height="200"></canvas>
+          </div>
         </div>
       </div>
     </div> {# fim LINHA 2 #}
@@ -151,15 +173,30 @@
 
       <!-- Gráficos placeholders -->
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
-        <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Gráfico adicional 1</h3></div><div class="card-body"><canvas id="chartExtra1" height="160"></canvas></div></div>
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Gráfico adicional 1</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartExtra1" height="160"></canvas>
+          </div>
+        </div>
       </div>
 
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
-        <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Gráfico adicional 2</h3></div><div class="card-body"><canvas id="chartExtra2" height="160"></canvas></div></div>
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Gráfico adicional 2</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartExtra2" height="160"></canvas>
+          </div>
+        </div>
       </div>
 
       <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
-        <div class="card h-100 w-100"><div class="card-header"><h3 class="card-title">Bilhetes por status (Barra)</h3></div><div class="card-body"><canvas id="chartBilhetesStatus" height="160"></canvas></div></div>
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Bilhetes por status (Barra)</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartBilhetesStatus" height="160"></canvas>
+          </div>
+        </div>
       </div>
     </div> {# fim LINHA 3 #}
 
@@ -652,13 +689,24 @@
 <style>
   .content-wrapper > .content h1 { margin-left: 0.5rem; padding-top: 0.5rem; }
   .content-wrapper > .content { padding: 1rem 2rem; }
-  .card-body { min-height: 120px; display:flex; align-items:center; justify-content:center; padding:0.75rem; }
+
+  /* card-body padrão deixado para tabelas, etc. */
+  .card-body { padding:0.75rem; }
+
+  /* apenas gráficos centralizados e com altura mínima */
+  .card-body.chart-body {
+    min-height: 120px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
   .card-body canvas { width:100%; height:auto; display:block; }
   #chartRifasGeral, #chartBilhetesPizza, #chartBilhetesStatus { min-height:160px; }
   .table-responsive { max-height:360px; overflow:auto; }
   .row > .col-lg-3, .row > .col-lg-6 { padding-left:0.5rem; padding-right:0.5rem; }
   .small-box.bg-secondary { background-color: #6b7280 !important; color: white; }
-  @media (max-width: 767px) { .card-body { min-height: 80px; } }
+  @media (max-width: 767px) { .card-body.chart-body { min-height: 80px; } }
   /* melhora leitura quando muitas colunas: reduz padding e fonte */
   #tableNearestRaffles th, #tableNearestRaffles td { padding: 4px 6px; font-size: 0.85rem; white-space: nowrap; }
 </style>

@@ -23,6 +23,10 @@ def custom_exception_handler(exc: Exception, context: dict) -> Response:
     if isinstance(exc, HttpError) and response is not None:
         data: dict[str, Any] = dict(exc.detail)
 
+        combined = _stringify_messages(data.get("details"))
+        if combined:
+            data["message"] = combined
+
         if data.get("details") is None:
             data["details"] = _default_details_from_context(context)
 
@@ -78,3 +82,39 @@ def _default_details_from_context(context: dict) -> Optional[dict]:
         "method": request.method,
         "path": path,
     }
+
+
+def _stringify_messages(details: Any) -> Optional[str]:
+    if details is None:
+        return None
+
+    messages: list[str] = []
+
+    def walk(obj: Any) -> None:
+        if obj is None:
+            return
+        if isinstance(obj, str):
+            messages.append(obj)
+            return
+        if isinstance(obj, dict):
+            for val in obj.values():
+                walk(val)
+            return
+        if isinstance(obj, (list, tuple, set)):
+            for val in obj:
+                walk(val)
+            return
+        messages.append(str(obj))
+
+    walk(details)
+    if not messages:
+        return None
+    # Remove duplicates while keeping order
+    seen = set()
+    uniq = []
+    for msg in messages:
+        if msg in seen:
+            continue
+        seen.add(msg)
+        uniq.append(msg)
+    return ", ".join(uniq)

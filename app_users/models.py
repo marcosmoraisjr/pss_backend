@@ -73,3 +73,20 @@ class GroupProfile(models.Model):
 
     def __str__(self):
         return f"Perfil do grupo: {self.group.name}"
+
+
+class UserProfile(models.Model):
+    """
+    Informações extras do usuário que não cabem no modelo padrão.
+    Atualmente só armazena o CPF com unicidade garantida.
+    """
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+    cpf = models.CharField("CPF", max_length=14, unique=True)
+
+    class Meta:
+        db_table = "app_user_profile"
+        verbose_name = "Perfil de Usuário"
+        verbose_name_plural = "Perfis de Usuário"
+
+    def __str__(self):
+        return f"Perfil de {self.user.username}"

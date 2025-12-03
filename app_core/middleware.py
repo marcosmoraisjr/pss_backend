@@ -24,3 +24,13 @@ class ApiExceptionMiddleware(MiddlewareMixin):
             )
 
         return None
+
+
+class ApiExceptionMiddleware(MiddlewareMixin):
+    def __init__(self, get_response=None):
+        self.get_response = get_response
+        super().__init__(get_response)
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        return response

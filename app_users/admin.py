@@ -8,7 +8,7 @@ from django.urls import reverse
 # As importações IntegrityError e transaction não são mais necessárias
 # from django.db import IntegrityError, transaction 
 
-from .models import Avatar, GroupProfile
+from .models import Avatar, GroupProfile, UserProfile
 from .forms import AvatarInlineForm
 
 # =====================================================================
@@ -93,11 +93,25 @@ class AvatarInline(admin.StackedInline):
             Avatar.objects.get_or_create(user=obj)
         return super().get_formset(request, obj, **kwargs)
 
+# Inline para CPF/Perfil
+class UserProfileInline(admin.StackedInline):
+    """Inline simples para CPF."""
+    model = UserProfile
+    can_delete = False
+    verbose_name_plural = "Perfil"
+    fk_name = "user"
+    max_num = 1
+    extra = 1
+    fields = ("cpf",)
+
+    def has_add_permission(self, request, obj=None):
+        return True
+
 
 # 2. Define o Admin customizado para o modelo User (CustomUserAdmin)
 class CustomUserAdmin(UserAdmin):
     list_per_page = 5
-    inlines = (AvatarInline,)
+    inlines = (UserProfileInline, AvatarInline)
 
     # Configuração das colunas para a LISTA de usuários
     list_display = (
@@ -105,6 +119,7 @@ class CustomUserAdmin(UserAdmin):
         'id',
         'username',
         'email',
+        'cpf_display',
         'first_name',
         'last_name',
         'is_staff'
@@ -114,6 +129,7 @@ class CustomUserAdmin(UserAdmin):
     readonly_fields = UserAdmin.readonly_fields + ('id', 'avatar_preview_in_general', 'avatar_list_display')
 
     # MÉTODO: Exibe a imagem na lista (List View - 32x32)
+    # Exibe o avatar na aba Geral (64x64)
     @admin.display(description="Avatar")
     def avatar_list_display(self, obj):
         """
@@ -137,7 +153,16 @@ class CustomUserAdmin(UserAdmin):
                 '<span style="display:inline-block; width:32px; height:32px; line-height:32px; text-align:center; font-size:16px; border:1px solid #ccc; border-radius:5px; background-color:#f0f0f0;">👤</span>'
             )
 
-    # MÉTODO: Exibe o avatar na aba Geral (64x64)
+    @admin.display(description="CPF")
+    def cpf_display(self, obj):
+        """
+        Exibe o CPF cadastrado no perfil (ou '-' se ausente).
+        """
+        try:
+            return obj.profile.cpf
+        except Exception:
+            return "-"
+
     @admin.display(description="Avatar")
     def avatar_preview_in_general(self, obj):
         """
@@ -202,9 +227,17 @@ class CustomUserAdmin(UserAdmin):
 
     # Garante que inlines só apareçam na tela de edição (objeto já existente)
     def get_formsets_with_inlines(self, request, obj=None):
+        inlines = self.get_inline_instances(request, obj)
+
         if obj is None:
-            return []
-        return super().get_formsets_with_inlines(request, obj)
+            # Na criação, exibe apenas o inline do perfil para capturar CPF
+            for inline in inlines:
+                if isinstance(inline, UserProfileInline):
+                    yield inline.get_formset(request, obj), inline
+            return
+
+        for inline in inlines:
+            yield inline.get_formset(request, obj), inline
 
 
 # 3. REGISTRO

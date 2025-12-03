@@ -3,58 +3,121 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 
-# Obtém o modelo de Usuário atualmente ativo no projeto (nativo do Django)
+from .models import UserProfile
+
 User = get_user_model()
 
-# Serializer para o modelo de Usuário
-class UserSerializer(serializers.ModelSerializer):
-    """
-    Serializa o modelo de Usuário nativo do Django.
-    Usado para converter dados do modelo em JSON (leitura) e JSON em dados do modelo (escrita).
-    """
+
+class UserBaseSerializer(serializers.ModelSerializer):
+    cpf = serializers.CharField(
+        source="profile.cpf",
+        required=True,
+        allow_blank=False,
+    )
+
+    # 🔒 Campos obrigatórios (Swagger vai marcar como required)
+    email = serializers.EmailField(required=True, allow_blank=False)
+    first_name = serializers.CharField(required=True, allow_blank=False)
+    last_name = serializers.CharField(required=True, allow_blank=False)
+
     class Meta:
         model = User
-        # Os campos que você quer que sejam lidos/escritos pela API.
-        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'is_staff', 'is_active', 'password')
-        
-        # Configurações adicionais para os campos
+        fields = (
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "cpf",
+            "is_staff",
+            "is_active",
+        )
         extra_kwargs = {
-            # Faz com que a senha seja OBRIGATÓRIA na criação, mas não visível na leitura (write_only=True)
-            'password': {'write_only': True, 'required': True},
-            # Torna o ID apenas para leitura (não pode ser alterado via API)
-            'id': {'read_only': True},
-            # Torna is_staff e is_active apenas para leitura, se o usuário for não-administrador
-            'is_staff': {'read_only': True}, 
-            'is_active': {'read_only': True}, 
+            "id": {"read_only": True},
+            "is_staff": {"read_only": True},
+            "is_active": {"read_only": True},
+            # se você não quiser que o cliente envie username,
+            # pode deixar read_only ou gerar baseado no email no create()
+            # "username": {"read_only": True},
         }
 
+
+class UserReadSerializer(UserBaseSerializer):
+    """
+    Serializer usado APENAS para resposta.
+    Não tem senha, então o Swagger nunca vai
+    mostrar password no schema de retorno.
+    """
+    class Meta(UserBaseSerializer.Meta):
+        pass
+
+
+class UserSerializer(UserBaseSerializer):
+    """
+    Serializer de escrita (create/update).
+    Tem password somente para entrada (write_only).
+    """
+
+    class Meta(UserBaseSerializer.Meta):
+        fields = UserBaseSerializer.Meta.fields + ("password",)
+        extra_kwargs = {
+            **UserBaseSerializer.Meta.extra_kwargs,
+            "password": {"write_only": True, "required": True},
+        }
+
+    def validate_cpf(self, value):
+        qs = UserProfile.objects.filter(cpf=value)
+        if self.instance:
+            qs = qs.exclude(user=self.instance)
+        if qs.exists():
+            raise serializers.ValidationError("Ja existe um usuario com este CPF.")
+        return value
+
     def create(self, validated_data):
-        """
-        Sobrescreve o método de criação para garantir que a senha seja hasheada.
-        """
-        password = validated_data.pop('password', None)
-        user = User.objects.create(**validated_data)
-        if password is not None:
-            user.set_password(password) # set_password faz o hash da senha
-            user.save()
+        password = validated_data.pop("password", None)
+        profile_data = validated_data.pop("profile", {})
+        cpf_value = profile_data.get("cpf")
+
+        # aqui você pode gerar username a partir do email, se quiser
+        # por exemplo:
+        # email = validated_data.get("email")
+        # if email and not validated_data.get("username"):
+        #     validated_data["username"] = email.split("@")[0]
+
+        user = User.objects.create_user(password=password, **validated_data)
+        UserProfile.objects.update_or_create(user=user, defaults={"cpf": cpf_value})
         return user
 
     def update(self, instance, validated_data):
-        """
-        Sobrescreve o método de atualização para garantir que a senha seja hasheada se for alterada.
-        """
-        password = validated_data.pop('password', None)
+        password = validated_data.pop("password", None)
+        profile_data = validated_data.pop("profile", {})
+        cpf_value = profile_data.get("cpf")
+
         user = super().update(instance, validated_data)
+        if cpf_value is not None:
+            UserProfile.objects.update_or_create(
+                user=user,
+                defaults={"cpf": cpf_value},
+            )
+
         if password is not None:
             user.set_password(password)
             user.save()
         return user
 
-# Serializer para o modelo de Grupo do Django (usado no GroupViewSet)
+
 class GroupSerializer(serializers.ModelSerializer):
-    """
-    Serializa o modelo de Grupo nativo do Django.
-    """
     class Meta:
         model = Group
-        fields = '__all__'
+        fields = "__all__"
+
+
+class UserUpdateSerializer(serializers.ModelSerializer):
+    """
+    Serializer exclusivo para UPDATE/PATCH:
+    ✅ Só permite editar first_name e last_name
+    """
+
+    class Meta:
+        model = User
+        fields = ("first_name", "last_name")

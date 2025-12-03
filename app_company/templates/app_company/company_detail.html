@@ -1,0 +1,20 @@
+<!-- templates/app_company/company_detail.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Empresa - {{ company.name }}</title>
+</head>
+<body>
+  <h1>{{ company.name }}</h1>
+  <p><strong>Tax ID:</strong> {{ company.tax_id }}</p>
+  <p><strong>Razão social:</strong> {{ company.legal_name }}</p>
+  <p><strong>Cidade:</strong> {{ company.city }}</p>
+  {% if logo_data_uri %}
+    <h3>Logo</h3>
+    <img src="{{ logo_data_uri }}" alt="Logo" style="max-width:400px; height:auto; object-fit:contain;">
+  {% else %}
+    <p>(sem logo)</p>
+  {% endif %}
+</body>
+</html>
