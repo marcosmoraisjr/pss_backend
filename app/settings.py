@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "app_dashboard",                             # Métricas e gráficos
     "app_orders",                                # Gestão de pedidos
     "app_raffles",                               # Gestão de sorteios
+    "app_metrics",                              # Métricas(Dimitri)
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                                  # Autenticação personalizada
@@ -182,17 +183,17 @@ JAZZMIN_SETTINGS = {
     # Menus Superiores
     "topmenu_links": [
         {"name": "Início", "url": "admin:index", "permissions": ["auth.view_user"]},
-        
+
         {
-            "name": "Dashboard", 
+            "name": "Dashboard",
             "url": "app_dashboard:dash1",
             "icon": "fas fa-chart-line",
             "new_tab": False,
         },
-        
+
         #{
         #    "name": "Dash2",
-        #    "url": "app_dashboard:dash2", 
+        #    "url": "app_dashboard:dash2",
         #    "icon": "fas fa-chart-line",
         #    "target_blank": False,
         #},
@@ -225,7 +226,7 @@ JAZZMIN_SETTINGS = {
     ],
     "order_with_respect_to": ["admin:index", "app_dashboard", "auth", "app_users"],
 
-    # Ícones 
+    # Ícones
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
@@ -234,16 +235,16 @@ JAZZMIN_SETTINGS = {
         "app_users.CustomUser": "fas fa-user-circle",
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-        
+
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-hand-holding-usd",
-        "app_raffles.Rifa": "fas fa-ticket-alt", 
+        "app_raffles.Rifa": "fas fa-ticket-alt",
         "app_tickets": "fas fa-receipt",
         "app_tickets.Bilhete": "fas fa-receipt",
         "app_orders": "fas fa-shopping-cart",
         "app_orders.Pedido": "fas fa-box-open",
     },
-    
+
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
     "app_list": [
         # 1. Painel Principal (Início)
@@ -253,10 +254,10 @@ JAZZMIN_SETTINGS = {
             "icon": "fas fa-home",
             "models": ["admin:index"]
         },
-        
+
         # 2. Dashboard
         "app_dashboard",
-        
+
         # 3. Autenticação e Usuários
         {
             "name": "Autenticação e Autorização",
@@ -264,22 +265,22 @@ JAZZMIN_SETTINGS = {
             "models": [
                 "auth.User",
                 "auth.Group",
-                "app_users.CustomUser", 
+                "app_users.CustomUser",
             ]
         },
-        
+
         # 4. GRUPO: App_Raffles (Inclui Rifas e Bilhetes) - AGORA DEVE AGRUPAR
         {
-            "name": "Gestão de Rifas", 
-            "icon": "fas fa-hand-holding-usd", 
+            "name": "Gestão de Rifas",
+            "icon": "fas fa-hand-holding-usd",
             "models": [
                 # REFERÊNCIA DO MODELO RIFAS
                 "app_raffles.Rifa",
                 # REFERÊNCIA DO MODELO BILHETES
-                "app_tickets.Bilhete", 
+                "app_tickets.Bilhete",
             ]
         },
-        
+
         # 5. GRUPO: Pedidos - AGORA DEVE EXIBIR CORRETAMENTE
         {
             "name": "Gestão de Pedidos", # Renomeia o grupo para mais claro
@@ -289,9 +290,9 @@ JAZZMIN_SETTINGS = {
                 "app_orders.Pedido",
             ]
         },
-        
+
         # 6. Utilitários (Apps restantes que podem ter modelos no admin)
-        "app_core", 
+        "app_core",
         "app_auth",
     ],
 
