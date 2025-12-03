@@ -1,4 +1,3 @@
-# app_company/admin.py
 import base64
 from django.contrib import admin
 from django.utils.html import format_html
@@ -38,13 +37,13 @@ class CompanyAdminForm(forms.ModelForm):
 class CompanyAdmin(admin.ModelAdmin):
     form = CompanyAdminForm
 
-    list_display = ('name', 'tax_id', 'city', 'is_active', 'logo_thumbnail')
+    list_display = ('name', 'tax_id', 'city', 'is_active', 'whatsapp', 'logo_thumbnail')
     readonly_fields = ('created_at', 'updated_at', 'deleted_at',
                        'logo_filename', 'logo_content_type', 'logo_size', 'logo_preview')
 
     fieldsets = (
         (None, {'fields': ('name', 'legal_name', 'tax_id', 'registration_number', 'is_active')}),
-        ('Contato', {'fields': ('email', 'phone', 'website')}),
+        ('Contato', {'fields': ('email', 'phone', 'whatsapp', 'website')}),
         ('Endereço', {'fields': ('street', 'number', 'complement', 'neighborhood', 'city', 'state', 'postal_code', 'country')}),
         ('Logo', {'fields': ('logo_file', 'logo_filename', 'logo_content_type', 'logo_size', 'logo_preview')}),
         ('Informações Complementares', {'fields': ('notes', 'created_at', 'updated_at', 'deleted_at')}),

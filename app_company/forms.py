@@ -1,4 +1,3 @@
-# app_company/forms.py
 from django import forms
 from .models import Company
 
@@ -8,5 +7,7 @@ class CompanyForm(forms.ModelForm):
 
     class Meta:
         model = Company
-        fields = ['name', 'legal_name', 'tax_id', 'email', 'phone', 'website',
-                  'street','number','complement','neighborhood','city','state','postal_code','country','notes','is_active']
+        fields = [
+            'name', 'legal_name', 'tax_id', 'email', 'phone', 'whatsapp', 'website',
+            'street','number','complement','neighborhood','city','state','postal_code','country','notes','is_active'
+        ]

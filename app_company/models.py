@@ -1,4 +1,3 @@
-# app_company/models.py
 import uuid
 import imghdr
 import hashlib
@@ -104,6 +103,14 @@ class Company(models.Model):
     website = models.URLField('Website', max_length=250, blank=True, null=True)
     email = models.EmailField('E-mail', blank=True, null=True, validators=[EmailValidator()])
     phone = models.CharField('Telefone', max_length=30, blank=True, null=True, validators=[phone_validator])
+    whatsapp = models.CharField(
+        'Whatsapp',
+        max_length=30,
+        blank=True,
+        null=True,
+        validators=[phone_validator],
+        help_text='WhatsApp'
+    )
 
     # Endereço
     street = models.CharField('Logradouro', max_length=200, blank=True, null=True)
