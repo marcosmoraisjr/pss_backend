@@ -14,7 +14,7 @@ from .serializers import CompanySerializer
 from app_core.errors.serializer import ErrorResponseSerializer  # padrão do projeto
 
 
-class CompanyMetricsViewSet(viewsets.ViewSet):
+class CompanyProfileViewSet(viewsets.ViewSet):
     """
     ViewSet read-only para expor dados da Company no mesmo padrão do projeto.
     Rotas (registrado em /api/v1/company/):
