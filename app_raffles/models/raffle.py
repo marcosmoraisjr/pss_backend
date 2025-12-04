@@ -1,5 +1,7 @@
 import uuid
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.text import slugify
 
 
@@ -68,6 +70,29 @@ class Raffle(models.Model):
         max_length=20,
         choices=Status.choices,
         default=Status.DRAFT,
+    )
+
+    ends_at = models.DateTimeField(
+        "Data de encerramento",
+        default=timezone.now,
+        help_text="Data/hora limite para a rifa",
+    )
+
+    winner_number = models.PositiveIntegerField(
+        "Número vencedor",
+        null=True,
+        blank=True,
+        help_text="Número sorteado (opcional)",
+    )
+
+    winner_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="raffles_won",
+        verbose_name="Usuário vencedor",
+        null=True,
+        blank=True,
+        help_text="Usuário vencedor (opcional)",
     )
 
     created_at = models.DateTimeField("Criada em", auto_now_add=True)

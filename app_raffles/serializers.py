@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from app_raffles.models import Raffle
@@ -10,9 +11,22 @@ class RaffleCreateUpdateSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
         min_value=1,
-        help_text="Máximo de bilhetes por usuário (opcional; vazio = sem limite por usuário)",
+        help_text="Maximo de bilhetes por usuario (opcional; vazio = sem limite por usuario)",
     )
-    
+    ends_at = serializers.DateTimeField(required=True)
+    winner_number = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        help_text="Numero vencedor (opcional)",
+    )
+    winner_user = serializers.PrimaryKeyRelatedField(
+        queryset=get_user_model().objects.all(),
+        required=False,
+        allow_null=True,
+        help_text="Usuario vencedor (opcional)",
+    )
+
     class Meta:
         model = Raffle
         fields = [
@@ -21,6 +35,9 @@ class RaffleCreateUpdateSerializer(serializers.ModelSerializer):
             "ticket_price",
             "max_tickets",
             "max_tickets_per_user",
+            "ends_at",
+            "winner_number",
+            "winner_user",
             "status",
         ]
 
@@ -50,6 +67,9 @@ class RaffleSerializer(serializers.Serializer):
     ticket_price = serializers.IntegerField()
     max_tickets = serializers.IntegerField()
     max_tickets_per_user = serializers.IntegerField(allow_null=True)
+    ends_at = serializers.DateTimeField()
+    winner_number = serializers.IntegerField(allow_null=True)
+    winner_user = serializers.PrimaryKeyRelatedField(read_only=True, allow_null=True)
     status = serializers.ChoiceField(choices=Raffle.Status.choices)
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()

@@ -21,6 +21,7 @@ from .serializers import (
 from .services.raffle_services import (
     list_raffles,
     get_raffle_by_id,
+    get_raffle_by_slug,
     create_raffle,
     update_raffle,
     delete_raffle,
@@ -44,7 +45,7 @@ class RaffleViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "retrieve_by_slug"]:
             return [AllowAny()]
         return [permission() for permission in self.permission_classes]
 
@@ -106,6 +107,33 @@ class RaffleViewSet(viewsets.ViewSet):
         return Response(serializer.data)
 
     @swagger_auto_schema(
+        operation_id="getRaffleBySlug",
+        operation_summary="Obter rifa por slug",
+        operation_description="Retorna os dados completos de uma rifa a partir do seu slug.",
+        tags=["Rifas"],
+        responses={
+            200: openapi.Response(
+                description="Rifa encontrada.",
+                schema=RaffleSerializer,
+            ),
+            404: openapi.Response(
+                description="Rifa n\u00e3o encontrada.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path=r"by-slug/(?P<slug>[-\w]+)",
+        url_name="by_slug",
+    )
+    def retrieve_by_slug(self, request: Request, slug: str = "") -> Response:
+        raffle = get_raffle_by_slug(slug)
+        serializer = RaffleSerializer(raffle)
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
         operation_id="createRaffle",
         operation_summary="Criar nova rifa",
         operation_description=(
@@ -116,6 +144,10 @@ class RaffleViewSet(viewsets.ViewSet):
             "- `ticket_price` (centavos)\n"
             "- `max_tickets`\n"
             "- `max_tickets_per_user`\n"
+            "- `ends_at` (data/hora de encerramento)\n"
+            "\nCampos opcionais:\n"
+            "- `winner_number`\n"
+            "- `winner_user`\n"
             "- `status` (`draft`, `active`, `finished`, `canceled`)\n"
         ),
         tags=["Rifas"],

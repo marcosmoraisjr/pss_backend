@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Iterable, Optional
 
 from django.db import transaction
@@ -7,6 +8,7 @@ from app_core.errors import HttpError
 from app_raffles.models import Raffle, RaffleTicket
 
 MAX_IMAGES_PER_RAFFLE = 3
+NOT_PROVIDED = object()
 
 
 def _get_valid_raffle_status() -> set[str]:
@@ -17,7 +19,7 @@ def _validate_raffle_status(status: str) -> None:
     valid_status = _get_valid_raffle_status()
     if status not in valid_status:
         raise HttpError.bad_request(
-            message="Status de rifa inv\u016dlido",
+            message="Status de rifa inválido",
             code="invalid_raffle_status",
             details={
                 "status": status,
@@ -27,7 +29,7 @@ def _validate_raffle_status(status: str) -> None:
 
 
 def _raffle_queryset_with_stats():
-    return Raffle.objects.annotate(
+    return Raffle.objects.select_related("winner_user").annotate(
         tickets_sold=Count(
             "tickets",
             filter=Q(tickets__status=RaffleTicket.Status.PURCHASED),
@@ -58,19 +60,28 @@ def _validate_raffle_values(
     *,
     ticket_price: int,
     max_tickets: int,
-    max_tickets_per_user: int,
+    max_tickets_per_user: Optional[int],
     status: str,
+    ends_at: datetime,
+    winner_number: Optional[int] = None,
 ) -> None:
+    if ends_at is None:
+        raise HttpError.bad_request(
+            message="Data de encerramento obrigatória",
+            code="missing_ends_at",
+            details={"ends_at": ends_at},
+        )
+
     if ticket_price <= 0:
         raise HttpError.bad_request(
-            message="O pre\u00e7o do bilhete deve ser maior que zero",
+            message="O preço do bilhete deve ser maior que zero",
             code="invalid_ticket_price",
             details={"ticket_price": ticket_price},
         )
 
     if max_tickets <= 0:
         raise HttpError.bad_request(
-            message="A quantidade m\u00e1xima de bilhetes deve ser maior que zero",
+            message="A quantidade máxima de bilhetes deve ser maior que zero",
             code="invalid_max_tickets",
             details={"max_tickets": max_tickets},
         )
@@ -78,14 +89,14 @@ def _validate_raffle_values(
     if max_tickets_per_user is not None:
         if max_tickets_per_user <= 0:
             raise HttpError.bad_request(
-                message="O m\u00e1ximo de bilhetes por usu\u00e1rio deve ser maior que zero",
+                message="O máximo de bilhetes por usuário deve ser maior que zero",
                 code="invalid_max_tickets_per_user",
                 details={"max_tickets_per_user": max_tickets_per_user},
             )
 
         if max_tickets_per_user > max_tickets:
             raise HttpError.bad_request(
-                message="M\u00e1ximo de bilhetes por usu\u00e1rio n\u00e3o pode ser maior que o total de bilhetes",
+                message="máximo de bilhetes por usuário não pode ser maior que o total de bilhetes",
                 code="max_tickets_per_user_greater_than_max_tickets",
                 details={
                     "max_tickets_per_user": max_tickets_per_user,
@@ -94,6 +105,22 @@ def _validate_raffle_values(
             )
 
     _validate_raffle_status(status)
+    if winner_number is not None:
+        if winner_number <= 0:
+            raise HttpError.bad_request(
+                message="O número vencedor deve ser maior que zero",
+                code="invalid_winner_number",
+                details={"winner_number": winner_number},
+            )
+        if winner_number > max_tickets:
+            raise HttpError.bad_request(
+                message="O número vencedor não pode exceder o total de bilhetes",
+                code="winner_number_greater_than_max_tickets",
+                details={
+                    "winner_number": winner_number,
+                    "max_tickets": max_tickets,
+                },
+            )
 
 
 def list_raffles(*, status: Optional[str] = None) -> Iterable[Raffle]:
@@ -111,7 +138,7 @@ def get_raffle_by_id(raffle_id: str) -> Raffle:
         return _raffle_queryset_with_stats().get(pk=raffle_id)
     except Raffle.DoesNotExist:
         raise HttpError.not_found(
-            message="Rifa n\u00e3o encontrada",
+            message="Rifa não encontrada",
             code="raffle_not_found",
             details={"raffle_id": raffle_id},
         )
@@ -122,7 +149,7 @@ def get_raffle_by_slug(slug: str) -> Raffle:
         return _raffle_queryset_with_stats().get(slug=slug)
     except Raffle.DoesNotExist:
         raise HttpError.not_found(
-            message="Rifa n\u00e3o encontrada",
+            message="Rifa não encontrada",
             code="raffle_not_found",
             details={"slug": slug},
         )
@@ -136,6 +163,9 @@ def create_raffle(
     ticket_price: int,
     max_tickets: int,
     max_tickets_per_user: Optional[int] = None,
+    ends_at: datetime,
+    winner_number: Optional[int] = None,
+    winner_user=None,
     status: str,
 ) -> Raffle:
     _validate_raffle_values(
@@ -143,6 +173,8 @@ def create_raffle(
         max_tickets=max_tickets,
         max_tickets_per_user=max_tickets_per_user,
         status=status,
+        ends_at=ends_at,
+        winner_number=winner_number,
     )
 
     try:
@@ -152,6 +184,9 @@ def create_raffle(
             ticket_price=ticket_price,
             max_tickets=max_tickets,
             max_tickets_per_user=max_tickets_per_user,
+            ends_at=ends_at,
+            winner_number=winner_number,
+            winner_user=winner_user,
             status=status,
         )
     except Exception as exc:
@@ -173,6 +208,9 @@ def update_raffle(
     ticket_price: Optional[int] = None,
     max_tickets: Optional[int] = None,
     max_tickets_per_user: Optional[int] = None,
+    ends_at: Optional[datetime] = None,
+    winner_number=NOT_PROVIDED,
+    winner_user=NOT_PROVIDED,
     status: Optional[str] = None,
 ) -> Raffle:
     final_ticket_price = ticket_price if ticket_price is not None else raffle.ticket_price
@@ -182,12 +220,20 @@ def update_raffle(
         if max_tickets_per_user is not None
         else raffle.max_tickets_per_user
     )
+    final_ends_at = ends_at if ends_at is not None else raffle.ends_at
     final_status = status if status is not None else raffle.status
+    final_winner_number = (
+        raffle.winner_number
+        if winner_number is NOT_PROVIDED
+        else winner_number
+    )
 
     _validate_raffle_values(
         ticket_price=final_ticket_price,
         max_tickets=final_max_tickets,
         max_tickets_per_user=final_max_per_user,
+        ends_at=final_ends_at,
+        winner_number=final_winner_number,
         status=final_status,
     )
 
@@ -205,6 +251,15 @@ def update_raffle(
 
     if max_tickets_per_user is not None:
         raffle.max_tickets_per_user = max_tickets_per_user
+
+    if ends_at is not None:
+        raffle.ends_at = ends_at
+
+    if winner_number is not NOT_PROVIDED:
+        raffle.winner_number = winner_number
+
+    if winner_user is not NOT_PROVIDED:
+        raffle.winner_user = winner_user
 
     if status is not None:
         raffle.status = status

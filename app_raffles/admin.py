@@ -74,6 +74,9 @@ class RaffleAdminForm(forms.ModelForm):
             "ticket_price",
             "max_tickets",
             "max_tickets_per_user",
+            "ends_at",
+            "winner_number",
+            "winner_user",
             "status",
         )
         labels = {
@@ -112,12 +115,17 @@ class RaffleAdminForm(forms.ModelForm):
 @admin.register(Raffle)
 class RaffleAdmin(admin.ModelAdmin):
     form = RaffleAdminForm
+    autocomplete_fields = ("winner_user",)
+    list_select_related = ("winner_user",)
 
     list_display = (
         "cover_image_thumb",
         "title",
         "ticket_price_display",
         "max_tickets",
+        "ends_at",
+        "winner_number",
+        "winner_user",
         "status",
         "created_at",
         "edit_link",
@@ -134,6 +142,9 @@ class RaffleAdmin(admin.ModelAdmin):
         "ticket_price",
         "max_tickets",
         "max_tickets_per_user",
+        "ends_at",
+        "winner_number",
+        "winner_user",
         "status",
     )
 
