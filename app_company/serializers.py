@@ -1,4 +1,3 @@
-# app_company/serializers.py
 import base64
 from typing import Optional
 
@@ -82,9 +81,9 @@ class CompanySerializer(serializers.ModelSerializer):
     def _get_logo(self, obj):
         """
         Retorna (preferência para rotas normais como 'all-fields'):
-         1) URL absoluta se existir FileField
-         2) rota fallback '/api/v1/company/logo/<pk>/' (prioriza a URL de download)
-         3) data URI se existir logo_data (apenas como último recurso)
+          1) URL absoluta se existir FileField
+          2) rota fallback '/api/v1/company/logo/<pk>/' (prioriza a URL de download)
+          3) data URI se existir logo_data (apenas como último recurso)
         """
         # 1) URL
         url = self._get_file_url(obj)
@@ -127,9 +126,9 @@ class CompanyLogoDataSerializer(CompanySerializer):
     def _get_logo(self, obj):
         """
         Retorna (preferência para esta rota de LISTAGEM):
-         1) URL absoluta se existir FileField
-         2) data URI se existir logo_data (Priorizado para esta rota)
-         3) rota fallback '/api/v1/company/logo/<pk>/' (último recurso)
+          1) URL absoluta se existir FileField
+          2) data URI se existir logo_data (Priorizado para esta rota)
+          3) rota fallback '/api/v1/company/logo/<pk>/' (último recurso)
         """
         # 1) URL
         url = self._get_file_url(obj)

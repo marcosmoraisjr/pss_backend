@@ -1,4 +1,3 @@
-# app_company/api_views.py
 import base64
 from typing import Optional, Union
 
@@ -13,8 +12,8 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
 from .models import Company
-from .serializers import CompanySerializer, CompanyLogoDataSerializer # <-- NOVO: Importe o novo serializer
-from app_core.errors.serializer import ErrorResponseSerializer  # padrão do projeto
+from .serializers import CompanySerializer, CompanyLogoDataSerializer 
+from app_core.errors.serializer import ErrorResponseSerializer 
 
 class CompanyAllFieldsViewSet(viewsets.ViewSet):
     """
@@ -51,13 +50,13 @@ class CompanyLogoViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Dados retornados com sucesso.",
-                schema=CompanyLogoDataSerializer(many=True), # <-- MODIFICADO: Usa o novo serializer
+                schema=CompanyLogoDataSerializer(many=True), 
             )
         },
     )
     def list(self, request: Request) -> Response:
         qs = Company.objects.all().order_by("id")
-        # MODIFICADO: Usa o serializer que retorna ID e Data URI (logo)
+        # Usa o serializer que retorna ID e Data URI (logo)
         serializer = CompanyLogoDataSerializer(qs, many=True, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -162,7 +161,8 @@ class CompanyIdWhatsappViewSet(viewsets.ViewSet):
         try:
             c = Company.objects.get(pk=pk)
         except Company.DoesNotExist:
-            return Response({"detail": "Empresa não encontrada."}, status=status.HTTP_404_NOT_FOUND)
+            # 🟢 CORRIGIDO: Lança Http404 para o DRF tratar o 404
+            raise Http404 
 
         val = getattr(c, "whatsapp", None)
         return Response({"id": str(c.pk), "whatsapp": val}, status=status.HTTP_200_OK)
@@ -204,7 +204,8 @@ class CompanyIdCNPJViewSet(viewsets.ViewSet):
         try:
             c = Company.objects.get(pk=pk)
         except Company.DoesNotExist:
-            return Response({"detail": "Empresa não encontrada." }, status=status.HTTP_404_NOT_FOUND)
+            # 🟢 CORRIGIDO: Lança Http404 para o DRF tratar o 404
+            raise Http404 
 
         val = None
         for attr in ("tax_id", "cnpj", "cpf"):
