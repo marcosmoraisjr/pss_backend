@@ -23,6 +23,44 @@ class CompanyProfileViewSet(viewsets.ViewSet):
     """
     permission_classes = [AllowAny]
 
+    # ---------------------------
+    # GET /api/v1/company/id-cnpj/
+    # ---------------------------
+    @swagger_auto_schema(
+        tags=["Empresa"],
+        operation_id="get_empresa",
+        operation_summary="ID e CNPJ da empresa cadastrada",
+        operation_description="Retorna os campos `id` e `cnpj` da primeira empresa cadastrada.",
+        responses={
+            200: openapi.Response(
+                description="Dados retornados com sucesso.",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        "id": openapi.Schema(type=openapi.TYPE_STRING, description="ID da empresa (UUID ou int)"),
+                        "cnpj": openapi.Schema(type=openapi.TYPE_STRING, description="CNPJ (pode ser null)", nullable=True),
+                    },
+                ),
+            ),
+            404: ErrorResponseSerializer,
+        },
+    )
+    @action(detail=False, methods=["get"], url_path="id-cnpj")
+    def id_cnpj(self, request: Request) -> Response:
+        company: Optional[Company] = Company.objects.first()
+        if not company:
+            return Response({"detail": "Nenhuma empresa cadastrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        # tenta localizar o campo cnpj/tax_id/cpf de forma tolerante
+        cnpj_value = None
+        for attr in ("tax_id", "cnpj", "cpf"):
+            if hasattr(company, attr):
+                cnpj_value = getattr(company, attr)
+                break
+
+        return Response({"id": str(company.pk), "cnpj": cnpj_value}, status=status.HTTP_200_OK)
+
+
     @swagger_auto_schema(
         operation_id="companyIdWhatsapp",
         operation_summary="ID e WhatsApp da empresa cadastrada",
