@@ -28,7 +28,7 @@ class CompanyProfileViewSet(viewsets.ViewSet):
     # ---------------------------
     @swagger_auto_schema(
         tags=["Empresa"],
-        operation_id="get_empresa",
+        operation_id="companyIdCNPJ",
         operation_summary="ID e CNPJ da empresa cadastrada",
         operation_description="Retorna os campos `id` e `cnpj` da primeira empresa cadastrada.",
         responses={
