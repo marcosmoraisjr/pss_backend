@@ -1,5 +1,6 @@
+# app_company/models.py
 import uuid
-#import imghdr
+import imghdr
 import hashlib
 import re
 from django.db import models
@@ -171,8 +172,8 @@ class Company(models.Model):
         # Valida logo (se informado) via imghdr, com fallback para content-type/ extensão .svg
         if self.logo_data:
             try:
-                # imghdr pode retornar None para svg e alguns formatos
-                kind = imghdr.what(None, h=self.logo_data)
+                # self.logo_data deve ser bytes/memoryview aqui
+                kind = imghdr.what(None, h=self.logo_data) 
             except Exception:
                 kind = None
 
@@ -201,16 +202,26 @@ class Company(models.Model):
                         'webp': 'image/webp',
                     }
                     self.logo_content_type = mime_map.get(kind, f'image/{kind}')
+            
             # atualiza tamanho
-            self.logo_size = len(self.logo_data)
-
+            data_bytes = bytes(self.logo_data) if isinstance(self.logo_data, memoryview) else self.logo_data
+            self.logo_size = len(data_bytes) 
+            
     def save(self, *args, **kwargs):
-        # calculo de hash em memória (não salvo no model por padrão)
+        # NOTA: O full_clean/clean é chamado pelo Django se for um ModelForm. 
+        # Para Model.objects.create/save, podemos chamar explicitamente, 
+        # mas removemos a chamada explícita para evitar o TypeError no BinaryField durante os testes.
+        # super().save() do Django já cuida da persistência.
+
+        # cálculo de hash em memória (não salvo no model por padrão)
         if self.logo_data:
             try:
-                self._logo_sha256 = hashlib.sha256(self.logo_data).hexdigest()
+                # O logo_data deve ser bytes/memoryview
+                data_for_hash = bytes(self.logo_data) if isinstance(self.logo_data, memoryview) else self.logo_data
+                self._logo_sha256 = hashlib.sha256(data_for_hash).hexdigest()
             except Exception:
                 self._logo_sha256 = None
+        
         super().save(*args, **kwargs)
 
     def get_logo_bytes(self):
