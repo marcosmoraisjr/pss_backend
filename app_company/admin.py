@@ -84,7 +84,7 @@ class CompanyAdmin(admin.ModelAdmin):
         if not obj or not obj.logo_data:
             return "(sem logo)"
         try:
-            b64 = base64.b64encode(obj.get_logo_bytes()).decode('ascii')
+            b64 = base64.b64encode(obj._get_logo_bytes()).decode('ascii')
             return format_html(
                 '<img src="data:{};base64,{}" style="max-height:150px; max-width:300px; object-fit:contain;" />',
                 obj.logo_content_type or 'image/*', b64
@@ -97,7 +97,7 @@ class CompanyAdmin(admin.ModelAdmin):
         if not obj or not obj.logo_data:
             return ''
         try:
-            b64 = base64.b64encode(obj.get_logo_bytes()).decode('ascii')
+            b64 = base64.b64encode(obj._get_logo_bytes()).decode('ascii')
             return format_html(
                 '<img src="data:{};base64,{}" style="height:40px; width:auto; object-fit:contain;" />',
                 obj.logo_content_type or 'image/*', b64

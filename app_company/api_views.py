@@ -1,5 +1,8 @@
 # app_company/api_views.py
-from typing import Optional
+import base64
+from typing import Optional, Union
+
+from django.http import FileResponse, HttpResponse, Http404
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -10,109 +13,202 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
 from .models import Company
-from .serializers import CompanySerializer
+from .serializers import CompanySerializer, CompanyLogoDataSerializer # <-- NOVO: Importe o novo serializer
 from app_core.errors.serializer import ErrorResponseSerializer  # padrão do projeto
 
-
-class CompanyProfileViewSet(viewsets.ViewSet):
+class CompanyAllFieldsViewSet(viewsets.ViewSet):
     """
-    ViewSet read-only para expor dados da Company no mesmo padrão do projeto.
-    Rotas (registrado em /api/v1/company/):
-      GET /api/v1/company/id-whatsapp/ -> { "id": "<pk>", "whatsapp": "<valor>" }
-      GET /api/v1/company/all-fields/  -> CompanySerializer (primeira company)
+    ViewSet read-only para listar todas as empresas com o serializer completo.
+    GET /api/v1/company/all-fields/
     """
     permission_classes = [AllowAny]
 
-    # ---------------------------
-    # GET /api/v1/company/id-cnpj/
-    # ---------------------------
     @swagger_auto_schema(
+        operation_id="companyAllFieldsList",
+        operation_summary="Listar todas as empresas (campos completos)",
+        operation_description="Retorna lista de todas as empresas cadastradas, usando o CompanySerializer completo.",
         tags=["Empresa"],
-        operation_id="companyIdCNPJ",
-        operation_summary="ID e CNPJ da empresa cadastrada",
-        operation_description="Retorna os campos `id` e `cnpj` da primeira empresa cadastrada.",
+    )
+    def list(self, request: Request) -> Response:
+        qs = Company.objects.all().order_by("id")
+        serializer = CompanySerializer(qs, many=True, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class CompanyLogoViewSet(viewsets.ViewSet):
+    """
+    ViewSet read-only para a logo da Company.
+    GET /api/v1/company/logo/ retorna lista de IDs e Data URI.
+    GET /api/v1/company/logo/<pk>/ retorna a imagem diretamente.
+    """
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_id="companyLogoList",
+        operation_summary="Lista de logos em Data URI",
+        operation_description="Retorna lista de objetos com ID e a logo em Data URI (Base64).",
+        tags=["Empresa"],
         responses={
             200: openapi.Response(
                 description="Dados retornados com sucesso.",
-                schema=openapi.Schema(
-                    type=openapi.TYPE_OBJECT,
-                    properties={
-                        "id": openapi.Schema(type=openapi.TYPE_STRING, description="ID da empresa (UUID ou int)"),
-                        "cnpj": openapi.Schema(type=openapi.TYPE_STRING, description="CNPJ (pode ser null)", nullable=True),
-                    },
-                ),
+                schema=CompanyLogoDataSerializer(many=True), # <-- MODIFICADO: Usa o novo serializer
+            )
+        },
+    )
+    def list(self, request: Request) -> Response:
+        qs = Company.objects.all().order_by("id")
+        # MODIFICADO: Usa o serializer que retorna ID e Data URI (logo)
+        serializer = CompanyLogoDataSerializer(qs, many=True, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    @swagger_auto_schema(
+        operation_id="companyLogoRetrieve",
+        operation_summary="Download da logo por ID",
+        operation_description="Retorna o arquivo binário da logo (útil para tag <img>).",
+        tags=["Empresa"],
+        responses={
+            200: openapi.Response(
+                description="Arquivo retornado com sucesso (Content-Type: image/*)."
             ),
             404: ErrorResponseSerializer,
         },
     )
-    @action(detail=False, methods=["get"], url_path="id-cnpj")
-    def id_cnpj(self, request: Request) -> Response:
-        company: Optional[Company] = Company.objects.first()
-        if not company:
-            return Response({"detail": "Nenhuma empresa cadastrada."}, status=status.HTTP_404_NOT_FOUND)
+    def retrieve(self, request: Request, pk=None) -> Union[Response, HttpResponse, FileResponse]:
+        try:
+            c = Company.objects.get(pk=pk)
+        except Company.DoesNotExist:
+            raise Http404
 
-        # tenta localizar o campo cnpj/tax_id/cpf de forma tolerante
-        cnpj_value = None
+        raw = getattr(c, "logo_data", None)
+        if not raw:
+            raise Http404
+
+        if isinstance(raw, memoryview):
+            content = raw.tobytes()
+        elif isinstance(raw, (bytes, bytearray)):
+            content = bytes(raw)
+        else:
+            # Assumir que raw é um data URI ou base64 string
+            if isinstance(raw, str) and raw.startswith("data:"):
+                # Simplesmente retira o cabeçalho data:image/png;base64,
+                try:
+                    _header, encoded_data = raw.split(",", 1)
+                    content = base64.b64decode(encoded_data)
+                except Exception:
+                    # Se falhar ao decodificar, trata como 404
+                    raise Http404
+            elif isinstance(raw, str):
+                # Assumir que é base64 puro
+                try:
+                    content = base64.b64decode(raw)
+                except Exception:
+                    raise Http404
+            elif hasattr(raw, "read"):
+                # Suporte a objetos file-like (se o model tiver FileField/ImageField)
+                try:
+                    pos = raw.tell()
+                    content = raw.read()
+                    if pos is not None:
+                        raw.seek(pos)
+                except Exception:
+                    content = None
+            else:
+                raise Http404
+
+        if not content:
+            raise Http404
+
+        content_type = getattr(c, "logo_content_type", "image/png")
+        if not content_type:
+             content_type = "image/png"
+
+
+        response = HttpResponse(content, content_type=content_type)
+        response['Content-Length'] = len(content)
+        # Permite que o browser baixe ou exiba, dependendo do Content-Disposition
+        response['Content-Disposition'] = f'inline; filename="{c.pk}_logo.png"' # inline para exibir no <img>
+        return response
+
+
+class CompanyIdWhatsappViewSet(viewsets.ViewSet):
+    """
+    ViewSet read-only para listar id e whatsapp de todas as empresas.
+    GET /api/v1/company/id-whatsapp/
+    """
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_id="companyIdWhatsappList",
+        operation_summary="Listar id e whatsapp de todas empresas",
+        operation_description="Retorna lista de objetos com id e whatsapp.",
+        tags=["Empresa"],
+    )
+    def list(self, request: Request) -> Response:
+        qs = Company.objects.all().order_by("id")
+        data = []
+        for c in qs:
+            val = getattr(c, "whatsapp", None)
+            data.append({"id": str(c.pk), "whatsapp": val})
+        return Response(data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_id="companyIdWhatsappRetrieve",
+        operation_summary="ID e Whatsapp de uma empresa",
+        operation_description="Retorna id e whatsapp da empresa informada.",
+        tags=["Empresa"],
+    )
+    def retrieve(self, request: Request, pk=None) -> Response:
+        try:
+            c = Company.objects.get(pk=pk)
+        except Company.DoesNotExist:
+            return Response({"detail": "Empresa não encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        val = getattr(c, "whatsapp", None)
+        return Response({"id": str(c.pk), "whatsapp": val}, status=status.HTTP_200_OK)
+
+
+class CompanyIdCNPJViewSet(viewsets.ViewSet):
+    """
+    ViewSet read-only para listar id e cnpj de todas as empresas.
+    GET /api/v1/company/id-cnpj/
+    GET /api/v1/company/id-cnpj/<pk>/
+    """
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_id="companyIdCNPJList",
+        operation_summary="Listar id e cnpj de todas empresas",
+        operation_description="Retorna lista de objetos com id e cnpj.",
+        tags=["Empresa"],
+    )
+    def list(self, request: Request) -> Response:
+        qs = Company.objects.all().order_by("id")
+        data = []
+        for c in qs:
+            val = None
+            for attr in ("tax_id", "cnpj", "cpf"):
+                if hasattr(c, attr):
+                    val = getattr(c, attr)
+                    break
+            data.append({"id": str(c.pk), "cnpj": val})
+        return Response(data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_id="companyIdCNPJRetrieve",
+        operation_summary="ID e CNPJ de uma empresa",
+        operation_description="Retorna id e cnpj da empresa informada.",
+        tags=["Empresa"],
+    )
+    def retrieve(self, request: Request, pk=None) -> Response:
+        try:
+            c = Company.objects.get(pk=pk)
+        except Company.DoesNotExist:
+            return Response({"detail": "Empresa não encontrada." }, status=status.HTTP_404_NOT_FOUND)
+
+        val = None
         for attr in ("tax_id", "cnpj", "cpf"):
-            if hasattr(company, attr):
-                cnpj_value = getattr(company, attr)
+            if hasattr(c, attr):
+                val = getattr(c, attr)
                 break
-
-        return Response({"id": str(company.pk), "cnpj": cnpj_value}, status=status.HTTP_200_OK)
-
-
-    @swagger_auto_schema(
-        operation_id="companyIdWhatsapp",
-        operation_summary="ID e WhatsApp da empresa cadastrada",
-        operation_description="Retorna os campos `id` e `whatsapp` da primeira empresa cadastrada.",
-        tags=["Empresa"],
-        responses={
-            200: openapi.Response(
-                description="Dados retornados com sucesso.",
-                schema=openapi.Schema(
-                    type=openapi.TYPE_OBJECT,
-                    properties={
-                        "id": openapi.Schema(type=openapi.TYPE_STRING, description="ID da empresa (UUID ou int)"),
-                        "whatsapp": openapi.Schema(type=openapi.TYPE_STRING, description="WhatsApp / telefone (pode ser null)"),
-                    },
-                ),
-            ),
-            404: openapi.Response(description="Nenhuma empresa cadastrada.", schema=ErrorResponseSerializer),
-        },
-    )
-    @action(detail=False, methods=["get"], url_path="id-whatsapp")
-    def id_whatsapp(self, request: Request) -> Response:
-        company: Optional[Company] = Company.objects.first()
-        if not company:
-            return Response({"detail": "Nenhuma empresa cadastrada."}, status=status.HTTP_404_NOT_FOUND)
-
-        # tenta localizar o campo whatsapp de forma tolerante
-        whatsapp_value = None
-        for attr in ("whatsapp", "phone", "phone_number", "whatsapp_number", "contact_whatsapp"):
-            if hasattr(company, attr):
-                whatsapp_value = getattr(company, attr)
-                break
-
-        return Response({"id": str(company.pk), "whatsapp": whatsapp_value}, status=status.HTTP_200_OK)
-
-    @swagger_auto_schema(
-        operation_id="companyAllFields",
-        operation_summary="Dados completos da empresa",
-        operation_description="Retorna todos os campos da primeira empresa cadastrada (CompanySerializer).",
-        tags=["Empresa"],
-        responses={
-            200: openapi.Response(
-                description="Dados da empresa retornados com sucesso.",
-                schema=CompanySerializer,
-            ),
-            404: openapi.Response(description="Nenhuma empresa cadastrada.", schema=ErrorResponseSerializer),
-        },
-    )
-    @action(detail=False, methods=["get"], url_path="all-fields")
-    def all_fields(self, request: Request) -> Response:
-        company: Optional[Company] = Company.objects.first()
-        if not company:
-            return Response({"detail": "Nenhuma empresa cadastrada."}, status=status.HTTP_404_NOT_FOUND)
-
-        serializer = CompanySerializer(company)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response({"id": str(c.pk), "cnpj": val}, status=status.HTTP_200_OK)
