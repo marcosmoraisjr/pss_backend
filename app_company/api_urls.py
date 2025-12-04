@@ -4,6 +4,6 @@ from .api_views import CompanyMetricsViewSet
 
 router = DefaultRouter()
 # registramos vazio — o include no app/urls.py será /api/v1/company/
-router.register(r"", CompanyMetricsViewSet, basename="company-metrics")
+router.register(r"", CompanyMetricsViewSet, basename="company-dados")
 
 urlpatterns = router.urls
