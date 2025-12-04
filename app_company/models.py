@@ -1,5 +1,5 @@
 import uuid
-import imghdr
+#import imghdr
 import hashlib
 import re
 from django.db import models
