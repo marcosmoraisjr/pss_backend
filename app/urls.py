@@ -30,12 +30,14 @@ from app_users.views_contact import contato_suporte_admin
 # Inclui urls dos apps
 # Exposição das URLs internas como patterns para o Swagger usar (API_PATTERNS)
 API_PATTERNS = [
-    
+
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_orders.urls")),
     path("api/v1/", include("app_auth.urls")),
+    path("api/v1/", include("app_company.api_urls")),
+
 ]
 
 # ---------------------------------------------------------------
@@ -56,7 +58,7 @@ schema_view = get_schema_view(
         title="Porto Seguro da Sorte API",
         default_version="v1",
         description="Endpoints para o projeto (Usuários, Rifas, Autenticação).",
-        tags=TAGS, 
+        tags=TAGS,
     ),
     public=True,
     permission_classes=[AllowAny],
@@ -108,7 +110,8 @@ urlpatterns = [
     path("api/v1/", include("app_raffles.urls")),
     path("api/v1/", include("app_orders.urls")),
     path("api/v1/", include("app_auth.urls")),
-    
+
+
 ]
 
 # Em DEBUG sirva media (útil para avatars em dev)
