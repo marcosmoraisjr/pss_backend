@@ -71,7 +71,7 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
 
     @swagger_auto_schema(
         operation_id="companyLogoRetrieve",
-        operation_summary="Download da logo",
+        operation_summary="Visualizar logo de uma empresa",
         operation_description="Retorna o arquivo binário da logo.",
         tags=["Empresa"],
         responses={
@@ -106,8 +106,9 @@ class CompanyWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 
     @swagger_auto_schema(
         operation_id="companyIdWhatsappList",
-        tags=["Empresa"],
         operation_summary="Listar id + whatsapp",
+        operation_description="Retorna uma listagem",
+        tags=["Empresa"],
     )
     def list(self, request):
         data = [
@@ -118,8 +119,9 @@ class CompanyWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 
     @swagger_auto_schema(
         operation_id="companyIdWhatsappRetrieve",
-        tags=["Empresa"],
         operation_summary="Obter id + whatsapp",
+        operation_description="Retorna os dados de um registro",
+        tags=["Empresa"],
     )
     def retrieve(self, request, pk=None):
         company = get_company_or_404(pk)
