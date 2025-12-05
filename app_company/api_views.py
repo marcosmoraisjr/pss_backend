@@ -1,9 +1,9 @@
+# app_company/api_views.py
 import base64
 from typing import Optional, Union
 
-from django.http import FileResponse, HttpResponse, Http404
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
+from django.http import Http404, HttpResponse
+from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -12,204 +12,147 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
 from .models import Company
-from .serializers import CompanySerializer, CompanyLogoDataSerializer 
-from app_core.errors.serializer import ErrorResponseSerializer 
+from .serializers import CompanySerializer, CompanyLogoDataSerializer
+from app_core.errors.serializer import ErrorResponseSerializer
 
-class CompanyAllFieldsViewSet(viewsets.ViewSet):
-    """
-    ViewSet read-only para listar todas as empresas com o serializer completo.
-    GET /api/v1/company/all-fields/
-    """
+from .api_utils import (
+    get_company_or_404,
+    logo_raw_to_bytes,
+    content_type_or_default,
+)
+
+
+# ------------------------------------------------------------
+# 📌 /all-fields  → Lista completa da empresa
+# ------------------------------------------------------------
+class CompanyAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
+    queryset = Company.objects.all().order_by("id")
+    serializer_class = CompanySerializer
+    pagination_class = None   # <<< desabilita paginação
 
     @swagger_auto_schema(
         operation_id="companyAllFieldsList",
         operation_summary="Listar todas as empresas (campos completos)",
-        operation_description="Retorna lista de todas as empresas cadastradas, usando o CompanySerializer completo.",
+        operation_description="Retorna lista completa de empresas.",
         tags=["Empresa"],
     )
-    def list(self, request: Request) -> Response:
-        qs = Company.objects.all().order_by("id")
-        serializer = CompanySerializer(qs, many=True, context={"request": request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
 
-class CompanyLogoViewSet(viewsets.ViewSet):
-    """
-    ViewSet read-only para a logo da Company.
-    GET /api/v1/company/logo/ retorna lista de IDs e Data URI.
-    GET /api/v1/company/logo/<pk>/ retorna a imagem diretamente.
-    """
+# ------------------------------------------------------------
+# 📌 /id-logo  → Logo (lista e retrieve binário)
+# ------------------------------------------------------------
+class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
+    queryset = Company.objects.all().order_by("id")
+    serializer_class = CompanyLogoDataSerializer
+    pagination_class = None   # <<< desabilita paginação
 
     @swagger_auto_schema(
         operation_id="companyLogoList",
-        operation_summary="Lista de logos em Data URI",
-        operation_description="Retorna lista de objetos com ID e a logo em Data URI (Base64).",
+        operation_summary="Lista de logos",
+        operation_description="Retorna lista com ID e logo (Data URI ou URL).",
         tags=["Empresa"],
-        responses={
-            200: openapi.Response(
-                description="Dados retornados com sucesso.",
-                schema=CompanyLogoDataSerializer(many=True), 
-            )
-        },
     )
-    def list(self, request: Request) -> Response:
-        qs = Company.objects.all().order_by("id")
-        # Usa o serializer que retorna ID e Data URI (logo)
-        serializer = CompanyLogoDataSerializer(qs, many=True, context={"request": request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
     @swagger_auto_schema(
         operation_id="companyLogoRetrieve",
-        operation_summary="Download da logo por ID",
-        operation_description="Retorna o arquivo binário da logo (útil para tag <img>).",
+        operation_summary="Download da logo",
+        operation_description="Retorna o arquivo binário da logo.",
         tags=["Empresa"],
         responses={
-            200: openapi.Response(
-                description="Arquivo retornado com sucesso (Content-Type: image/*)."
-            ),
+            200: openapi.Response(description="Logo retornada com sucesso."),
             404: ErrorResponseSerializer,
         },
     )
-    def retrieve(self, request: Request, pk=None) -> Union[Response, HttpResponse, FileResponse]:
-        try:
-            c = Company.objects.get(pk=pk)
-        except Company.DoesNotExist:
-            raise Http404
+    def retrieve(self, request, pk=None, *args, **kwargs):
+        company = get_company_or_404(pk)
 
-        raw = getattr(c, "logo_data", None)
-        if not raw:
-            raise Http404
-
-        if isinstance(raw, memoryview):
-            content = raw.tobytes()
-        elif isinstance(raw, (bytes, bytearray)):
-            content = bytes(raw)
-        else:
-            # Assumir que raw é um data URI ou base64 string
-            if isinstance(raw, str) and raw.startswith("data:"):
-                # Simplesmente retira o cabeçalho data:image/png;base64,
-                try:
-                    _header, encoded_data = raw.split(",", 1)
-                    content = base64.b64decode(encoded_data)
-                except Exception:
-                    # Se falhar ao decodificar, trata como 404
-                    raise Http404
-            elif isinstance(raw, str):
-                # Assumir que é base64 puro
-                try:
-                    content = base64.b64decode(raw)
-                except Exception:
-                    raise Http404
-            elif hasattr(raw, "read"):
-                # Suporte a objetos file-like (se o model tiver FileField/ImageField)
-                try:
-                    pos = raw.tell()
-                    content = raw.read()
-                    if pos is not None:
-                        raw.seek(pos)
-                except Exception:
-                    content = None
-            else:
-                raise Http404
+        raw = getattr(company, "logo_data", None)
+        content = logo_raw_to_bytes(raw)
 
         if not content:
             raise Http404
 
-        content_type = getattr(c, "logo_content_type", "image/png")
-        if not content_type:
-             content_type = "image/png"
+        content_type = content_type_or_default(company)
+
+        resp = HttpResponse(content, content_type=content_type)
+        resp["Content-Length"] = len(content)
+        resp["Content-Disposition"] = f'inline; filename=\"{company.pk}_logo.png\"'
+        return resp
 
 
-        response = HttpResponse(content, content_type=content_type)
-        response['Content-Length'] = len(content)
-        # Permite que o browser baixe ou exiba, dependendo do Content-Disposition
-        response['Content-Disposition'] = f'inline; filename="{c.pk}_logo.png"' # inline para exibir no <img>
-        return response
-
-
-class CompanyIdWhatsappViewSet(viewsets.ViewSet):
-    """
-    ViewSet read-only para listar id e whatsapp de todas as empresas.
-    GET /api/v1/company/id-whatsapp/
-    """
+# ------------------------------------------------------------
+# 📌 /id-whatsapp  → Whatsapp
+# ------------------------------------------------------------
+class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
+    queryset = Company.objects.all().order_by("id")
+    pagination_class = None   # <<< desabilita paginação
 
     @swagger_auto_schema(
         operation_id="companyIdWhatsappList",
-        operation_summary="Listar id e whatsapp de todas empresas",
-        operation_description="Retorna lista de objetos com id e whatsapp.",
         tags=["Empresa"],
+        operation_summary="Listar id + whatsapp",
     )
-    def list(self, request: Request) -> Response:
-        qs = Company.objects.all().order_by("id")
-        data = []
-        for c in qs:
-            val = getattr(c, "whatsapp", None)
-            data.append({"id": str(c.pk), "whatsapp": val})
-        return Response(data, status=status.HTTP_200_OK)
+    def list(self, request):
+        data = [
+            {"id": str(c.pk), "whatsapp": getattr(c, "whatsapp", None)}
+            for c in self.get_queryset()
+        ]
+        return Response(data, status=200)
 
     @swagger_auto_schema(
         operation_id="companyIdWhatsappRetrieve",
-        operation_summary="ID e Whatsapp de uma empresa",
-        operation_description="Retorna id e whatsapp da empresa informada.",
         tags=["Empresa"],
+        operation_summary="Obter id + whatsapp",
     )
-    def retrieve(self, request: Request, pk=None) -> Response:
-        try:
-            c = Company.objects.get(pk=pk)
-        except Company.DoesNotExist:
-            # 🟢 CORRIGIDO: Lança Http404 para o DRF tratar o 404
-            raise Http404 
-
-        val = getattr(c, "whatsapp", None)
-        return Response({"id": str(c.pk), "whatsapp": val}, status=status.HTTP_200_OK)
+    def retrieve(self, request, pk=None):
+        company = get_company_or_404(pk)
+        return Response(
+            {"id": str(company.pk), "whatsapp": getattr(company, "whatsapp", None)},
+            status=200,
+        )
 
 
-class CompanyIdCNPJViewSet(viewsets.ViewSet):
-    """
-    ViewSet read-only para listar id e cnpj de todas as empresas.
-    GET /api/v1/company/id-cnpj/
-    GET /api/v1/company/id-cnpj/<pk>/
-    """
+# ------------------------------------------------------------
+# 📌 /id-cnpj  → ID + CNPJ/CPF/TAX_ID
+# ------------------------------------------------------------
+class CompanyIdCNPJViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
+    queryset = Company.objects.all().order_by("id")
+    pagination_class = None   # <<< desabilita paginação
+
+    def _extract_document(self, c: Company):
+        for attr in ("tax_id", "cnpj", "cpf"):
+            if hasattr(c, attr):
+                return getattr(c, attr)
+        return None
 
     @swagger_auto_schema(
         operation_id="companyIdCNPJList",
-        operation_summary="Listar id e cnpj de todas empresas",
-        operation_description="Retorna lista de objetos com id e cnpj.",
         tags=["Empresa"],
+        operation_summary="Listar id + CNPJ",
     )
-    def list(self, request: Request) -> Response:
-        qs = Company.objects.all().order_by("id")
-        data = []
-        for c in qs:
-            val = None
-            for attr in ("tax_id", "cnpj", "cpf"):
-                if hasattr(c, attr):
-                    val = getattr(c, attr)
-                    break
-            data.append({"id": str(c.pk), "cnpj": val})
-        return Response(data, status=status.HTTP_200_OK)
+    def list(self, request):
+        data = [
+            {"id": str(c.pk), "cnpj": self._extract_document(c)}
+            for c in self.get_queryset()
+        ]
+        return Response(data, status=200)
 
     @swagger_auto_schema(
         operation_id="companyIdCNPJRetrieve",
-        operation_summary="ID e CNPJ de uma empresa",
-        operation_description="Retorna id e cnpj da empresa informada.",
         tags=["Empresa"],
+        operation_summary="Obter id + CNPJ",
     )
-    def retrieve(self, request: Request, pk=None) -> Response:
-        try:
-            c = Company.objects.get(pk=pk)
-        except Company.DoesNotExist:
-            # 🟢 CORRIGIDO: Lança Http404 para o DRF tratar o 404
-            raise Http404 
-
-        val = None
-        for attr in ("tax_id", "cnpj", "cpf"):
-            if hasattr(c, attr):
-                val = getattr(c, attr)
-                break
-        return Response({"id": str(c.pk), "cnpj": val}, status=status.HTTP_200_OK)
+    def retrieve(self, request, pk=None):
+        c = get_company_or_404(pk)
+        return Response(
+            {"id": str(c.pk), "cnpj": self._extract_document(c)},
+            status=200,
+        )

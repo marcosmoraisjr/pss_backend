@@ -359,6 +359,8 @@ JAZZMIN_UI_TWEAKS = {
 
 # ===== 13. DRF / Swagger / API =====
 REST_FRAMEWORK = {
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 10,    
     # Forçar autenticação composta globalmente: Session (sem CSRF) + JWT.
     # Isso garante que requisições sem credenciais recebam 401 (e não 403).
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -368,8 +370,6 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 10,
     "EXCEPTION_HANDLER": "app_core.errors.custom_exception_handler",
 }
 

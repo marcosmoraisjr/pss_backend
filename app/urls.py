@@ -1,13 +1,4 @@
 # app/urls.py (PRINCIPAL - COMPLETO E CORRIGIDO)
-"""
-URLConf principal do projeto.
-Inclui:
- - rotas do admin (Django)
- - i18n (set_language)
- - includes para apps: app_core, app_users, app_raffles, app_auth
- - Swagger (drf_yasg) com patterns da API
-"""
-
 from django.contrib import admin
 from django.urls import path, re_path, include
 from django.views.generic import RedirectView
@@ -41,7 +32,7 @@ API_PATTERNS = [
 ]
 
 # ---------------------------------------------------------------
-# 🎯 Definição de Tags para o Swagger
+# Definição de Tags para o Swagger
 # ---------------------------------------------------------------
 TAGS = [
     {'name': '🔐 Autenticação', 'description': 'Login, Logout, Tokens.'},
