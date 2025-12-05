@@ -1,4 +1,3 @@
-# app_company/serializers.py
 import base64
 from typing import Optional
 
@@ -9,12 +8,17 @@ from app_company.models import Company
 class CompanySerializer(serializers.ModelSerializer):
     """
     Serializer completo da Company. Expondo todos os campos do model
-    e adicionando o campo computado `logo` (URL ou data URI).
+    e adicionando o campo computado `logo_url` (URL absoluta ou data URI).
+    Na saída final (to_representation) renomeamos a chave para 'logo-url'
+    para que o Swagger/JSON mostre exatamente esse nome.
     """
-    logo = serializers.SerializerMethodField()
+    # campo interno do serializer; será renomeado para 'logo-url' na saída
+    logo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Company
+        # Mantemos "__all__" para incluir todos os campos do model. O campo
+        # 'logo_url' é um campo extra declarado acima e será incluído.
         fields = "__all__"
         read_only_fields = ["id", "created_at"]
 
@@ -83,25 +87,25 @@ class CompanySerializer(serializers.ModelSerializer):
         """
         Retorna (preferência para rotas normais como 'all-fields'):
           1) URL absoluta se existir FileField
-          2) rota fallback '/api/v1/company/logo/<pk>/' (prioriza a URL de download)
+          2) rota fallback '/api/v1/company/id-logo/<pk>/' (prioriza rota que funciona)
           3) data URI se existir logo_data (apenas como último recurso)
+        Observação: ordem preferida aqui usa rota que você já informou que funciona.
         """
-        # 1) URL
+        # 1) URL (FileField)
         url = self._get_file_url(obj)
         if url:
             return url
 
-        # 2) fallback: rota para baixar o arquivo (serve em <img>) - Prioridade 2
+        # 2) fallback: rota que serve o arquivo (id-logo) - preferida quando request disponível
         request = self.context.get("request")
         if request:
             try:
                 base = request.build_absolute_uri("/")
-                # rota de download por id
-                return base.rstrip("/") + f"/api/v1/company/logo/{obj.pk}/"
+                return base.rstrip("/") + f"/api/v1/company/id-logo/{obj.pk}/"
             except Exception:
-                return f"/api/v1/company/logo/{obj.pk}/"
+                return f"/api/v1/company/id-logo/{obj.pk}/"
 
-        # 3) data URI - Prioridade 3
+        # 3) data URI - último recurso
         data_uri = self._logo_data_to_data_uri(obj)
         if data_uri:
             return data_uri
@@ -109,45 +113,62 @@ class CompanySerializer(serializers.ModelSerializer):
         return None
 
     # método que o DRF chama para SerializerMethodField
-    def get_logo(self, obj):
+    def get_logo_url(self, obj):
         return self._get_logo(obj)
+
+    def to_representation(self, instance):
+        """
+        Convert representation to JSON and rename the 'logo_url' key to 'logo-url'
+        so it appears with hyphen in Swagger/UI as requested.
+        """
+        rep = super().to_representation(instance)
+
+        # renomeia logo_url -> logo-url (apenas se existir)
+        # também lida com possíveis nomes antigos ('logo') se presentes
+        if "logo_url" in rep:
+            rep["logo-url"] = rep.pop("logo_url")
+        elif "logo" in rep:
+            # caso algum outro campo 'logo' tenha sido incluído anteriormente
+            rep["logo-url"] = rep.pop("logo")
+
+        return rep
 
 
 class CompanyLogoDataSerializer(CompanySerializer):
     """
-    Serializer simplificado para exibir apenas ID e o logo (como Data URI)
-    na listagem da rota /api/v1/company/logo/.
+    Serializer simplificado para exibir apenas ID e o logo (como URL ou Data URI)
+    na listagem da rota /api/v1/company/logo/ (ou onde for aplicável).
     Herdamos do CompanySerializer para reutilizar os métodos de tratamento da logo.
     """
     class Meta(CompanySerializer.Meta):
-        fields = ("id", "logo")
+        # note: usamos 'logo_url' aqui porque é o nome interno do campo;
+        # to_representation irá renomear para 'logo-url' na saída JSON.
+        fields = ("id", "logo_url")
 
-    # Sobrescrevemos o método para garantir que o logo_data (Data URI) seja priorizado
-    # sobre a rota fallback para esta view específica de listagem de logos.
     def _get_logo(self, obj):
         """
-        Retorna (preferência para esta rota de LISTAGEM):
-          1) URL absoluta se existir FileField
-          2) data URI se existir logo_data (Priorizado para esta rota)
-          3) rota fallback '/api/v1/company/logo/<pk>/' (último recurso)
+        Ordem de preferência específica para a rota de listagem de logos:
+          1) Data URI (se houver logo_data) - prioritário para esta view
+          2) URL absoluta de FileField (se existir)
+          3) fallback para '/api/v1/company/id-logo/<pk>/' (último recurso)
         """
-        # 1) URL
-        url = self._get_file_url(obj)
-        if url:
-            return url
-
-        # 2) data URI (Prioridade alta neste Serializer)
+        # 1) Data URI (prioridade máxima nesta serializer)
         data_uri = self._logo_data_to_data_uri(obj)
         if data_uri:
             return data_uri
 
-        # 3) fallback: rota para baixar o arquivo (último recurso)
+        # 2) URL (FileField)
+        url = self._get_file_url(obj)
+        if url:
+            return url
+
+        # 3) fallback: rota que serve o arquivo (id-logo)
         request = self.context.get("request")
         if request:
             try:
                 base = request.build_absolute_uri("/")
-                return base.rstrip("/") + f"/api/v1/company/logo/{obj.pk}/"
+                return base.rstrip("/") + f"/api/v1/company/id-logo/{obj.pk}/"
             except Exception:
-                return f"/api/v1/company/logo/{obj.pk}/"
+                return f"/api/v1/company/id-logo/{obj.pk}/"
 
         return None

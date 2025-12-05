@@ -57,16 +57,12 @@ def create_dummy_company(whatsapp="5511987654321", logo_data_uri=DUMMY_LOGO_URI)
 def _extract_list(response):
     """
     Normaliza response.data para sempre retornar uma lista de itens,
-    aceitando tanto respostas paginadas ({"count":.., "results":[..]})
-    quanto respostas diretas ([...]).
-
+    aceitando tanto respostas paginadas ({"count":.., "results":[..]}) quanto respostas diretas ([...]).
     Retorna a lista (pode ser vazia).
     """
     data = response.data
     if isinstance(data, dict) and "results" in data and isinstance(data["results"], list):
         return data["results"]
-    # Alguns responses podem retornar dicts (por erro) — mas manteremos comportamento
-    # e apenas tentar mapear para lista quando apropriado.
     return data
 
 
@@ -92,14 +88,16 @@ class CompanyAPITests(TestCase):
         self.assertIsInstance(lst, list)
         self.assertGreater(len(lst), 0)
 
-        # Verifica se um campo completo (incluindo o 'logo' computado) está presente
+        # Verifica se um campo completo (incluindo o 'logo-url' computado) está presente
         company_data = lst[0]
         self.assertIn("name", company_data)
-        self.assertIn("logo", company_data)
+        # agora o campo foi renomeado para 'logo-url'
+        self.assertIn("logo-url", company_data)
+        # aceita: URL absoluta (http...), rota interna id-logo, ou data URI
         self.assertTrue(
-            company_data["logo"].startswith("http")
-            or company_data["logo"].startswith("/api/v1/company/logo/")
-            or company_data["logo"].startswith("data:")
+            company_data["logo-url"].startswith("http")
+            or company_data["logo-url"].startswith("/api/v1/company/id-logo/")
+            or company_data["logo-url"].startswith("data:")
         )
 
     def test_02_id_whatsapp_list(self):
@@ -158,12 +156,12 @@ class CompanyAPITests(TestCase):
         lst = _extract_list(response)
         self.assertIsInstance(lst, list)
 
-        # Verifica se o campo 'logo' é um Data URI (prioridade do CompanyLogoDataSerializer)
+        # Verifica se o campo 'logo-url' é um Data URI (prioridade do CompanyLogoDataSerializer)
         item = lst[0]
         self.assertIn("id", item)
-        self.assertIn("logo", item)
-        self.assertTrue(item["logo"].startswith("data:"))
-        self.assertIn("base64", item["logo"])
+        self.assertIn("logo-url", item)
+        self.assertTrue(item["logo-url"].startswith("data:"))
+        self.assertIn("base64", item["logo-url"])
 
     def test_07_id_logo_retrieve_download(self):
         """Testa GET /api/v1/company/id-logo/<pk>/ (Download binário da logo)"""

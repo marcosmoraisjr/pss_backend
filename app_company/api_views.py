@@ -21,7 +21,6 @@ from .api_utils import (
     content_type_or_default,
 )
 
-
 # ------------------------------------------------------------
 # /all-fields  → Lista completa da empresa
 # ------------------------------------------------------------
@@ -60,7 +59,6 @@ class CompanyIdAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
         company = get_company_or_404(pk)
         serializer = self.get_serializer(company)
         return Response(serializer.data, status=200)
-
 
 # ------------------------------------------------------------
 # /id-logo  → Logo (lista e retrieve binário)
@@ -105,7 +103,6 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
         resp["Content-Length"] = len(content)
         resp["Content-Disposition"] = f'inline; filename=\"{company.pk}_logo.png\"'
         return resp
-
 
 # ------------------------------------------------------------
 # /id-whatsapp  → Whatsapp
