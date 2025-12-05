@@ -1,3 +1,4 @@
+# app_raffles/models/raffle_sellers_model.py
 import uuid
 import secrets
 

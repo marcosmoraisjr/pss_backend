@@ -1,4 +1,4 @@
-# app_raffles/services/tickets.py
+# app_raffles/services/raffle_tickets_services.py
 
 from typing import Iterable, Sequence
 from datetime import timedelta

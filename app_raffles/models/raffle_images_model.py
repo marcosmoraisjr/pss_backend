@@ -1,3 +1,5 @@
+
+# app_raffles/models/raffle_images_model.py
 import uuid
 from django.db import models
 from .raffle import Raffle

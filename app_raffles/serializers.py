@@ -1,5 +1,5 @@
+#app_rafles/serializers.py
 from rest_framework import serializers
-
 from app_raffles.models import Raffle
 from app_raffles.models import RaffleImage
 from app_raffles.models import RaffleSeller

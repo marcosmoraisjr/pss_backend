@@ -1,3 +1,4 @@
+# app_raffles/services/raffle_images_services.py
 from typing import Iterable
 from django.db import transaction
 from app_raffles.models import Raffle, RaffleImage

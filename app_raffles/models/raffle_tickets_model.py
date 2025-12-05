@@ -1,8 +1,7 @@
+# app_raffles/models/raffle_tickets_model.py
 import uuid
-
 from django.conf import settings
 from django.db import models
-
 from app_raffles.models import Raffle
 
 class RaffleTicketQuerySet(models.QuerySet):

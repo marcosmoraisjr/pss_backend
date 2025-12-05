@@ -170,6 +170,14 @@ if _static_dir.exists():
 else:
     STATICFILES_DIRS = []
 
+# ===== 11.b Arquivos de Mídia (IMAGENS / UPLOADS) =====
+# Importante: necessário para exibir ImageField.image.url corretamente no admin/desenvolvimento
+MEDIA_URL = os.getenv("MEDIA_URL", "/media/")
+MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", str(BASE_DIR / "media")))
+
+# Se você usa um storage externo (S3, GCS), substitua a linha abaixo.
+# DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+
 # ===== 12. Configurações do Jazzmin =====
 JAZZMIN_SETTINGS = {
     # Branding
@@ -382,12 +390,13 @@ SWAGGER_SETTINGS = {
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
     "TAGS": [
-        {"name": "🔐 Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},
-        {"name": "👤 Usuários", "description": "Endpoints para manipulação de usuários."},
-        {"name": "👥 Grupos", "description": "Endpoints de gerenciamento de permissões."},
-        {"name": "🎟️ Rifas", "description": "Rotas relacionadas a rifas."},
-        {"name": "🎫 Bilhetes", "description": "Rotas relacionadas a bilhetes."},
-        {"name": "🎫 Pedidos", "description": "Os pedidos que agrupa os bilhetes comprados e vincula ao pagamento."},
+        {"name": "Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},
+        {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
+        {"name": "Grupos", "description": "Endpoints de gerenciamento de permissões."},
+        {"name": "Empresas", "description": "Rotas relacionadas a EMPRESA USUÁRIA."},
+        {"name": "Rifas", "description": "Rotas relacionadas a rifas."},
+        {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."},
+        {"name": "Pedidos", "description": "Os pedidos que agrupa os bilhetes comprados e vincula ao pagamento."},
     ],
 }
 
