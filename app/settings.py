@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "app_dashboard",                             # Métricas e gráficos
     "app_orders",                                # Gestão de pedidos
     "app_raffles",                               # Gestão de sorteios
+    'app_company',                               # Gestão da empersa dona do sistema de rifa
     "app_metrics",                              # Métricas(Dimitri)
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
@@ -228,6 +229,10 @@ JAZZMIN_SETTINGS = {
 
     # Ícones
     "icons": {
+        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
+        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
+        
+        "app_company": "fas fa-building",   # Ícone de empresa
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
@@ -235,7 +240,7 @@ JAZZMIN_SETTINGS = {
         "app_users.CustomUser": "fas fa-user-circle",
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-
+        
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-hand-holding-usd",
         "app_raffles.Rifa": "fas fa-ticket-alt",
@@ -247,17 +252,16 @@ JAZZMIN_SETTINGS = {
 
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
     "app_list": [
-        # 1. Painel Principal (Início)
         {
             "name": "Painel Principal",
             "url": "admin:index",
             "icon": "fas fa-home",
             "models": ["admin:index"]
         },
-
+        
         # 2. Dashboard
         "app_dashboard",
-
+        
         # 3. Autenticação e Usuários
         {
             "name": "Autenticação e Autorização",
@@ -268,31 +272,29 @@ JAZZMIN_SETTINGS = {
                 "app_users.CustomUser",
             ]
         },
-
+        
         # 4. GRUPO: App_Raffles (Inclui Rifas e Bilhetes) - AGORA DEVE AGRUPAR
         {
             "name": "Gestão de Rifas",
             "icon": "fas fa-hand-holding-usd",
             "models": [
-                # REFERÊNCIA DO MODELO RIFAS
                 "app_raffles.Rifa",
                 # REFERÊNCIA DO MODELO BILHETES
-                "app_tickets.Bilhete",
+                "app_tickets.Bilhete", 
             ]
         },
-
+        
         # 5. GRUPO: Pedidos - AGORA DEVE EXIBIR CORRETAMENTE
         {
-            "name": "Gestão de Pedidos", # Renomeia o grupo para mais claro
+            "name": "Gestão de Pedidos",
             "icon": "fas fa-shopping-cart",
             "models": [
-                # REFERÊNCIA DO MODELO PEDIDO
                 "app_orders.Pedido",
             ]
         },
-
+        
         # 6. Utilitários (Apps restantes que podem ter modelos no admin)
-        "app_core",
+        "app_core", 
         "app_auth",
     ],
 
@@ -305,8 +307,8 @@ JAZZMIN_SETTINGS = {
     "show_ui_builder": False,
 
     # User Avatar (Defina como None ou um campo do model User ex: 'avatar')
-    #"user_avatar": "api/v1/avatar/me/",
-    "user_avatar": "none",
+    "user_avatar": "api/v1/avatar/me/",
+    #"user_avatar": "none",
 
     # Layout dos Formulários
     "changeform_format": "horizontal_tabs",
@@ -360,6 +362,8 @@ JAZZMIN_UI_TWEAKS = {
 
 # ===== 13. DRF / Swagger / API =====
 REST_FRAMEWORK = {
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 10,    
     # Forçar autenticação composta globalmente: Session (sem CSRF) + JWT.
     # Isso garante que requisições sem credenciais recebam 401 (e não 403).
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -369,8 +373,6 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 10,
     "EXCEPTION_HANDLER": "app_core.errors.custom_exception_handler",
 }
 

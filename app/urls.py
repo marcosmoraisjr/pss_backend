@@ -1,13 +1,4 @@
 # app/urls.py (PRINCIPAL - COMPLETO E CORRIGIDO)
-"""
-URLConf principal do projeto.
-Inclui:
- - rotas do admin (Django)
- - i18n (set_language)
- - includes para apps: app_core, app_users, app_raffles, app_auth
- - Swagger (drf_yasg) com patterns da API
-"""
-
 from django.contrib import admin
 from django.urls import path, re_path, include
 from django.views.generic import RedirectView
@@ -31,6 +22,14 @@ from app_users.views_contact import contato_suporte_admin
 # Exposição das URLs internas como patterns para o Swagger usar (API_PATTERNS)
 API_PATTERNS = [
 
+    path("api/v1/company/",     include("app_company.api_urls")),
+    path("api/v1/",             include("app_core.urls")),
+    path("api/v1/",             include("app_users.urls")),
+    path("api/v1/",             include("app_raffles.urls")),
+    path("api/v1/",             include("app_orders.urls")),
+    path("api/v1/",             include("app_auth.urls")),
+    
+
     path("api/v1/", include("app_core.urls")),
     path("api/v1/", include("app_users.urls")),
     path("api/v1/", include("app_raffles.urls")),
@@ -40,7 +39,7 @@ API_PATTERNS = [
 ]
 
 # ---------------------------------------------------------------
-# 🎯 Definição de Tags para o Swagger
+# Definição de Tags para o Swagger
 # ---------------------------------------------------------------
 TAGS = [
     {'name': '🔐 Autenticação', 'description': 'Login, Logout, Tokens.'},
@@ -93,6 +92,7 @@ urlpatterns = [
         ),
         name="schema-json",
     ),
+
     path(
         "api/v1/swagger/",
         swagger_auto_schema(method="get", tags=["📑 Documentação"], operation_summary="Swagger UI")(
@@ -108,7 +108,9 @@ urlpatterns = [
     path("api/v1/", include("app_orders.urls")),
     path("api/v1/", include("app_auth.urls")),
     path("app-core/", include("app_core.urls")),
-    path("api/v1/metrics/", include("app_metrics.urls")),
+
+    
+    
 ]
 
 # Em DEBUG sirva media (útil para avatars em dev)
