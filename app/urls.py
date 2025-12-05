@@ -15,7 +15,8 @@ from django.views.generic import TemplateView
 from app_dashboard.views import dashboard1_view, dashboard2_view
 
 # views de suporte do admin (contato)
-from app_users.views_contact import contato_suporte_admin
+#from app_users .views_contact import contato_suporte_admin
+from app_users import views_contact as views_contact
 
 # Inclui urls dos apps
 # Exposição das URLs internas como patterns para o Swagger usar (API_PATTERNS)
@@ -60,9 +61,11 @@ schema_view = get_schema_view(
 urlpatterns = [
     # Root → admin login (redirect)
     path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root"),
-
-    # Página de contato do admin
-    path("admin/contato/", contato_suporte_admin, name="admin_contato"),
+    # rota do formulário de suporte dentro do layout do admin
+    path('admin/app_users/contato/', views_contact.contato_suporte_admin, name='admin_contato'),
+    # rota pública opcional (fora do admin)
+    path('contato/', views_contact.contato_suporte, name='contato_suporte'),
+    # Dashboard 
     path("admin/dashboard/", include("app_dashboard.urls", namespace="app_dashboard")),
     # Admin padrão
     path("admin/", admin.site.urls),

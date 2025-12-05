@@ -1,4 +1,4 @@
-# app/views_contact.py
+# app_users/views_contact.py
 from django import forms
 from django.conf import settings
 from django.contrib import messages, admin as django_admin
@@ -98,11 +98,11 @@ def contato_suporte_admin(request):
 
     context = django_admin.site.each_context(request)
     context.update({
-        "title": "Contato",
+        "title": "Suporte",
         "form": form,
         "available_apps": django_admin.site.get_app_list(request),
     })
-    return render(request, "admin/contact_form.html", context)
+    return render(request, "app_users/suporte_form.html", context)
 
 
 def contato_suporte(request):
@@ -113,5 +113,5 @@ def contato_suporte(request):
             return redirect("contato_suporte")
     else:
         form = ContactForm()
-
-    return render(request, "app/contact_form.html", {"form": form})
+    
+    return render(request, "app_users/suporte_form.html", {"form": form, "title": "Suporte"})
