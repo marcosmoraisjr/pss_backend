@@ -1,4 +1,3 @@
-# app_company/api_views.py
 import base64
 from typing import Optional, Union
 
@@ -22,8 +21,9 @@ from .api_utils import (
 )
 
 # ------------------------------------------------------------
-# /all-fields  → Lista completa da empresa
+# /all-fields  → Lista completa da empresa (apenas LIST no schema)
 # ------------------------------------------------------------
+@swagger_auto_schema(tags=["Empresa"])
 class CompanyAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
@@ -39,14 +39,24 @@ class CompanyAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
+    @swagger_auto_schema(auto_schema=None)
+    def retrieve(self, request, *args, **kwargs):
+        return Response(status=405)
+
 # ------------------------------------------------------------
 # /id-all-fields/{id}/  → Todos os campos de uma empresa específica
 # ------------------------------------------------------------
+@swagger_auto_schema(tags=["Empresa"])
 class CompanyIdAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
     serializer_class = CompanySerializer
     pagination_class = None  # sem paginação
+
+    # OCULTA a rota GET /company/id-all-fields/ (list) do Swagger
+    @swagger_auto_schema(auto_schema=None)
+    def list(self, request, *args, **kwargs):
+        return Response(status=405)
 
     @swagger_auto_schema(
         operation_id="companyIdAllFieldsRetrieve",
@@ -63,6 +73,7 @@ class CompanyIdAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
 # ------------------------------------------------------------
 # /id-logo  → Logo (lista e retrieve binário)
 # ------------------------------------------------------------
+@swagger_auto_schema(tags=["Empresa"])
 class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
@@ -80,7 +91,7 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
 
     @swagger_auto_schema(
         operation_id="companyLogoRetrieve",
-        operation_summary="Download da logo",
+        operation_summary="Visualização da logo",
         operation_description="Retorna o arquivo binário da logo.",
         tags=["Empresa"],
         responses={
@@ -107,9 +118,12 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
 # ------------------------------------------------------------
 # /id-whatsapp  → Whatsapp
 # ------------------------------------------------------------
+@swagger_auto_schema(tags=["Empresa"])
 class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
+    # **Adicionado** para evitar erro durante schema generation
+    serializer_class = CompanySerializer
     pagination_class = None   # <<< desabilita paginação
 
     @swagger_auto_schema(
@@ -140,10 +154,13 @@ class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 # ------------------------------------------------------------
 # /id-cnpj  → ID + CNPJ/CPF/TAX_ID
 # ------------------------------------------------------------
+@swagger_auto_schema(tags=["Empresa"])
 class CompanyIdCNPJViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
-    pagination_class = None   # <<< desabilita paginação
+    # **Adicionado** para evitar erro durante schema generation
+    serializer_class = CompanySerializer
+    pagination_class = None  # <<< desabilita paginação
 
     def _extract_document(self, c: Company):
         for attr in ("tax_id", "cnpj", "cpf"):

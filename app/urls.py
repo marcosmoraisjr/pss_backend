@@ -1,4 +1,3 @@
-# app/urls.py (PRINCIPAL - COMPLETO E CORRIGIDO)
 from django.contrib import admin
 from django.urls import path, re_path, include
 from django.views.generic import RedirectView
@@ -22,32 +21,27 @@ from app_users.views_contact import contato_suporte_admin
 # Exposição das URLs internas como patterns para o Swagger usar (API_PATTERNS)
 API_PATTERNS = [
 
-    path("api/v1/company/",     include("app_company.api_urls")),
-    path("api/v1/",             include("app_core.urls")),
-    path("api/v1/",             include("app_users.urls")),
-    path("api/v1/",             include("app_raffles.urls")),
-    path("api/v1/",             include("app_orders.urls")),
-    path("api/v1/",             include("app_auth.urls")),
-    
-
-    path("api/v1/", include("app_core.urls")),
-    path("api/v1/", include("app_users.urls")),
-    path("api/v1/", include("app_raffles.urls")),
-    path("api/v1/", include("app_orders.urls")),
-    path("api/v1/", include("app_auth.urls")),
+    path("api/v1/company/", include("app_company.api_urls")),
     path("api/v1/metrics/", include("app_metrics.urls")),
+    path("api/v1/",         include("app_core.urls")),
+    path("api/v1/",         include("app_users.urls")),
+    path("api/v1/",         include("app_raffles.urls")),
+    path("api/v1/",         include("app_orders.urls")),
+    path("api/v1/",         include("app_auth.urls")),
+    
 ]
 
 # ---------------------------------------------------------------
 # Definição de Tags para o Swagger
 # ---------------------------------------------------------------
 TAGS = [
-    {'name': '🔐 Autenticação', 'description': 'Login, Logout, Tokens.'},
-    {'name': '👤 Usuários', 'description': 'CRUD de usuários e perfis (inclui /me, /avatar).'},
-    {'name': '👥 Grupos', 'description': 'Gerenciamento de grupos de permissão.'},
-    {'name': '🎟️ Rifas', 'description': 'Criação e gerenciamento de rifas e sorteios.'},
-    {'name': '🎫 Bilhetes', 'description': 'Gerenciamento de bilhetes de rifas.'},
-    {'name': '📑 Documentação', 'description': 'Endpoints do Swagger.'},
+    {'name': 'Autenticação', 'description': 'Login, Logout, Tokens.'},
+    {'name': 'Usuários', 'description': 'CRUD de usuários e perfis (inclui /me, /avatar).'},
+    {'name': 'Grupos', 'description': 'Gerenciamento de grupos de permissão.'},
+    {'name': 'Rifas', 'description': 'Criação e gerenciamento de rifas e sorteios.'},
+    {'name': 'Bilhetes', 'description': 'Gerenciamento de bilhetes de rifas.'},
+    {'name': 'Documentação', 'description': 'Endpoints do Swagger.'},
+    {'name': 'Empresa', 'description': 'Endpoints relacionados à entidade Company (logos, cnpj, whatsapp, etc).'},
 ]
 # ---------------------------------------------------------------
 
@@ -102,15 +96,13 @@ urlpatterns = [
     ),
 
     # Inclui as urls reais da API (repetimos aqui para garantir funcionamento em runtime)
-    path("api/v1/", include("app_core.urls")),
-    path("api/v1/", include("app_users.urls")),
-    path("api/v1/", include("app_raffles.urls")),
-    path("api/v1/", include("app_orders.urls")),
-    path("api/v1/", include("app_auth.urls")),
-    path("app-core/", include("app_core.urls")),
-
-    
-    
+    path("api/v1/company/", include("app_company.api_urls")),
+    path("api/v1/metrics/", include("app_metrics.urls")),
+    path("api/v1/",         include("app_core.urls")),
+    path("api/v1/",         include("app_users.urls")),
+    path("api/v1/",         include("app_raffles.urls")),
+    path("api/v1/",         include("app_orders.urls")),
+    path("api/v1/",         include("app_auth.urls")),
 ]
 
 # Em DEBUG sirva media (útil para avatars em dev)
