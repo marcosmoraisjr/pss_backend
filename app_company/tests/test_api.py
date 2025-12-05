@@ -69,7 +69,7 @@ def _extract_list(response):
 class CompanyAPITests(TestCase):
     """
     Testes para os ViewSets da API de Company.
-    Rotas: all-fields, id-logo, id-whatsapp, id-cnpj.
+    Rotas: all-fields, logo, whatsapp, cnpj.
     """
 
     def setUp(self):
@@ -93,16 +93,16 @@ class CompanyAPITests(TestCase):
         self.assertIn("name", company_data)
         # agora o campo foi renomeado para 'logo-url'
         self.assertIn("logo-url", company_data)
-        # aceita: URL absoluta (http...), rota interna id-logo, ou data URI
+        # aceita: URL absoluta (http...), rota interna logo, ou data URI
         self.assertTrue(
             company_data["logo-url"].startswith("http")
-            or company_data["logo-url"].startswith("/api/v1/company/id-logo/")
+            or company_data["logo-url"].startswith("/api/v1/company/logo/")
             or company_data["logo-url"].startswith("data:")
         )
 
     def test_02_id_whatsapp_list(self):
-        """Testa GET /api/v1/company/id-whatsapp/ (Listagem ID e Whatsapp)"""
-        url = reverse("company-id-whatsapp-list")
+        """Testa GET /api/v1/company/whatsapp/ (Listagem ID e Whatsapp)"""
+        url = reverse("company-whatsapp-list")
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -117,8 +117,8 @@ class CompanyAPITests(TestCase):
         self.assertEqual(item["whatsapp"], self.company.whatsapp)
 
     def test_03_id_whatsapp_retrieve_ok(self):
-        """Testa GET /api/v1/company/id-whatsapp/<pk>/ (Detalhe ID e Whatsapp - OK)"""
-        url = reverse("company-id-whatsapp-detail", args=[self.company.pk])
+        """Testa GET /api/v1/company/whatsapp/<pk>/ (Detalhe ID e Whatsapp - OK)"""
+        url = reverse("company-whatsapp-detail", args=[self.company.pk])
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -126,15 +126,15 @@ class CompanyAPITests(TestCase):
         self.assertEqual(response.data["whatsapp"], self.company.whatsapp)
 
     def test_04_id_whatsapp_retrieve_not_found(self):
-        """Testa GET /api/v1/company/id-whatsapp/<pk>/ (Detalhe ID e Whatsapp - 404)"""
-        url = reverse("company-id-whatsapp-detail", args=[uuid.uuid4()])  # ID Inexistente
+        """Testa GET /api/v1/company/whatsapp/<pk>/ (Detalhe ID e Whatsapp - 404)"""
+        url = reverse("company-whatsapp-detail", args=[uuid.uuid4()])  # ID Inexistente
         response = self.client.get(url)
         # O DRF deve retornar 404 devido ao raise Http404 implementado
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_05_id_cnpj_list(self):
-        """Testa GET /api/v1/company/id-cnpj/ (Listagem ID e CNPJ)"""
-        url = reverse("company-id-cnpj-list")
+        """Testa GET /api/v1/company/cnpj/ (Listagem ID e CNPJ)"""
+        url = reverse("company-cnpj-list")
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -148,8 +148,8 @@ class CompanyAPITests(TestCase):
         self.assertEqual(item["cnpj"], self.company.tax_id)
 
     def test_06_id_logo_list(self):
-        """Testa GET /api/v1/company/id-logo/ (Listagem ID e Logo Data URI)"""
-        url = reverse("company-id-logo-list")
+        """Testa GET /api/v1/company/logo/ (Listagem ID e Logo Data URI)"""
+        url = reverse("company-logo-list")
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -164,8 +164,8 @@ class CompanyAPITests(TestCase):
         self.assertIn("base64", item["logo-url"])
 
     def test_07_id_logo_retrieve_download(self):
-        """Testa GET /api/v1/company/id-logo/<pk>/ (Download binário da logo)"""
-        url = reverse("company-id-logo-detail", args=[self.company.pk])
+        """Testa GET /api/v1/company/logo/<pk>/ (Download binário da logo)"""
+        url = reverse("company-logo-detail", args=[self.company.pk])
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)

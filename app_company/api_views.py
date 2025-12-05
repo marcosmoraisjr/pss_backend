@@ -39,39 +39,20 @@ class CompanyAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @swagger_auto_schema(auto_schema=None)
-    def retrieve(self, request, *args, **kwargs):
-        return Response(status=405)
-
-# ------------------------------------------------------------
-# /id-all-fields/{id}/  → Todos os campos de uma empresa específica
-# ------------------------------------------------------------
-@swagger_auto_schema(tags=["Empresa"])
-class CompanyIdAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = [AllowAny]
-    queryset = Company.objects.all().order_by("id")
-    serializer_class = CompanySerializer
-    pagination_class = None  # sem paginação
-
-    # OCULTA a rota GET /company/id-all-fields/ (list) do Swagger
-    @swagger_auto_schema(auto_schema=None)
-    def list(self, request, *args, **kwargs):
-        return Response(status=405)
-
     @swagger_auto_schema(
-        operation_id="companyIdAllFieldsRetrieve",
-        operation_summary="Obter todos os campos da empresa (por ID)",
-        operation_description="Retorna todos os campos de uma única empresa com base no ID fornecido.",
+        operation_id="companyAllFieldsRetrieve",
+        operation_summary="Obter empresa (campos completos)",
+        operation_description="Retorna os campos completos da empresa informada pelo ID.",
         tags=["Empresa"],
-        responses={200: CompanySerializer, 404: ErrorResponseSerializer},
+        responses={200: CompanySerializer, 404: openapi.Response("Not found")}
     )
     def retrieve(self, request, pk=None, *args, **kwargs):
-        company = get_company_or_404(pk)
-        serializer = self.get_serializer(company)
-        return Response(serializer.data, status=200)
+        # apenas encaminha para a implementação padrão do DRF
+        return super().retrieve(request, pk=pk, *args, **kwargs)
+
 
 # ------------------------------------------------------------
-# /id-logo  → Logo (lista e retrieve binário)
+# /logo  → Logo (lista e retrieve binário)
 # ------------------------------------------------------------
 @swagger_auto_schema(tags=["Empresa"])
 class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
@@ -91,7 +72,7 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
 
     @swagger_auto_schema(
         operation_id="companyLogoRetrieve",
-        operation_summary="Visualização da logo",
+        operation_summary="Visualizar logo de uma empresa",
         operation_description="Retorna o arquivo binário da logo.",
         tags=["Empresa"],
         responses={
@@ -116,20 +97,19 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
         return resp
 
 # ------------------------------------------------------------
-# /id-whatsapp  → Whatsapp
+# /whatsapp  → Whatsapp
 # ------------------------------------------------------------
-@swagger_auto_schema(tags=["Empresa"])
-class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
+class CompanyWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
-    # **Adicionado** para evitar erro durante schema generation
-    serializer_class = CompanySerializer
+    serializer_class = CompanySerializer        # <<< ADICIONADO
     pagination_class = None   # <<< desabilita paginação
 
     @swagger_auto_schema(
         operation_id="companyIdWhatsappList",
-        tags=["Empresa"],
         operation_summary="Listar id + whatsapp",
+        operation_description="Retorna uma listagem",
+        tags=["Empresa"],
     )
     def list(self, request):
         data = [
@@ -140,8 +120,9 @@ class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 
     @swagger_auto_schema(
         operation_id="companyIdWhatsappRetrieve",
-        tags=["Empresa"],
         operation_summary="Obter id + whatsapp",
+        operation_description="Retorna os dados de um registro",
+        tags=["Empresa"],
     )
     def retrieve(self, request, pk=None):
         company = get_company_or_404(pk)
@@ -152,15 +133,13 @@ class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 # ------------------------------------------------------------
-# /id-cnpj  → ID + CNPJ/CPF/TAX_ID
+# /cnpj  → ID + CNPJ/CPF/TAX_ID
 # ------------------------------------------------------------
-@swagger_auto_schema(tags=["Empresa"])
-class CompanyIdCNPJViewSet(viewsets.ReadOnlyModelViewSet):
+class CompanyCNPJViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
-    # **Adicionado** para evitar erro durante schema generation
     serializer_class = CompanySerializer
-    pagination_class = None  # <<< desabilita paginação
+    pagination_class = None   # <<< desabilita paginação
 
     def _extract_document(self, c: Company):
         for attr in ("tax_id", "cnpj", "cpf"):
