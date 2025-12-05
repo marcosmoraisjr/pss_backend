@@ -78,11 +78,11 @@ class RaffleAdminForm(forms.ModelForm):
             "status",
         )
         labels = {
-            "title": "Título da rifa",
-            "description": "Descrição",
-            "max_tickets": "Máximo de bilhetes",
-            "max_tickets_per_user": "Máximo de bilhetes por usuário",
-            "status": "Status",
+            "title": "Título da rifa:",
+            "description": "Prêmio:",
+            "max_tickets": "Máximo de bilhetes:",
+            "max_tickets_per_user": "Máximo de bilhetes por usuário:",
+            "status": "Situação:",
         }
         help_texts = {
             "max_tickets": "Máximo de bilhetes da rifa",
