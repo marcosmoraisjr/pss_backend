@@ -39,29 +39,20 @@ class CompanyAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-# ------------------------------------------------------------
-# /id-all-fields/{id}/  → Todos os campos de uma empresa específica
-# ------------------------------------------------------------
-class CompanyIdAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = [AllowAny]
-    queryset = Company.objects.all().order_by("id")
-    serializer_class = CompanySerializer
-    pagination_class = None  # sem paginação
-
     @swagger_auto_schema(
-        operation_id="companyIdAllFieldsRetrieve",
-        operation_summary="Obter todos os campos da empresa (por ID)",
-        operation_description="Retorna todos os campos de uma única empresa com base no ID fornecido.",
+        operation_id="companyAllFieldsRetrieve",
+        operation_summary="Obter empresa (campos completos)",
+        operation_description="Retorna os campos completos da empresa informada pelo ID.",
         tags=["Empresa"],
-        responses={200: CompanySerializer, 404: ErrorResponseSerializer},
+        responses={200: CompanySerializer, 404: openapi.Response("Not found")}
     )
     def retrieve(self, request, pk=None, *args, **kwargs):
-        company = get_company_or_404(pk)
-        serializer = self.get_serializer(company)
-        return Response(serializer.data, status=200)
+        # apenas encaminha para a implementação padrão do DRF
+        return super().retrieve(request, pk=pk, *args, **kwargs)
+
 
 # ------------------------------------------------------------
-# /id-logo  → Logo (lista e retrieve binário)
+# /logo  → Logo (lista e retrieve binário)
 # ------------------------------------------------------------
 class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
@@ -105,9 +96,9 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
         return resp
 
 # ------------------------------------------------------------
-# /id-whatsapp  → Whatsapp
+# /whatsapp  → Whatsapp
 # ------------------------------------------------------------
-class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
+class CompanyWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
     pagination_class = None   # <<< desabilita paginação
@@ -138,9 +129,9 @@ class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 # ------------------------------------------------------------
-# /id-cnpj  → ID + CNPJ/CPF/TAX_ID
+# /cnpj  → ID + CNPJ/CPF/TAX_ID
 # ------------------------------------------------------------
-class CompanyIdCNPJViewSet(viewsets.ReadOnlyModelViewSet):
+class CompanyCNPJViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
     pagination_class = None   # <<< desabilita paginação

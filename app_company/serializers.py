@@ -87,7 +87,7 @@ class CompanySerializer(serializers.ModelSerializer):
         """
         Retorna (preferência para rotas normais como 'all-fields'):
           1) URL absoluta se existir FileField
-          2) rota fallback '/api/v1/company/id-logo/<pk>/' (prioriza rota que funciona)
+          2) rota fallback '/api/v1/company/logo/<pk>/' (prioriza rota que funciona)
           3) data URI se existir logo_data (apenas como último recurso)
         Observação: ordem preferida aqui usa rota que você já informou que funciona.
         """
@@ -96,14 +96,14 @@ class CompanySerializer(serializers.ModelSerializer):
         if url:
             return url
 
-        # 2) fallback: rota que serve o arquivo (id-logo) - preferida quando request disponível
+        # 2) fallback: rota que serve o arquivo (logo) - preferida quando request disponível
         request = self.context.get("request")
         if request:
             try:
                 base = request.build_absolute_uri("/")
-                return base.rstrip("/") + f"/api/v1/company/id-logo/{obj.pk}/"
+                return base.rstrip("/") + f"/api/v1/company/logo/{obj.pk}/"
             except Exception:
-                return f"/api/v1/company/id-logo/{obj.pk}/"
+                return f"/api/v1/company/logo/{obj.pk}/"
 
         # 3) data URI - último recurso
         data_uri = self._logo_data_to_data_uri(obj)
@@ -150,7 +150,7 @@ class CompanyLogoDataSerializer(CompanySerializer):
         Ordem de preferência específica para a rota de listagem de logos:
           1) Data URI (se houver logo_data) - prioritário para esta view
           2) URL absoluta de FileField (se existir)
-          3) fallback para '/api/v1/company/id-logo/<pk>/' (último recurso)
+          3) fallback para '/api/v1/company/logo/<pk>/' (último recurso)
         """
         # 1) Data URI (prioridade máxima nesta serializer)
         data_uri = self._logo_data_to_data_uri(obj)
@@ -162,13 +162,13 @@ class CompanyLogoDataSerializer(CompanySerializer):
         if url:
             return url
 
-        # 3) fallback: rota que serve o arquivo (id-logo)
+        # 3) fallback: rota que serve o arquivo (logo)
         request = self.context.get("request")
         if request:
             try:
                 base = request.build_absolute_uri("/")
-                return base.rstrip("/") + f"/api/v1/company/id-logo/{obj.pk}/"
+                return base.rstrip("/") + f"/api/v1/company/logo/{obj.pk}/"
             except Exception:
-                return f"/api/v1/company/id-logo/{obj.pk}/"
+                return f"/api/v1/company/logo/{obj.pk}/"
 
         return None
