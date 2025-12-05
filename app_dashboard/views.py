@@ -32,7 +32,7 @@ def find_admin_changelist_for_modelname_substrings(*substrings):
 @staff_member_required
 def dashboard1_view(request):
     ctx = admin.site.each_context(request)
-    ctx["title"] = "Dashboard1"
+    ctx["title"] = "Dashboard"
     return render(request, "app_dashboard/dashboard1.html", ctx)
 
 @staff_member_required
