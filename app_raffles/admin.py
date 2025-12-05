@@ -90,6 +90,9 @@ class RaffleAdminForm(forms.ModelForm):
         }
 
     class Media:
+        # deixei aqui para ver ver se esse padrão agrada mais.
+        # js = ("app_raffles/js/raffle_ticket_price_mask.js",)
+        
         js = ("admin/js/raffle_ticket_price_mask.js",)
 
     def __init__(self, *args, **kwargs):
