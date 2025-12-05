@@ -1,3 +1,4 @@
+# app_company/serializers.py
 import base64
 from typing import Optional
 

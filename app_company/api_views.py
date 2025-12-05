@@ -23,7 +23,7 @@ from .api_utils import (
 
 
 # ------------------------------------------------------------
-# 📌 /all-fields  → Lista completa da empresa
+# /all-fields  → Lista completa da empresa
 # ------------------------------------------------------------
 class CompanyAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
@@ -40,9 +40,30 @@ class CompanyAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
+# ------------------------------------------------------------
+# /id-all-fields/{id}/  → Todos os campos de uma empresa específica
+# ------------------------------------------------------------
+class CompanyIdAllFieldsViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [AllowAny]
+    queryset = Company.objects.all().order_by("id")
+    serializer_class = CompanySerializer
+    pagination_class = None  # sem paginação
+
+    @swagger_auto_schema(
+        operation_id="companyIdAllFieldsRetrieve",
+        operation_summary="Obter todos os campos da empresa (por ID)",
+        operation_description="Retorna todos os campos de uma única empresa com base no ID fornecido.",
+        tags=["Empresa"],
+        responses={200: CompanySerializer, 404: ErrorResponseSerializer},
+    )
+    def retrieve(self, request, pk=None, *args, **kwargs):
+        company = get_company_or_404(pk)
+        serializer = self.get_serializer(company)
+        return Response(serializer.data, status=200)
+
 
 # ------------------------------------------------------------
-# 📌 /id-logo  → Logo (lista e retrieve binário)
+# /id-logo  → Logo (lista e retrieve binário)
 # ------------------------------------------------------------
 class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
@@ -87,7 +108,7 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 # ------------------------------------------------------------
-# 📌 /id-whatsapp  → Whatsapp
+# /id-whatsapp  → Whatsapp
 # ------------------------------------------------------------
 class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
@@ -120,7 +141,7 @@ class CompanyIdWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 # ------------------------------------------------------------
-# 📌 /id-cnpj  → ID + CNPJ/CPF/TAX_ID
+# /id-cnpj  → ID + CNPJ/CPF/TAX_ID
 # ------------------------------------------------------------
 class CompanyIdCNPJViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
