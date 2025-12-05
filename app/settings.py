@@ -207,7 +207,7 @@ JAZZMIN_SETTINGS = {
         #    "target_blank": False,
         #},
 
-        {"name": "Suporte", "url": "admin_contato", "new_tab": False},
+        {"name": "Suporte", "url": "admin_suporte", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
     ],
 

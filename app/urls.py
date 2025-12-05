@@ -62,9 +62,9 @@ urlpatterns = [
     # Root → admin login (redirect)
     path("", RedirectView.as_view(url="/admin/login/?next=/admin/", permanent=False), name="root"),
     # rota do formulário de suporte dentro do layout do admin
-    path('admin/app_users/contato/', views_contact.contato_suporte_admin, name='admin_contato'),
+    path('admin/app_users/suporte/', views_contact.contato_suporte_admin, name='admin_suporte'),
     # rota pública opcional (fora do admin)
-    path('contato/', views_contact.contato_suporte, name='contato_suporte'),
+    path('suporte/', views_contact.contato_suporte, name='contato_suporte'),
     # Dashboard 
     path("admin/dashboard/", include("app_dashboard.urls", namespace="app_dashboard")),
     # Admin padrão

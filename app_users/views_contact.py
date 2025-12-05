@@ -88,7 +88,7 @@ def contato_suporte_admin(request):
     if request.method == "POST":
         form = ContactForm(request.POST)
         if _handle_submit(request, form):
-            return redirect("admin_contato")
+            return redirect("admin_suporte")
     else:
         initial = {}
         if request.user.is_authenticated:
