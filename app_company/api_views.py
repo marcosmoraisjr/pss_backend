@@ -101,6 +101,7 @@ class CompanyLogoViewSet(viewsets.ReadOnlyModelViewSet):
 class CompanyWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
+    serializer_class = CompanySerializer        # <<< ADICIONADO
     pagination_class = None   # <<< desabilita paginação
 
     @swagger_auto_schema(
@@ -134,6 +135,7 @@ class CompanyWhatsappViewSet(viewsets.ReadOnlyModelViewSet):
 class CompanyCNPJViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
     queryset = Company.objects.all().order_by("id")
+    serializer_class = CompanySerializer
     pagination_class = None   # <<< desabilita paginação
 
     def _extract_document(self, c: Company):
