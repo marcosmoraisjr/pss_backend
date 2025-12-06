@@ -22,13 +22,13 @@ from app_users import views_contact as views_contact
 # Exposição das URLs internas como patterns para o Swagger usar
 # ---------------------------------------------------------------
 API_PATTERNS = [
-    path("api/v1/company/",   include("app_company.api_urls")),
-    path("api/v1/metrics/",   include("app_metrics.urls")),
-    path("api/v1/core/",      include("app_core.urls")),
-    path("api/v1/users/",     include("app_users.urls")),
-    path("api/v1/raffles/",   include("app_raffles.urls")),
-    path("api/v1/orders/",    include("app_orders.urls")),
-    path("api/v1/auth/",      include("app_auth.urls")),
+    path("api/v1/",   include("app_company.api_urls")),
+    path("api/v1/",   include("app_metrics.urls")),
+    path("api/v1/",   include("app_core.urls")),
+    path("api/v1/",   include("app_users.urls")),
+    path("api/v1/",   include("app_raffles.urls")),
+    path("api/v1/",   include("app_orders.urls")),
+    path("api/v1/",   include("app_auth.urls")),
 ]
 
 # ---------------------------------------------------------------

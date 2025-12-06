@@ -12,4 +12,5 @@ router.register(r"logo", CompanyLogoViewSet, basename="company-logo")
 router.register(r"whatsapp", CompanyWhatsappViewSet, basename="company-whatsapp")
 router.register(r"cnpj", CompanyCNPJViewSet, basename="company-cnpj")
 
+
 urlpatterns = router.urls
