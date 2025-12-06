@@ -2,6 +2,7 @@
 import uuid
 from django.db import models
 from django.utils.text import slugify
+from django.conf import settings
 
 
 class RaffleQuerySet(models.QuerySet):
@@ -61,7 +62,7 @@ class Raffle(models.Model):
         "Máx. por usuário",
         null=True,
         blank=True,
-        help_text="Máximo de bilhetes por usuário (vazio = sem limite por usuário)",    
+        help_text="Máximo de bilhetes por usuário (vazio = sem limite por usuário)",
     )
 
     status = models.CharField(
@@ -73,7 +74,37 @@ class Raffle(models.Model):
 
     created_at = models.DateTimeField("Criada em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizada em", auto_now=True)
-    
+
+    # =============================
+    # 🔥 CAMPOS NOVOS (CORRETOS)
+    # =============================
+
+    ends_at = models.DateTimeField(
+        "Encerra em",
+        null=True,
+        blank=True,
+        help_text="Data/hora de término da rifa (opcional).",
+    )
+
+    winner_number = models.PositiveIntegerField(
+        "Número vencedor",
+        null=True,
+        blank=True,
+        help_text="Número do bilhete sorteado como vencedor (se já sorteado).",
+    )
+
+    winner_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="won_raffles",
+        verbose_name="Usuário vencedor",
+        help_text="Usuário vencedor da rifa (se houver).",
+    )
+
+    # ---------------------
+
     objects = RaffleQuerySet.as_manager()
 
     class Meta:
@@ -94,4 +125,5 @@ class Raffle(models.Model):
                 slug = f"{base_slug}-{counter}"
                 counter += 1
             self.slug = slug
+
         super().save(*args, **kwargs)
