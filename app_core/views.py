@@ -1,10 +1,6 @@
-from django.contrib.admin.views.decorators import staff_member_required
-from django.http import JsonResponse
+# app_core/views.py
+from rest_framework import viewsets
+from rest_framework.permissions import IsAdminUser  # ajuste conforme quiser
+from rest_framework.response import Response as DRFResponse
+from django.http import HttpResponse, JsonResponse
 
-
-@staff_member_required
-def admin_dashboard_metrics(request):
-    """
-    Retorna métricas para os gráficos do dashboard do Admin.
-    """
-    return JsonResponse()
