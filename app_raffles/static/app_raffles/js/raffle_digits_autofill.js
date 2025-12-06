@@ -1,5 +1,7 @@
 (function () {
   document.addEventListener("DOMContentLoaded", function () {
+    console.log("[raffle_digits_autofill] loaded", window.location.href);
+
     // tenta por id exato
     function byIdOrName(id, name) {
       var el = document.querySelector("#" + id);
@@ -19,7 +21,14 @@
     const maxTicketsField = byIdOrName("id_max_tickets", "max_tickets");
     const maxTicketsUserField = byIdOrName("id_max_tickets_per_user", "max_tickets_per_user");
 
-    if (!digitsField || !maxTicketsField || !maxTicketsUserField) return;
+    if (!digitsField || !maxTicketsField || !maxTicketsUserField) {
+      console.log("[raffle_digits_autofill] campos não encontrados", {
+        digits: !!digitsField,
+        maxTickets: !!maxTicketsField,
+        maxTicketsUser: !!maxTicketsUserField,
+      });
+      return;
+    }
 
     function parseIntSafe(v) {
       var n = parseInt(v, 10);
@@ -32,17 +41,14 @@
 
       const possibilities = Math.pow(10, digits);
 
-      // Preenche somente se estiver vazio, zero ou igual a string vazia
-      if (!maxTicketsField.value || maxTicketsField.value === "0") {
-        maxTicketsField.value = possibilities;
-        // dispara evento change para event listeners que possam existir
-        maxTicketsField.dispatchEvent(new Event("change", { bubbles: true }));
-      }
+      // Agora sempre atualiza os campos
+      maxTicketsField.value = possibilities;
+      maxTicketsField.dispatchEvent(new Event("change", { bubbles: true }));
 
-      if (!maxTicketsUserField.value || maxTicketsUserField.value === "0") {
-        maxTicketsUserField.value = possibilities;
-        maxTicketsUserField.dispatchEvent(new Event("change", { bubbles: true }));
-      }
+      maxTicketsUserField.value = possibilities;
+      maxTicketsUserField.dispatchEvent(new Event("change", { bubbles: true }));
+
+      console.log("[raffle_digits_autofill] updated", { digits: digits, possibilities: possibilities });
     }
 
     digitsField.addEventListener("change", updateSuggestedValues);
