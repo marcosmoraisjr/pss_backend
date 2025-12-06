@@ -65,6 +65,12 @@ class Raffle(models.Model):
         help_text="Máximo de bilhetes por usuário (vazio = sem limite por usuário)",
     )
 
+    digits_per_ticket = models.PositiveIntegerField(
+        "Dígitos por bilhete",
+        default=3,
+        help_text="Quantidade fixa de dígitos que cada bilhete deve ter (ex: 3 → 001, 005).",
+    )
+
     status = models.CharField(
         "Status",
         max_length=20,
