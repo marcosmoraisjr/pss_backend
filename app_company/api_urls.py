@@ -7,10 +7,12 @@ from .api_views import (
 )
 
 router = DefaultRouter()
-router.register(r"all-fields", CompanyAllFieldsViewSet, basename="company-allfields")
-router.register(r"logo", CompanyLogoViewSet, basename="company-logo")
-router.register(r"whatsapp", CompanyWhatsappViewSet, basename="company-whatsapp")
-router.register(r"cnpj", CompanyCNPJViewSet, basename="company-cnpj")
-
+router.trailing_slash = "/?"  # allow with or without trailing slash
+router.register(r"company/all-fields", CompanyAllFieldsViewSet, basename="company-allfields")
+router.register(r"company/logo", CompanyLogoViewSet, basename="company-logo")
+router.register(r"company/whatsapp", CompanyWhatsappViewSet, basename="company-whatsapp")
+router.register(r"company/cnpj", CompanyCNPJViewSet, basename="company-cnpj")
 
 urlpatterns = router.urls
+
+
