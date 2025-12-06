@@ -5,6 +5,7 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 from app_raffles.models import Raffle, RaffleImage, RaffleSeller
+from app_raffles.forms import RaffleAdminForm
 
 
 # --- ABA INLINE: Imagens do Prêmio (START) ---
@@ -15,11 +16,6 @@ class RaffleImageInline(admin.TabularInline):
     readonly_fields = ("created_at",)
     verbose_name = "📸 Imagem do Prêmio"
     verbose_name_plural = "📸 Imagens do Prêmio"
-
-    # Se usar tema com suporte a abas para inlines, pode adicionar classes aqui:
-    # classes = ("suit-tab-inline", "suit-tab-images")        # django-suit example
-    # classes = ("jazzmin-tab", "tab-images")                 # jazzmin example
-    # classes = ("grp-collapse grp-closed",)                  # grappelli example
 
 
 # --- ABA INLINE: Vendedores (START) ---
@@ -59,68 +55,6 @@ class RaffleSellerInline(admin.TabularInline):
 
     link_url.short_description = "Link do vendedor"
 
-    # classes para tema (opcional)
-    # classes = ("suit-tab-inline", "suit-tab-sellers")        # django-suit example
-    # classes = ("jazzmin-tab", "tab-sellers")                  # jazzmin example
-# --- ABA INLINE: Vendedores (END) ---
-
-
-# --- FORM: RaffleAdminForm (START) ---
-class RaffleAdminForm(forms.ModelForm):
-    ticket_price = forms.DecimalField(
-        label="Preço do bilhete (R$)",
-        max_digits=10,
-        decimal_places=2,
-        localize=True,
-        widget=forms.TextInput(
-            attrs={
-                "class": "vTextField",
-                "inputmode": "decimal",
-            }
-        ),
-    )
-
-    class Meta:
-        model = Raffle
-        fields = (
-            "title",
-            "description",
-            "ticket_price",
-            "max_tickets",
-            "max_tickets_per_user",
-            "status",
-            "ends_at",
-            "slug",
-            "winner_number",
-            "winner_user",
-        )
-        labels = {
-            "title": "Título da rifa:",
-            "description": "Prêmio:",
-            "max_tickets": "Máximo de bilhetes:",
-            "max_tickets_per_user": "Máximo de bilhetes por usuário:",
-            "status": "Situação:",
-        }
-        help_texts = {
-            "max_tickets": "Máximo de bilhetes da rifa",
-            "max_tickets_per_user": "Máximo de bilhetes que cada usuário pode comprar",
-        }
-
-    class Media:
-        js = ("admin/js/raffle_ticket_price_mask.js",)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance and self.instance.pk and self.instance.ticket_price is not None:
-            self.initial["ticket_price"] = (Decimal(self.instance.ticket_price) / Decimal("100"))
-
-    def clean_ticket_price(self):
-        value = self.cleaned_data.get("ticket_price")
-        if value is None:
-            return 0
-        centavos = int((value * 100).quantize(Decimal("1")))
-        return centavos
-# --- FORM: RaffleAdminForm (END) ---
 
 # --- ABA PRINCIPAL: RaffleAdmin (START) ---
 @admin.register(Raffle)
@@ -140,19 +74,13 @@ class RaffleAdmin(admin.ModelAdmin):
     list_filter = ("status", "created_at")
     search_fields = ("title", "slug")
 
-    # campos somente leitura
     readonly_fields = ("created_at", "updated_at", "slug")
 
-    # inlines — A ordem das abas Inline é definida por esta lista:
-    # 3. 📸 Imagens do Prêmio
-    # 4. 👨🏻‍💻 Vendedores
     inlines = [RaffleImageInline, RaffleSellerInline]
 
-    # Fieldsets organizados em "abas" lógicas (visuais dependem do tema admin)
-    # A ordem das abas/fieldsets é definida aqui:
     fieldsets = (
         (
-            "📌 Informações Gerais",  # 1ª Posição
+            "📌 Informações Gerais",
             {
                 "fields": (
                     "title",
@@ -162,21 +90,21 @@ class RaffleAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "📋 Regras da Rifa", # 2ª Posição
+            "📋 Regras da Rifa",
             {
                 "fields": (
                     "ends_at",
                     "ticket_price",
+                    "digits_per_ticket",   # <<< NOVO CAMPO AQUI
                     "max_tickets",
                     "max_tickets_per_user",
                     "status",
                 ),
-                "description": "Data de encerramento, status, preço do bilhete e limites de compra. (Imagens e Vendedores são inlines que virão após esta aba.)",
+                "description": "Data de encerramento, status, preço do bilhete e limites de compra.",
             },
         ),
-        # Os Inlines (Imagens e Vendedores) aparecerão automaticamente após o último fieldset/aba antes de Resultado/Metadados.
         (
-            "🏆 Resultado da Rifa", # 5ª Posição (Movido para o final, antes de Metadados)
+            "🏆 Resultado da Rifa",
             {
                 "fields": (
                     "winner_number",
@@ -186,7 +114,7 @@ class RaffleAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "🗂 Metadados", # 6ª Posição (Última)
+            "🗂 Metadados",
             {
                 "fields": (
                     "slug",
@@ -198,14 +126,12 @@ class RaffleAdmin(admin.ModelAdmin):
         ),
     )
 
-# 📌 --- ABA PRINCIPAL: RaffleAdmin (END) ---
-
+    # --- Métodos auxiliares do admin ---
     def cover_image_thumb(self, obj: Raffle):
         cover = obj.images.filter(is_cover=True).first() or obj.images.first()
         if cover and cover.image:
             return format_html(
-                "<img src='{}' style='width: 60px; height: 60px; "
-                "object-fit: cover; border-radius: 4px;' />",
+                "<img src='{}' style='width: 60px; height: 60px; object-fit: cover; border-radius: 4px;' />",
                 cover.image.url,
             )
         return "—"
