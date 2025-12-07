@@ -1,3 +1,4 @@
+﻿# app_orders/views.py
 from typing import Optional
 
 from rest_framework import status, viewsets
@@ -6,7 +7,10 @@ from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
-from .models import Order
+from app_orders.models.order_payments_models import Payment
+from app_orders.services.order_payments_services import create_payment_attempt
+
+from .models.order_models import Order
 from .serializers import (
     OrderSerializer,
     OrderCreateUpdateSerializer,
@@ -14,8 +18,8 @@ from .serializers import (
 from .services.order_services import (
     list_orders,
     get_order_by_id,
+    update_order,  # agora fica so no order_services
     create_order,
-    update_order,
 )
 from app_core.errors.serializer import ErrorResponseSerializer
 from app_core.errors import HttpError
@@ -26,9 +30,8 @@ class OrderViewSet(viewsets.ViewSet):
         operation_id="listOrders",
         operation_summary="Listar pedidos",
         operation_description=(
-            "Retorna uma lista de pedidos do usuário autenticado.\n\n"
-            "Você pode filtrar pelo status usando o parâmetro de query `status`.\n"
-            "Status válidos: `pending`, `paid`, `canceled`, `expired`, `failed`."
+            "Retorna a lista de pedidos do usuario autenticado.\n\n"
+            "Filtro opcional por `status`: pending, paid, canceled, expired, failed."
         ),
         tags=["Pedidos"],
         manual_parameters=[
@@ -47,7 +50,7 @@ class OrderViewSet(viewsets.ViewSet):
                 schema=OrderSerializer(many=True),
             ),
             400: openapi.Response(
-                description="Parâmetros inválidos (ex.: status inválido).",
+                description="Parametros invalidos (ex.: status invalido).",
                 schema=ErrorResponseSerializer,
             ),
         },
@@ -62,8 +65,8 @@ class OrderViewSet(viewsets.ViewSet):
         operation_id="getOrder",
         operation_summary="Obter pedido por ID",
         operation_description=(
-            "Retorna os dados completos de um pedido a partir do seu ID.\n\n"
-            "Somente retorna pedidos pertencentes ao usuário autenticado."
+            "Retorna os dados completos de um pedido pelo ID.\n\n"
+            "Somente retorna pedidos do usuario autenticado."
         ),
         tags=["Pedidos"],
         responses={
@@ -72,7 +75,7 @@ class OrderViewSet(viewsets.ViewSet):
                 schema=OrderSerializer,
             ),
             404: openapi.Response(
-                description="Pedido não encontrado.",
+                description="Pedido nao encontrado.",
                 schema=ErrorResponseSerializer,
             ),
         },
@@ -86,15 +89,16 @@ class OrderViewSet(viewsets.ViewSet):
         operation_id="createOrder",
         operation_summary="Criar novo pedido",
         operation_description=(
-            "Cria um novo pedido para o usuário autenticado.\n\n"
-            "Campos obrigatórios mínimos:\n"
+            "Cria um novo pedido para o usuario autenticado e a primeira tentativa de pagamento.\n\n"
+            "Campos obrigatorios:\n"
             "- `raffle` (ID da rifa)\n"
-            "- `tickets_quantity` (quantidade de bilhetes que serão reservados)\n"
-            "- `payment_method` (`pix`, `credit_card`, `boleto`, ...)\n"
-            "- `payment_gateway` (ex.: `stripe`, `pagarme`)\n"
-            "- `total_amount` (centavos)\n\n"
-            "Campos opcionais incluem informações de cartão, Pix, comissões, etc.\n\n"
-            "Os bilhetes são escolhidos de forma segura e retornados em `ticket_numbers`."
+            "- `tickets_quantity` (quantidade de bilhetes)\n"
+            "- `payment_method` (`pix` ou `credit_card`)\n"
+            "- `payment_gateway` (ex.: `pagarme`)\n"
+            "- `seller_code` (opcional, codigo/link do vendedor)\n"
+            "- Se `payment_method = credit_card`: `card_token` e `installments`\n\n"
+            "Total, comissao do vendedor, status e expiracao sao calculados automaticamente.\n"
+            "Os bilhetes sao reservados e retornados em `ticket_numbers`; a primeira tentativa de pagamento aparece em `payments`."
         ),
         tags=["Pedidos"],
         request_body=OrderCreateUpdateSerializer,
@@ -104,11 +108,11 @@ class OrderViewSet(viewsets.ViewSet):
                 schema=OrderSerializer,
             ),
             400: openapi.Response(
-                description="Erro de validação do serializer ou regra de negócio.",
+                description="Erro de validacao do serializer ou regra de negocio.",
                 schema=ErrorResponseSerializer,
             ),
             404: openapi.Response(
-                description="Rifa não encontrada.",
+                description="Rifa nao encontrada.",
                 schema=ErrorResponseSerializer,
             ),
         },
@@ -118,10 +122,9 @@ class OrderViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
 
         try:
-            order = create_order(
-                user=request.user,
-                **serializer.validated_data,
-            )
+            order = create_order(user=request.user,**serializer.validated_data)
+            payment = create_payment_attempt(user=request.user,**serializer.validated_data)
+
         except HttpError as exc:
             raise exc
 
@@ -133,8 +136,9 @@ class OrderViewSet(viewsets.ViewSet):
         operation_summary="Atualizar pedido",
         operation_description=(
             "Atualiza parcialmente um pedido.\n\n"
-            "Somente os campos enviados no corpo serão modificados. "
-            "Campos imutáveis: `id`, `user`, `raffle`, `order_code`, `created_at`."
+            "Somente os campos enviados serao modificados. "
+            "Campos imutaveis: `id`, `user`, `raffle`, `order_code`, `created_at`.\n\n"
+            "Atencao: dados de pagamento sao gerenciados pelas tentativas em `payments`."
         ),
         tags=["Pedidos"],
         request_body=OrderCreateUpdateSerializer,
@@ -144,11 +148,11 @@ class OrderViewSet(viewsets.ViewSet):
                 schema=OrderSerializer,
             ),
             400: openapi.Response(
-                description="Erro de validação do serializer ou regra de negócio.",
+                description="Erro de validacao do serializer ou regra de negocio.",
                 schema=ErrorResponseSerializer,
             ),
             404: openapi.Response(
-                description="Pedido não encontrado.",
+                description="Pedido nao encontrado.",
                 schema=ErrorResponseSerializer,
             ),
         },

@@ -1,8 +1,57 @@
 from rest_framework import serializers
-
 from app_raffles.models import Raffle
-from .models import Order
+from .models import Order, Payment
 
+
+
+######################################################
+################# ORDER PAYMENTS #####################
+######################################################
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
+        fields = [
+            "id",
+            "attempt_number",
+            "status",
+            "payment_method",
+            "amount",
+            "gateway_fee",
+            "gateway_commission",
+            "seller_commission_percent",
+            "seller_commission_amount",
+            "payment_gateway",
+            "gateway_transaction_id",
+            "gateway_payload",
+            "card_last4",
+            "card_brand",
+            "card_holder_name",
+            "installments",
+            "pix_qr_code_payload",
+            "pix_qr_code_image_url",
+            "pix_expires_at",
+            "created_at",
+            "updated_at",
+            "paid_at",
+        ]
+        read_only_fields = [
+            "id",
+            "attempt_number",
+            "created_at",
+            "updated_at",
+            "paid_at",
+        ]
+
+class CreatePaymentAttemptSerializer(serializers.Serializer):
+    payment_method = serializers.ChoiceField(choices=["pix", "credit_card"])
+    installments = serializers.IntegerField(required=False, min_value=1)
+    card_token = serializers.CharField(required=False, allow_blank=True)
+
+
+
+######################################################
+###################### ORDER #########################
+######################################################
 
 class OrderCreateUpdateSerializer(serializers.ModelSerializer):
     raffle = serializers.PrimaryKeyRelatedField(
@@ -14,48 +63,28 @@ class OrderCreateUpdateSerializer(serializers.ModelSerializer):
         write_only=True,
         help_text="Quantidade de bilhetes a reservar para o pedido.",
     )
-    status = serializers.ChoiceField(
-        choices=Order.Status.choices,
-        required=False,
-        help_text="Status do pedido. Padrão: pending.",
+    payment_method = serializers.ChoiceField(
+        choices=Payment.PaymentMethod.choices,
+        help_text="Meio de pagamento (`pix` ou `credit_card`).",
     )
-    total_amount = serializers.IntegerField(
-        min_value=1,
-        help_text="Valor total do pedido em centavos.",
+    payment_gateway = serializers.CharField(
+        help_text="Identificador do gateway (ex.: `pagarme`).",
     )
-    gateway_fee = serializers.IntegerField(
+    seller_code = serializers.CharField(
         required=False,
-        min_value=0,
-        help_text="Taxas cobradas pelo gateway em centavos.",
+        allow_blank=True,
+        help_text="Código/link do vendedor (opcional).",
     )
-    gateway_commission = serializers.IntegerField(
+    card_token = serializers.CharField(
         required=False,
-        min_value=0,
-        help_text="Comissão total do gateway em centavos.",
-    )
-    amount_paid = serializers.IntegerField(
-        required=False,
-        min_value=0,
-        allow_null=True,
-        help_text="Valor efetivamente pago em centavos.",
-    )
-    seller_commission_percent = serializers.DecimalField(
-        max_digits=5,
-        decimal_places=2,
-        required=False,
-        allow_null=True,
-        help_text="Percentual de comissão do vendedor.",
-    )
-    seller_commission_amount = serializers.IntegerField(
-        required=False,
-        min_value=0,
-        help_text="Valor da comissão do vendedor em centavos.",
+        allow_blank=True,
+        help_text="Token do cartão (obrigatório se `payment_method=credit_card`).",
     )
     installments = serializers.IntegerField(
         required=False,
         min_value=1,
         allow_null=True,
-        help_text="Número de parcelas.",
+        help_text="Número de parcelas (obrigatório se `payment_method=credit_card`).",
     )
 
     class Meta:
@@ -63,33 +92,34 @@ class OrderCreateUpdateSerializer(serializers.ModelSerializer):
         fields = [
             "raffle",
             "tickets_quantity",
-            "status",
             "payment_method",
             "payment_gateway",
-            "total_amount",
-            "gateway_fee",
-            "amount_paid",
-            "gateway_commission",
-            "seller_commission_percent",
-            "seller_commission_amount",
-            "gateway_transaction_id",
-            "gateway_payload",
-            "card_last4",
-            "card_brand",
-            "card_holder_name",
+            "seller_code",
+            "card_token",
             "installments",
-            "pix_qr_code_payload",
-            "pix_qr_code_image_url",
-            "pix_expires_at",
-            "paid_at",
-            "expires_at",
         ]
 
+    def validate(self, attrs):
+        payment_method = attrs.get("payment_method")
+        card_token = attrs.get("card_token")
+        installments = attrs.get("installments")
+
+        if payment_method == Payment.PaymentMethod.CREDIT_CARD:
+            if not card_token:
+                raise serializers.ValidationError(
+                    {"card_token": "Obrigatório para pagamento com cartão de crédito."}
+                )
+            if installments is None:
+                raise serializers.ValidationError(
+                    {"installments": "Obrigatório para pagamento com cartão de crédito."}
+                )
+        return attrs
 
 class OrderSerializer(serializers.ModelSerializer):
     raffle = serializers.PrimaryKeyRelatedField(read_only=True)
     user = serializers.PrimaryKeyRelatedField(read_only=True)
     ticket_numbers = serializers.SerializerMethodField()
+    payments = PaymentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Order
@@ -99,27 +129,14 @@ class OrderSerializer(serializers.ModelSerializer):
             "raffle",
             "order_code",
             "status",
-            "payment_method",
-            "payment_gateway",
             "total_amount",
-            "gateway_fee",
-            "amount_paid",
-            "gateway_commission",
             "seller_commission_percent",
             "seller_commission_amount",
-            "gateway_transaction_id",
-            "gateway_payload",
-            "card_last4",
-            "card_brand",
-            "card_holder_name",
-            "installments",
-            "pix_qr_code_payload",
-            "pix_qr_code_image_url",
-            "pix_expires_at",
             "created_at",
             "paid_at",
             "expires_at",
             "ticket_numbers",
+            "payments",
         ]
         read_only_fields = [
             "id",

@@ -11,7 +11,7 @@ from django.contrib.auth.models import AbstractBaseUser
 
 from app_core.errors import HttpError
 from app_raffles.models import Raffle, RaffleTicket
-from app_orders.models import Order
+from app_orders.models.order_models import Order
 
 
 DEFAULT_RESERVATION_MINUTES = 15
