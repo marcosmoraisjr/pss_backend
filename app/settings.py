@@ -14,8 +14,8 @@ LANGUAGES = [
 # ===== 2. Carregamento de Ambiente =====
 # Carrega variáveis do sistema e do arquivo .env na raiz do projeto
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv()                       # tenta carregar do ambiente
-load_dotenv(BASE_DIR / ".env")   # força carregar do arquivo .env
+load_dotenv()         # tenta carregar do ambiente
+load_dotenv(BASE_DIR / ".env")  # força carregar do arquivo .env
 
 # ===== 3. Helpers =====
 def env_bool(name: str, default: bool) -> bool:
@@ -52,33 +52,33 @@ INSTALLED_APPS = [
     "jazzmin",
 
     # 2. Apps Django Padrão
-    "django.contrib.admin",                      # Admin padrão do Django
-    "django.contrib.auth",                       # Sistema de autenticação
-    "django.contrib.contenttypes",               # Tipos de conteúdo (necessário para permissões)
-    "django.contrib.sessions",                   # Controle de sessões
-    "django.contrib.messages",                   # Framework de mensagens
-    "django.contrib.staticfiles",                # Gerenciamento de arquivos estáticos
+    "django.contrib.admin",               # Admin padrão do Django
+    "django.contrib.auth",                # Sistema de autenticação
+    "django.contrib.contenttypes",        # Tipos de conteúdo (necessário para permissões)
+    "django.contrib.sessions",            # Controle de sessões
+    "django.contrib.messages",            # Framework de mensagens
+    "django.contrib.staticfiles",         # Gerenciamento de arquivos estáticos
 
     # 3. Bibliotecas de Terceiros
-    "corsheaders",                               # Controle de CORS
-    "whitenoise.runserver_nostatic",             # WhiteNoise para servir arquivos estáticos
-    "rest_framework",                            # APIs REST/CRUD
-    "rest_framework_simplejwt",                  # JWT Authentication
+    "corsheaders",                        # Controle de CORS
+    "whitenoise.runserver_nostatic",      # WhiteNoise para servir arquivos estáticos
+    "rest_framework",                     # APIs REST/CRUD
+    "rest_framework_simplejwt",           # JWT Authentication
     "rest_framework_simplejwt.token_blacklist",  # Blacklist de tokens JWT
-    "drf_yasg",                                  # Documentação Swagger/OpenAPI
+    "drf_yasg",                           # Documentação Swagger/OpenAPI
 
     # 4. Apps de Domínio
-    "app_core",                                  # Configurações gerais e utilitários
-    "app_dashboard",                             # Métricas e gráficos
-    "app_orders",                                # Gestão de pedidos
-    "app_raffles",                               # Gestão de sorteios
-    'app_company',                               # Gestão da empersa dona do sistema de rifa
-    "app_metrics",                              # Métricas(Dimitri)
+    "app_core",                           # Configurações gerais e utilitários
+    "app_dashboard",                      # Métricas e gráficos
+    "app_orders",                         # Gestão de pedidos
+    "app_raffles",                        # Gestão de sorteios
+    'app_company',                        # Gestão da empersa dona do sistema de rifa
+    "app_metrics",                       # Métricas(Dimitri)
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
-    "app_auth",                                  # Autenticação personalizada
-    "app_users",                                 # Gestão de usuários
-    # "app_users.apps.AppUsersConfig",          # Alternativa caso use AppConfig customizado
+    "app_auth",                           # Autenticação personalizada
+    "app_users",                          # Gestão de usuários
+    # "app_users.apps.AppUsersConfig",    # Alternativa caso use AppConfig customizado
 ]
 
 # ===== 6. Middlewares =====
@@ -178,7 +178,7 @@ MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", str(BASE_DIR / "media")))
 # Se você usa um storage externo (S3, GCS), substitua a linha abaixo.
 # DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
 
-# ===== 12. Configurações do Jazzmin =====
+# ===== 12. Configurações do Jazzmin (Ícones Corrigidos: Pedidos/Rifas/Bilhetes) =====
 JAZZMIN_SETTINGS = {
     # Branding
     "site_title": "PSS - Administração",
@@ -200,12 +200,7 @@ JAZZMIN_SETTINGS = {
             "new_tab": False,
         },
 
-        #{
-        #    "name": "Dash2",
-        #    "url": "app_dashboard:dash2",
-        #    "icon": "fas fa-chart-line",
-        #    "target_blank": False,
-        #},
+        #{"name": "Dash2", "url": "app_dashboard:dash2", "icon": "fas fa-chart-line", "target_blank": False},
 
         {"name": "Suporte", "url": "admin_suporte", "new_tab": False},
         {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
@@ -233,14 +228,15 @@ JAZZMIN_SETTINGS = {
         "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
         "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
     ],
-    "order_with_respect_to": ["admin:index", "app_dashboard", "auth", "app_users"],
+    "order_with_respect_to": ["admin:index", "app_dashboard", "app_company", "auth", "app_users"],
 
-    # Ícones
+    # Ícones (CORRIGIDOS)
     "icons": {
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
         
-        "app_company": "fas fa-building",   # Ícone de empresa
+        "app_company": "fas fa-building",   
+        "app_company.Company": "fas fa-building", 
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
@@ -250,12 +246,12 @@ JAZZMIN_SETTINGS = {
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
         
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
-        "app_raffles": "fas fa-hand-holding-usd",
-        "app_raffles.Rifa": "fas fa-ticket-alt",
+        "app_raffles": "fas fa-trophy",
+        "app_raffles.Raffle": "fas fa-ticket-alt",      # <-- CORRIGIDO: de 'Rifa' para 'Raffle'
         "app_tickets": "fas fa-receipt",
-        "app_tickets.Bilhete": "fas fa-receipt",
-        "app_orders": "fas fa-shopping-cart",
-        "app_orders.Pedido": "fas fa-box-open",
+        "app_tickets.Ticket": "fas fa-receipt",         # <-- CORRIGIDO: de 'Bilhete' para 'Ticket'
+        "app_orders": "fas fa-box",
+        "app_orders.Order": "fas fa-box-open",          # <-- CORRIGIDO: de 'Pedido' para 'Order'
     },
 
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
@@ -281,27 +277,35 @@ JAZZMIN_SETTINGS = {
             ]
         },
         
-        # 4. GRUPO: App_Raffles (Inclui Rifas e Bilhetes) - AGORA DEVE AGRUPAR
+        # 4. GRUPO: Gestão da Empresa
+        {
+            "name": "Gestão da Empresa",
+            "icon": "fas fa-building",
+            "models": [
+                "app_company.Company",
+            ]
+        },
+
+        # 5. GRUPO: Gestão de Rifas (CORRIGIDO)
         {
             "name": "Gestão de Rifas",
-            "icon": "fas fa-hand-holding-usd",
+            "icon": "fas fa-trophy",
             "models": [
-                "app_raffles.Rifa",
-                # REFERÊNCIA DO MODELO BILHETES
-                "app_tickets.Bilhete", 
+                "app_raffles.Raffle",       # <-- CORRIGIDO: de 'Rifa' para 'Raffle'
+                "app_tickets.Ticket",       # <-- CORRIGIDO: de 'Bilhete' para 'Ticket'
             ]
         },
         
-        # 5. GRUPO: Pedidos - AGORA DEVE EXIBIR CORRETAMENTE
+        # 6. GRUPO: Gestão de Pedidos (CORRIGIDO)
         {
             "name": "Gestão de Pedidos",
-            "icon": "fas fa-shopping-cart",
+            "icon": "fas fa-box",
             "models": [
-                "app_orders.Pedido",
+                "app_orders.Order",         # <-- CORRIGIDO: de 'Pedido' para 'Order'
             ]
         },
         
-        # 6. Utilitários (Apps restantes que podem ter modelos no admin)
+        # 7. Utilitários (Apps restantes que podem ter modelos no admin)
         "app_core", 
         "app_auth",
     ],
