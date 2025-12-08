@@ -1,3 +1,4 @@
+{# app_dashboard/templates/app_dashboard/dashboard1.html #}
 {% extends "admin/base_site.html" %}
 {% load i18n static %}
 {% block page_title %}{{ title }}{% endblock page_title %}
@@ -681,6 +682,78 @@
 
 })(); // IIFE
 </script>
+
+{# ----------------- BLOCO ADICIONAL: FETCH ESPECÍFICO PARA KPI "RIFAS ATIVAS" ----------------- #}
+{# Mantive o script original intacto e acrescentei apenas isso abaixo. #}
+<script>
+(function () {
+  'use strict';
+
+  function setText(id, value) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = (value === null || value === undefined) ? 0 : String(value);
+  }
+
+  function parseActiveResponse(json) {
+    if (!json) return 0;
+    // formatos comuns cobertos:
+    // { "count": 5 } OR { "active": 5 } OR { "active_raffles": 5 } OR { "value": 5 }
+    // OR { "data": { "count": 5 } } OR { "results": [{...}] } (vai retornar length)
+    if (typeof json.count === 'number') return json.count;
+    if (typeof json.active === 'number') return json.active;
+    if (typeof json.active_raffles === 'number') return json.active_raffles;
+    if (typeof json.value === 'number') return json.value;
+    if (json.data) {
+      if (typeof json.data.count === 'number') return json.data.count;
+      if (typeof json.data.active === 'number') return json.data.active;
+      if (Array.isArray(json.data)) return json.data.length;
+    }
+    if (Array.isArray(json.results)) return json.results.length;
+    if (Array.isArray(json)) return json.length;
+    // tenta pegar primeira propriedade numérica
+    for (const k in json) {
+      if (Object.prototype.hasOwnProperty.call(json, k)) {
+        const v = json[k];
+        if (typeof v === 'number') return v;
+      }
+    }
+    return 0;
+  }
+
+  function loadActiveRafflesKPI() {
+    // permite passar a URL via contexto Django: metrics_active_raffles_url
+    const url = ("{{ metrics_active_raffles_url|escapejs }}") || "/api/v1/metrics/active-raffles/";
+
+    fetch(url, { credentials: "same-origin", method: "GET", headers: { "Accept": "application/json" } })
+      .then(response => {
+        if (!response.ok) {
+          // se 401/403, não sobrescreve (deixa 0) e escreve console
+          console.warn("[dashboard] active-raffles fetch não OK:", response.status);
+          return null;
+        }
+        return response.json().catch(() => null);
+      })
+      .then(json => {
+        if (!json) return;
+        const value = parseActiveResponse(json);
+        setText("kpi-raffles-ativas", value);
+      })
+      .catch(err => {
+        console.error("[dashboard] erro ao buscar active-raffles:", err);
+      });
+  }
+
+  // executa após carregamento do DOM
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadActiveRafflesKPI);
+  } else {
+    loadActiveRafflesKPI();
+  }
+
+})();
+</script>
+
 {% endblock extrajs %}
 
 {# ------------------------- ESTILOS ADICIONAIS ------------------------- #}
