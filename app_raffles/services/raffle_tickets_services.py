@@ -420,7 +420,7 @@ def confirm_tickets_purchase(*, order: Order) -> list[RaffleTicket]:
             code="invalid_ticket_status_for_purchase",
             details={
                 "order_id": str(order.pk),
-                "invalid_numbers": invalid_status_numbers,
+                "invalid_codebers": invalid_status_numbers,
             },
         )
 

@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.contrib import admin
 from django.utils.html import format_html
+from django.contrib.auth.models import Group
 
 User = get_user_model()
 
@@ -54,7 +55,6 @@ class Avatar(models.Model):
 # -------------------------------------------------------------------------
 # Perfil adicional para os grupos do Django (sem tocar nas tabelas auth)
 # -------------------------------------------------------------------------
-from django.contrib.auth.models import Group
 
 class GroupProfile(models.Model):
     """
