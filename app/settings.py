@@ -159,6 +159,9 @@ USE_L10N = False
 
 DATE_FORMAT = "d/m/Y"
 DATETIME_FORMAT = "d/m/Y H:i"
+# Django Admin
+DATE_INPUT_FORMATS = ["%d/%m/%Y"]
+DATETIME_INPUT_FORMATS = ["%d/%m/%Y %H:%M"]
 
 # ===== 11. Arquivos Estáticos =====
 STATIC_URL = "/static/"
@@ -374,6 +377,8 @@ JAZZMIN_UI_TWEAKS = {
 
 # ===== 13. DRF / Swagger / API =====
 REST_FRAMEWORK = {
+    "DATETIME_FORMAT": "%d/%m/%Y %H:%M",
+    "DATE_FORMAT": "%d/%m/%Y",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,    
     # Forçar autenticação composta globalmente: Session (sem CSRF) + JWT.
