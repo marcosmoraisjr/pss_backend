@@ -19,6 +19,7 @@ from .serializers import (
     RaffleSellerCreateSerializer,
 )
 from .services.raffle_services import (
+    get_raffle_by_slug,
     list_raffles,
     get_raffle_by_id,
     create_raffle,
@@ -399,3 +400,31 @@ class RaffleViewSet(viewsets.ViewSet):
 
         delete_seller_link(link)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @swagger_auto_schema(
+        operation_id="getRaffleBySlug",
+        operation_summary="Obter rifa por slug",
+        operation_description="Retorna os dados completos de uma rifa a partir do seu slug.",
+        tags=["Rifas"],
+        responses={
+            200: openapi.Response(
+                description="Rifa encontrada.",
+                schema=RaffleSerializer,
+            ),
+            404: openapi.Response(
+                description="Rifa não encontrada.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path=r"slug/(?P<slug>[-\w]+)",
+        permission_classes=[AllowAny],
+    )
+    def get_by_slug(self, request: Request, slug: str = "") -> Response:
+
+        raffle = get_raffle_by_slug(slug)
+        serializer = RaffleSerializer(raffle)
+        return Response(serializer.data)

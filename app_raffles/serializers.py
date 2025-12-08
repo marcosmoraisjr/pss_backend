@@ -1,6 +1,7 @@
 # app_raffles/serializers.py
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from drf_yasg.utils import swagger_serializer_method
 
 from app_raffles.models import Raffle, RaffleImage, RaffleSeller, RaffleTicket
 
@@ -35,6 +36,13 @@ class RaffleCreateUpdateSerializer(serializers.ModelSerializer):
         help_text="Máximo de bilhetes por usuário (opcional; vazio = sem limite por usuário)",
     )
 
+    # agora obrigatório
+    ends_at = serializers.DateTimeField(
+        required=True,
+        allow_null=False,
+        help_text="Data/hora de término da rifa",
+    )
+
     class Meta:
         model = Raffle
         fields = [
@@ -50,14 +58,19 @@ class RaffleCreateUpdateSerializer(serializers.ModelSerializer):
 
 class RaffleSerializer(serializers.ModelSerializer):
     images = RaffleImageSerializer(many=True, read_only=True)
-    # contagens calculadas (garante retorno mesmo sem annotate no queryset)
+
+    # contagens calculadas
     participants_count = serializers.SerializerMethodField()
     tickets_sold = serializers.SerializerMethodField()
 
-    # tentativa segura de expor vencedor:
-    winner_user = UserBasicSerializer(read_only=True)  # funciona se for FK
-    winner_user_id = serializers.SerializerMethodField()  # sempre tenta retornar um id (ou None)
-    winner_number = serializers.IntegerField(read_only=True)
+    # dados do vencedor
+    winner_user = UserBasicSerializer(read_only=True)
+    winner_user_id = serializers.SerializerMethodField()
+    winner_number = serializers.IntegerField(
+        read_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Raffle
@@ -91,23 +104,40 @@ class RaffleSerializer(serializers.ModelSerializer):
             "winner_user",
             "winner_user_id",
         ]
+        # ajuda o drf_yasg a marcar campos obrigatórios no schema
+        swagger_schema_fields = {
+            "required": [
+                "id",
+                "title",
+                "slug",
+                "ticket_price",
+                "max_tickets",
+                "status",
+                "created_at",
+                "updated_at",
+                "ends_at",            # <-- adicionado aqui
+                "participants_count",
+                "tickets_sold",
+                "images",
+            ],
+        }
 
-    def get_participants_count(self, obj):
+    @swagger_serializer_method(serializer_or_field=serializers.IntegerField())
+    def get_participants_count(self, obj) -> int:
         """
         Conta usuários distintos que compraram tickets.
         Ajuste 'tickets' caso o related_name do seu RaffleTicket seja diferente.
         """
         try:
-            # evita erro se related_name for outro
             qs = getattr(obj, "tickets", None)
             if qs is None:
                 return 0
-            # conta usuários distintos que possuem tickets
             return qs.values("user_id").distinct().count()
         except Exception:
             return 0
 
-    def get_tickets_sold(self, obj):
+    @swagger_serializer_method(serializer_or_field=serializers.IntegerField())
+    def get_tickets_sold(self, obj) -> int:
         """
         Conta tickets vendidos. Se você tem um campo 'status' no ticket,
         ajuste o filtro abaixo (ex.: filter(status='purchased')).
@@ -120,6 +150,12 @@ class RaffleSerializer(serializers.ModelSerializer):
         except Exception:
             return 0
 
+    @swagger_serializer_method(
+        serializer_or_field=serializers.CharField(
+            allow_null=True,
+            required=False,
+        )
+    )
     def get_winner_user_id(self, obj):
         """
         Retorna o id do vencedor:
@@ -127,20 +163,17 @@ class RaffleSerializer(serializers.ModelSerializer):
         - se houver apenas campo winner_user_id -> tenta retornar esse atributo
         - senão None
         """
-        # tentativa padrão: FK
         winner = getattr(obj, "winner_user", None)
         if winner is not None:
             # winner pode ser um PK (int) ou objeto User
             try:
-                return getattr(winner, "id", int(winner))
+                return getattr(winner, "id", str(int(winner)))
             except Exception:
                 return None
 
-        # fallback: atributo direto winner_user_id
         if hasattr(obj, "winner_user_id"):
             return getattr(obj, "winner_user_id")
 
-        # sem informação
         return None
 
 

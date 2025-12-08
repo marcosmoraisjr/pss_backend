@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import Order
+from .models.order_models import Order
 
 
 def format_brl_cents(value_cents: int | None) -> str:
@@ -26,8 +26,6 @@ class OrderAdmin(admin.ModelAdmin):
         "raffle_title",
         "total_amount_display",
         "status",
-        "payment_method",
-        "payment_gateway",
         "created_at",
         "paid_at",
         "admin_change_link",
@@ -35,8 +33,6 @@ class OrderAdmin(admin.ModelAdmin):
     list_display_links = ("order_code", "user_name")
     list_filter = (
         "status",
-        "payment_method",
-        "payment_gateway",
         "created_at",
         "paid_at",
     )
@@ -68,8 +64,6 @@ class OrderAdmin(admin.ModelAdmin):
                     "user",
                     "raffle",
                     "status",
-                    "payment_method",
-                    "payment_gateway",
                     "created_at",
                     "paid_at",
                     "expires_at",
@@ -81,45 +75,9 @@ class OrderAdmin(admin.ModelAdmin):
             {
                 "fields": (
                     "total_amount",
-                    "gateway_fee",
-                    "amount_paid",
-                    "gateway_commission",
                     "seller_commission_percent",
                     "seller_commission_amount",
                 )
-            },
-        ),
-        (
-            "Cartão de crédito",
-            {
-                "classes": ("collapse",),
-                "fields": (
-                    "card_brand",
-                    "card_last4",
-                    "card_holder_name",
-                    "installments",
-                ),
-            },
-        ),
-        (
-            "Pix",
-            {
-                "classes": ("collapse",),
-                "fields": (
-                    "pix_qr_code_payload",
-                    "pix_qr_code_image_url",
-                    "pix_expires_at",
-                ),
-            },
-        ),
-        (
-            "Gateway",
-            {
-                "classes": ("collapse",),
-                "fields": (
-                    "gateway_transaction_id",
-                    "gateway_payload",
-                ),
             },
         ),
     )
