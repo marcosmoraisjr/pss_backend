@@ -34,6 +34,24 @@ def _short_raffle_id(raffle: Raffle) -> str:
     return f"{prefix}_{suffix}"
 
 
+def get_next_image_name(raffle: Raffle) -> str:
+    """
+    Retorna o caminho relativo/planned filename que será usado para a próxima imagem,
+    sem gravar nada. Útil para exibir ao usuário ANTES do upload.
+    Formato retornado: "<base_dir>/raffle_<short_id>_<NN>.png"
+    """
+    existing = list(raffle.images.all().order_by("created_at"))
+    raffle_key = str(raffle.pk)
+    short_id = _short_raffle_id(raffle)
+    next_number = len(existing) + 1
+    new_basename = f"raffle_{short_id}_{next_number:02d}.png"
+    if existing:
+        base_dir = os.path.dirname(existing[0].image.name or "")
+    else:
+        base_dir = f"raffles/{raffle_key}"
+    return f"{base_dir}/{new_basename}" if base_dir else new_basename
+
+
 def ensure_sequential_names(raffle: Raffle) -> None:
     """
     Garante que todas as imagens da rifa estejam nomeadas como:
@@ -64,38 +82,43 @@ def ensure_sequential_names(raffle: Raffle) -> None:
 
         for idx, rimg in enumerate(existing, start=1):
             new_basename = f"raffle_{short_id}_{idx:02d}.png"
-            new_path = f"{base_dir}/{new_basename}" if base_dir else new_basename
+            # path relativo esperado
+            new_relpath = f"{base_dir}/{new_basename}" if base_dir else new_basename
 
             old_name = rimg.image.name or ""
 
             try:
                 # lê conteúdo do arquivo atual
                 try:
-                    # tenta via storage (caso o file exista no storage)
-                    if storage:
+                    if storage and old_name:
                         with storage.open(old_name, "rb") as f:
                             content = f.read()
                     else:
                         content = rimg.image.read()
                 except Exception:
-                    # fallback
                     content = rimg.image.read()
 
                 if storage:
-                    # salva no storage com caminho relativo/new_path
-                    # storage.save espera uma path relativa; dependendo do storage pode aceitar
-                    saved_name = storage.save(new_path, ContentFile(content))
-                    # se o nome salvo for diferente, deleta antigo
+                    # apaga target se já existir (evita que storage adicione sufixo)
+                    if storage.exists(new_relpath):
+                        try:
+                            storage.delete(new_relpath)
+                        except Exception:
+                            pass
+                    # salva no storage com caminho relativo/new_relpath
+                    saved_name = storage.save(new_relpath, ContentFile(content))
+                    # deleta antigo se diferente
                     if old_name and old_name != saved_name:
                         try:
                             storage.delete(old_name)
                         except Exception:
                             pass
-                    # atualiza a referência no model sem chamar FieldFile.save (evita re-prefix)
+                    # atualiza referência no model sem usar FieldFile.save para evitar re-prefix
                     rimg.image.name = saved_name
                     rimg.save(update_fields=["image"])
                 else:
                     # caso storage não conhecido (situação rara), use FieldFile.save que usa upload_to
+                    # e renomeia para o basename (deixa upload_to tratar pasta)
                     rimg.image.save(new_basename, ContentFile(content), save=False)
                     rimg.save(update_fields=["image"])
 
@@ -123,6 +146,7 @@ def add_image_to_raffle(
     - Processa a nova imagem (resize largura max 800px, convert PNG)
     - Se is_cover=True, desmarca qualquer cover existente antes de criar a nova
     - Salva a nova imagem como raffle_<short_id>_NN.png (próximo número) na mesma pasta
+    - Define raffle_image.assigned_name com o caminho final salvo (útil para exibir na view)
     Tudo dentro de transação atômica.
     """
 
@@ -192,18 +216,27 @@ def add_image_to_raffle(
     # ----- Salvando a nova imagem na pasta escolhida -----
     try:
         if storage is not None:
+            # se já existir arquivo com mesmo nome, apaga para evitar que storage gere sufixo
+            if storage.exists(filename):
+                try:
+                    storage.delete(filename)
+                except Exception:
+                    pass
             saved_name = storage.save(filename, django_file)
             raffle_image = RaffleImage.objects.create(
                 raffle=raffle,
                 image=saved_name,  # aceita string path
                 is_cover=is_cover,
             )
+            # expose assigned_name for UI/use in views
+            raffle_image.assigned_name = saved_name
         else:
             raffle_image = RaffleImage.objects.create(
                 raffle=raffle,
                 image=django_file,
                 is_cover=is_cover,
             )
+            raffle_image.assigned_name = raffle_image.image.name
     except IntegrityError as exc:
         raise HttpError.internal(
             message="Violação de integridade ao salvar imagem (cover único).",
