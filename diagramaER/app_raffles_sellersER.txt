@@ -1,0 +1,10 @@
+erDiagram
+    app_raffles_sellers {
+        integer id PK
+        decimal commission_percent
+        integer seller_id FK
+        integer raffle_id FK
+        timestamp created_at
+        timestamp updated_at
+        varchar id_code
+    }

@@ -1,0 +1,14 @@
+erDiagram
+    app_orders {
+        integer id PK
+        varchar order_code
+        integer status
+        decimal total_amount
+        decimal commission_amount
+        decimal commission_percent
+        timestamp created_at
+        timestamp updated_at
+        timestamp expires_at
+        integer user_id FK
+        integer raffle_id FK
+    }

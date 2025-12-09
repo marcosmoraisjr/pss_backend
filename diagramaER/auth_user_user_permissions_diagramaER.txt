@@ -1,0 +1,6 @@
+erDiagram
+    auth_user_user_permissions {
+        integer id PK
+        integer user_id FK
+        integer permission_id FK
+    }

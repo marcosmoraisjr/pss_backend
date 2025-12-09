@@ -1,0 +1,8 @@
+erDiagram
+    token_blacklist_outstandingtoken {
+        integer id PK
+        varchar token
+        timestamp created_at
+        timestamp expires_at
+        integer user_id FK
+    }

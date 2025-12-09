@@ -1,0 +1,16 @@
+erDiagram
+    app_raffles {
+        integer id PK
+        varchar title
+        varchar slug
+        varchar description
+        decimal ticket_price
+        integer max_tickets
+        integer max_tickets_per_user
+        integer status
+        integer winner_number
+        integer winning_ticket_id
+        integer digits_per_ticket
+        timestamp created_at
+        timestamp updated_at
+    }

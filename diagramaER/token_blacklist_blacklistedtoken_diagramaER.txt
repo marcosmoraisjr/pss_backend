@@ -1,0 +1,6 @@
+erDiagram
+    token_blacklist_blacklistedtoken {
+        integer id PK
+        timestamp blacklisted_at
+        integer token_id FK
+    }

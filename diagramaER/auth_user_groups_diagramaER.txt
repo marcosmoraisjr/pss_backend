@@ -1,0 +1,6 @@
+erDiagram
+    auth_user_groups {
+        integer id PK
+        integer user_id FK
+        integer group_id FK
+    }

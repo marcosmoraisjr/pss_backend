@@ -1,0 +1,6 @@
+erDiagram
+    app_group_custom {
+        integer id PK
+        varchar description
+        integer group_id FK
+    }

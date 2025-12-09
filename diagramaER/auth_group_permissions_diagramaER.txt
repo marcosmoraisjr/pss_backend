@@ -1,0 +1,7 @@
+
+erDiagram
+    auth_group_permissions {
+        integer id PK
+        integer group_id FK
+        integer permission_id FK
+    }

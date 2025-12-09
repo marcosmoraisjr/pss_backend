@@ -1,0 +1,5 @@
+erDiagram
+    auth_group {
+        integer id PK
+        varchar name
+    }

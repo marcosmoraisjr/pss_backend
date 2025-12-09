@@ -1,0 +1,7 @@
+erDiagram
+    app_user_custom {
+        integer id PK
+        integer user_id FK
+        varchar cpf
+        varchar celular
+    }

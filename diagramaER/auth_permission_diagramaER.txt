@@ -1,0 +1,7 @@
+erDiagram
+    auth_permission {
+        integer id PK
+        varchar name
+        varchar codename
+        integer content_type_id FK
+    }

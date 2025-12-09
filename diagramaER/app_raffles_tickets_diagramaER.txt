@@ -1,0 +1,12 @@
+erDiagram
+    app_raffles_tickets {
+        integer id PK
+        varchar number
+        integer status
+        timestamp received_until
+        timestamp created_at
+        timestamp updated_at
+        integer raffle_id FK
+        integer user_id FK
+        integer order_id FK
+    }

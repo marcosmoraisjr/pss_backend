@@ -1,0 +1,11 @@
+erDiagram
+    app_raffles_images {
+        integer id PK
+        varchar title
+        varchar slug
+        varchar image
+        integer sort_order
+        integer raffle_id FK
+        timestamp created_at
+        timestamp updated_at
+    }

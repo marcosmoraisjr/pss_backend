@@ -1,0 +1,24 @@
+erDiagram
+    app_order_payments {
+        integer id PK
+        integer attempt_number
+        varchar payment_method
+        varchar payment_gateway
+        integer gateway_id
+        integer gateway_commission
+        integer gateway_fee
+        decimal gateway_commission_percent
+        decimal gateway_fee_percent
+        decimal payment_amount
+        integer payment_gateway_id
+        varchar status
+        varchar gateway_payload
+        varchar card_holder_name
+        varchar card_last_digits
+        varchar pix_qr_code_payload
+        varchar pix_qr_code_url
+        timestamp paid_at
+        timestamp created_at
+        timestamp updated_at
+        integer order_id FK
+    }
