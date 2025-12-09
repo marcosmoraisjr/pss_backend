@@ -39,6 +39,9 @@ def dashboard1_view(request):
 def dashboard2_view(request):
     ctx = admin.site.each_context(request)
     ctx["title"] = "Dashboard 2"
+     # injeção opcional - altere as URLs conforme seu projeto
+    ctx["metrics_url"] = "/api/v1/raffles/metrics/"
+    ctx["metrics_active_raffles_url"] = "/api/v1/metrics/active-raffles/"
     return render(request, "app_dashboard/dashboard2.html", ctx)
 
 

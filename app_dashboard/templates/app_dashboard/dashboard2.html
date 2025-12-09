@@ -1,18 +1,243 @@
-{% extends "admin/submit_line.html" %}
+{# app_dashboard/templates/app_dashboard/dashboard1.html #}
+{% extends "admin/base_site.html" %}
 {% load i18n static %}
-{% load jazzmin %}
-{% get_jazzmin_ui_tweaks as jazzmin_ui %}
-{% block extra-actions %}
+{% block page_title %}{{ title }}{% endblock page_title %}
 
-<h1>Meu Dashboard</h1>
+{% block breadcrumbs %}
+<h1 class="h4 m-0 pr-3 mr-3 border-right">{{ title }}</h1>
+<ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Início</a></li>
+  <li class="breadcrumb-item active">{{ title }}</li>
+</ol>
+{% endblock breadcrumbs %}
 
-{# Simple link #}
-<div class="form-group">
-    <a href="https://www.djangoproject.com/" class="btn {{ jazzmin_ui.button_classes.warning }} form-control" target="_blank">Go Django</a>
-</div>
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
 
-{# Process with form submission #}
-<div class="form-group">
-    <input type="submit" class="btn {{ jazzmin_ui.button_classes.primary }} form-control" value="Reserve" name="reserve">
-</div>
-{% endblock %}
+    {# ------------------ LINHA 1: KPIs (Rifas por status) ------------------ #}
+    <div class="row">
+      <!-- Ativas -->
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-info pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-raffles-ativas">0</h3>
+            <p>Rifas ativas</p>
+          </div>
+          <div class="icon"><i class="fas fa-play-circle"></i></div>
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=ACTIVE" class="small-box-footer">
+            Mais info <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Sorteadas -->
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-secondary pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-raffles-sorteadas">0</h3>
+            <p>Rifas sorteadas</p>
+          </div>
+          <div class="icon"><i class="fas fa-gift"></i></div>
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=DRAWN" class="small-box-footer">
+            Mais info <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Canceladas -->
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-warning pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-raffles-canceladas">0</h3>
+            <p>Rifas canceladas</p>
+          </div>
+          <div class="icon"><i class="fas fa-ban"></i></div>
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=CANCELLED" class="small-box-footer">
+            Mais info <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Encerradas -->
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-danger pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-raffles-encerradas">0</h3>
+            <p>Rifas encerradas</p>
+          </div>
+          <div class="icon"><i class="fas fa-stop-circle"></i></div>
+          <a href="{% url 'admin:app_raffles_raffle_changelist' %}?status=CLOSED" class="small-box-footer">
+            Mais info <i class="fas fa-arrow-circle-right"></i>
+          </a>
+        </div>
+      </div>
+    </div> {# fim LINHA 1 #}
+
+    {# ------------------ LINHA 1B: KPIs (Bilhetes) ------------------ #}
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-success pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-tickets-free">0</h3>
+            <p>Bilhetes à venda</p>
+          </div>
+          <div class="icon"><i class="fas fa-ticket-alt"></i></div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="small-box bg-primary pss-kpi w-100">
+          <div class="inner">
+            <h3 id="kpi-tickets-sold">0</h3>
+            <p>Bilhetes vendidos</p>
+          </div>
+          <div class="icon"><i class="fas fa-shopping-cart"></i></div>
+        </div>
+      </div>
+    </div> {# fim LINHA 1B #}
+
+    {# ------------------ LINHA 2: Tabela (últimas 5 rifas) + gráficos ------------------ #}
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="card h-100 w-100">
+          <div class="card-header">
+            <h3 class="card-title">Listagem das ultimas 05 rifas abertas</h3>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table id="tableNearestRaffles" class="table table-sm table-striped mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Carregando colunas…</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="2" class="text-muted">Carregando…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Rifas por Situação</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartRifasGeral" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Bilhetes por status (Pizza)</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartBilhetesPizza" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+    </div> {# fim LINHA 2 #}
+
+    {# ------------------ LINHA 3: Top sellers + placeholders ------------------ #}
+    <div class="row">
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">TOP-5 vendedores (acumulado)</h3></div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table id="tableTopSellers" class="table table-sm table-striped mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Nome do Vendedor</th>
+                    <th scope="col" class="text-end">Bilhetes vendidos</th>
+                  </tr>
+                </thead>
+                <tbody><tr><td colspan="3" class="text-muted">Carregando…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Gráfico adicional 1</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartExtra1" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Gráfico adicional 2</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartExtra2" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-6 col-sm-12 d-flex align-items-stretch mb-3">
+        <div class="card h-100 w-100">
+          <div class="card-header"><h3 class="card-title">Bilhetes por status (Barra)</h3></div>
+          <div class="card-body chart-body">
+            <canvas id="chartBilhetesStatus" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+    </div> {# fim LINHA 3 #}
+
+  </div>
+</section>
+{% endblock content %}
+
+{# ------------------------- SCRIPTS (JS) ------------------------- #}
+{% block extrajs %}
+{{ block.super }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer crossorigin="anonymous"></script>
+
+{# container opcional para passar endpoint via data-*; útil se preferir não colocar no script tag #}
+<div id="dashboard-static-container"
+     data-metrics-endpoint="{{ metrics_url|default:'/api/v1/raffles/metrics/' }}"
+     style="display:none"></div>
+
+{# Script principal já existente (mantém toda a lógica da tabela e gráficos) #}
+<script src="{% static 'app_dashboard/js/dashboard-main.js' %}"
+        data-metrics-endpoint="{{ metrics_url|default:'/api/v1/raffles/metrics/' }}"
+        defer></script>
+
+{# KPI "rifas ativas" (já existente) #}
+<script src="{% static 'app_dashboard/js/kpi-active-raffles.js' %}"
+        data-active-endpoint="{{ metrics_active_raffles_url|default:'/api/v1/metrics/active-raffles/' }}"
+        defer></script>
+
+{# NOVO: KPI para 'rifas sorteadas' - basta criar o arquivo .js e adicionar uma linha como esta #}
+<script src="{% static 'app_dashboard/js/kpi-finished-raffles.js' %}"
+        data-active-endpoint="{{ metrics_finished_raffles_url|default:'/api/v1/metrics/finished-raffles/' }}"
+        data-target-id="kpi-raffles-sorteadas"
+        data-json-key="finished_raffles"
+        defer></script>
+
+{% endblock extrajs %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  .content-wrapper > .content h1 { margin-left: 0.5rem; padding-top: 0.5rem; }
+  .content-wrapper > .content { padding: 1rem 2rem; }
+  .card-body { padding:0.75rem; }
+  .card-body.chart-body { min-height: 120px; display:flex; align-items:center; justify-content:center; }
+  .card-body canvas { width:100%; height:auto; display:block; }
+  #chartRifasGeral, #chartBilhetesPizza, #chartBilhetesStatus { min-height:160px; }
+  .table-responsive { max-height:360px; overflow:auto; }
+  .row > .col-lg-3, .row > .col-lg-6 { padding-left:0.5rem; padding-right:0.5rem; }
+  .small-box.bg-secondary { background-color: #6b7280 !important; color: white; }
+  @media (max-width: 767px) { .card-body.chart-body { min-height: 80px; } }
+  #tableNearestRaffles th, #tableNearestRaffles td { padding: 4px 6px; font-size: 0.85rem; white-space: nowrap; }
+</style>
+{% endblock extrastyle %}
