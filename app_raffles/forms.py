@@ -38,6 +38,7 @@ class RaffleAdminForm(forms.ModelForm):
             "winner_user",
         )
         labels = {
+            "id_code": "Código:",
             "title": "Título da rifa:",
             "description": "Prêmio:",
             "max_tickets": "Máximo de bilhetes:",
