@@ -206,7 +206,12 @@ JAZZMIN_SETTINGS = {
         #{"name": "Dash2", "url": "app_dashboard:dash2", "icon": "fas fa-chart-line", "target_blank": False},
 
         {"name": "Suporte", "url": "admin_suporte", "new_tab": False},
-        {"name": "Documentação Técnica", "url": "/api/v1/swagger/", "icon": "fas fa-book", "target_blank": True},
+        {"name": "Documentação Técnica",
+        "url": "/api/v1/swagger/",
+        "icon": "fas fa-book",
+        "target_blank": True,
+        "permissions": ["app_users.view_technicaldocs"],
+        },
     ],
 
     # Menu do Usuário
