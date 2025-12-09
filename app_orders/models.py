@@ -42,11 +42,19 @@ class Order(models.Model):
         CREDIT_CARD = "credit_card", "Cartão de crédito"
         BOLETO = "boleto", "Boleto"
 
-    id_code = models.BigIntegerField(null=True, unique=True, editable=False, db_index=True)
+   
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
         editable=False,
+    )
+
+    id_code = models.BigIntegerField(
+        "Código", 
+        null=True, 
+        unique=True, 
+        editable=False, 
+        db_index=True
     )
 
     user = models.ForeignKey(

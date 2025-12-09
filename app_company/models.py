@@ -78,9 +78,16 @@ class Company(models.Model):
     Tabela: app_company
     Logo armazenado em logo_data (BinaryField). tax_id validado e normalizado.
     """
-    id_code = models.BigIntegerField(null=True, unique=True, editable=False, db_index=True)
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-       
+
+    id_code = models.BigIntegerField(
+        "Código", 
+        null=True, 
+        unique=True, 
+        editable=False, 
+        db_index=True
+    )   
     # Identificação
     name = models.CharField('Nome fantasia', max_length=200)
     legal_name = models.CharField('Razão social', max_length=250, blank=True, null=True)

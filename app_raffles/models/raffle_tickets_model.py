@@ -25,11 +25,18 @@ class RaffleTicket(models.Model):
         PURCHASED = "purchased", "Comprado"
         CANCELED = "canceled", "Cancelado"
 
-    id_code = models.BigIntegerField(null=True, unique=True, editable=False, db_index=True)
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
         editable=False,
+    )
+
+    id_code = models.BigIntegerField(
+        "Código", 
+        null=True, 
+        unique=True, 
+        editable=False, 
+        db_index=True
     )
 
     raffle = models.ForeignKey(

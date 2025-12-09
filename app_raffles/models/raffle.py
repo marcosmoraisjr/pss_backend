@@ -22,13 +22,21 @@ class Raffle(models.Model):
         ACTIVE = "active", "Ativa"
         FINISHED = "finished", "Finalizada"
         CANCELED = "canceled", "Cancelada"
-    id_code = models.BigIntegerField(null=True, unique=True, editable=False, db_index=True)
+
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
         editable=False,
     )
 
+    id_code = models.BigIntegerField(
+        "Código", 
+        null=True, 
+        unique=True, 
+        editable=False, 
+        db_index=True
+    )
+    
     title = models.CharField(
         "Título da rifa",
         max_length=500,

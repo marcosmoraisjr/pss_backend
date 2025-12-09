@@ -30,7 +30,9 @@ class RaffleSellerInline(admin.TabularInline):
         "commission_fixed",
         "link_url",
     )
-    readonly_fields = ("link_url",)
+    # CORREÇÃO DO ERRO 'admin.E035': Removida a tupla readonly_fields estática
+    # e confiado no método get_readonly_fields para controlar o campo 'link_url'
+    # readonly_fields = ("link_url",) <-- LINHA REMOVIDA
 
     verbose_name = "👨🏻‍💻Vendedor"
     verbose_name_plural = "👨🏻‍💻 Vendedores"
@@ -63,6 +65,7 @@ class RaffleAdmin(admin.ModelAdmin):
 
     list_display = (
         "cover_image_thumb",
+        "id_code",
         "title",
         "ticket_price_display",
         "max_tickets",
@@ -74,7 +77,8 @@ class RaffleAdmin(admin.ModelAdmin):
     list_filter = ("status", "created_at")
     search_fields = ("title", "slug")
 
-    readonly_fields = ("created_at", "updated_at", "slug")
+    # CORREÇÃO 2: Adicionado 'id_code' aos campos somente leitura
+    readonly_fields = ("id_code", "created_at", "updated_at", "slug")
 
     inlines = [RaffleImageInline, RaffleSellerInline]
 
@@ -83,6 +87,7 @@ class RaffleAdmin(admin.ModelAdmin):
             "📌 Informações Gerais",
             {
                 "fields": (
+                    "id_code", # CORREÇÃO 2: MOVIDO PARA O TOPO
                     "title",
                     "description",
                 ),
@@ -95,7 +100,7 @@ class RaffleAdmin(admin.ModelAdmin):
                 "fields": (
                     "ends_at",
                     "ticket_price",
-                    "digits_per_ticket",   # <<< NOVO CAMPO AQUI
+                    "digits_per_ticket",
                     "max_tickets",
                     "max_tickets_per_user",
                     "status",
