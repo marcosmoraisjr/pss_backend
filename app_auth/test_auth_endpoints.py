@@ -2,6 +2,7 @@
 
 import pytest
 from django.urls import reverse
+from app_users.models import Avatar
 
 # Use 'django_db' para acessar o banco de dados (necessário para criar o usuário)
 @pytest.mark.django_db
@@ -15,18 +16,27 @@ class TestAuthEndpoints:
             "password": "senhaSegura123",
             "first_name": "Teste",
             "last_name": "User",
+            "cpf": "12345678901",
         }
 
     @pytest.fixture
     def api_user(self, user_data, django_user_model):
         """Cria um usuário ativo no banco de dados."""
-        return django_user_model.objects.create_user(**user_data)
+        user_payload = {
+            **user_data,
+            "username": user_data["email"].split("@")[0],
+        }
+        user = django_user_model.objects.create_user(**user_payload)
+        avatar, _ = Avatar.objects.get_or_create(user=user)
+        avatar.cpf = user_data["cpf"]
+        avatar.save()
+        return user
 
     
     # --- Teste de Registro (POST /auth/register/) ---
     def test_register_new_user_success(self, client, user_data):
         """ Testa o cadastro de um novo usuário """
-        url = reverse("register") # Rota: /auth/register/ (name="register")
+        url = reverse("auth-register") # Rota: /auth/register/ (name="auth-register")
         
         # Remove a senha para simular o POST
         data = user_data.copy()
@@ -36,11 +46,12 @@ class TestAuthEndpoints:
         assert response.status_code == 201
         assert "email" in response.data
         assert response.data["email"] == user_data["email"]
+        assert response.data["cpf"] == user_data["cpf"]
 
     # --- Teste de Login (POST /auth/login/) ---
-    def test_login_and_get_tokens_success(self, client, user_data, api_user):
-        """ Testa a obtenção de Access e Refresh Tokens """
-        url = reverse("token_obtain_pair") # Rota: /auth/login/ (name="token_obtain_pair")
+    def test_login_returns_access_and_user(self, client, user_data, api_user):
+        """ Testa a obtenção do Access Token e dados do usuário """
+        url = reverse("auth-login") # Rota: /auth/login/ (name="auth-login")
         data = {
             "email": user_data["email"],
             "password": user_data["password"]
@@ -50,48 +61,19 @@ class TestAuthEndpoints:
         
         assert response.status_code == 200
         assert "access" in response.data
-        assert "refresh" in response.data
-        return response.data["access"], response.data["refresh"] # Retorna para uso em outros testes
-
-    # --- Teste de Refresh (POST /auth/token/refresh/) ---
-    def test_refresh_token_success(self, client, user_data, api_user):
-        """ Testa a renovação do Access Token usando o Refresh Token """
-        # Primeiro, faz login para obter o refresh token
-        _, refresh_token = self.test_login_and_get_tokens_success(client, user_data, api_user)
-
-        url = reverse("token_refresh") # Rota: /auth/token/refresh/ (name="token_refresh")
-        data = {"refresh": refresh_token}
-
-        response = client.post(url, data, format="json")
-        
-        assert response.status_code == 200
-        assert "access" in response.data
-        assert "refresh" not in response.data # O refresh token geralmente não é retornado
+        assert "user" in response.data
+        assert response.data["user"]["email"] == user_data["email"]
+        return response.data["access"]
 
     # --- Teste de Verificação (POST /auth/token/verify/) ---
     def test_verify_token_success(self, client, user_data, api_user):
         """ Testa se um Access Token é válido """
         # Primeiro, faz login para obter o access token
-        access_token, _ = self.test_login_and_get_tokens_success(client, user_data, api_user)
+        access_token = self.test_login_returns_access_and_user(client, user_data, api_user)
 
-        url = reverse("token_verify") # Rota: /auth/token/verify/ (name="token_verify")
+        url = reverse("auth-verify") # Rota: /auth/verify/ (name="auth-verify")
         data = {"token": access_token}
 
         response = client.post(url, data, format="json")
         
         assert response.status_code == 200
-
-    # --- Teste de Logout (POST /auth/logout/) ---
-    def test_logout_blacklist_refresh_token(self, client, user_data, api_user):
-        """ Testa se o Refresh Token é adicionado à blacklist (Logout) """
-        # Primeiro, faz login para obter o refresh token
-        _, refresh_token = self.test_login_and_get_tokens_success(client, user_data, api_user)
-
-        url = reverse("token_blacklist") # Rota: /auth/logout/ (name="token_blacklist")
-        data = {"refresh": refresh_token}
-        
-        # O sucesso aqui indica que o Refresh Token foi adicionado à Blacklist
-        response = client.post(url, data, format="json")
-
-        assert response.status_code == 200
-        assert response.data == {} # Retorno esperado da BlacklistView

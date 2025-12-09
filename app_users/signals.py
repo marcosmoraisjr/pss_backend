@@ -3,6 +3,7 @@
 signals.py serve para ouvir eventos (signals) do Django, por exemplo post_save de User e Group, e executar 
 código quando esses eventos ocorrem (no caso: criar avatar automático e — antes — criar GroupProfile).
 """
+import uuid
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.contrib.auth import get_user_model
@@ -18,7 +19,8 @@ def create_user_avatar(sender, instance, created, **kwargs):
     if created:
         # Garante que ele só crie se o objeto 'avatar' (related_name) não existir
         if not hasattr(instance, 'avatar') or instance.avatar is None:
-            Avatar.objects.create(user=instance)
+            placeholder_cpf = getattr(instance, "cpf", None) or uuid.uuid4().hex[:11]
+            Avatar.objects.create(user=instance, cpf=placeholder_cpf)
 
 # A função create_group_profile FOI REMOVIDA para resolver o IntegrityError,
 # pois sua funcionalidade de criação agora é de responsabilidade do GroupProfileInline em admin.py.

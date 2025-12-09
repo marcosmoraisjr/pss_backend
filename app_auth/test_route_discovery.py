@@ -53,11 +53,10 @@ class RouteDiscoveryTest(TestCase):
         
         # VERIFICAÇÃO: Garante que as rotas essenciais estão presentes
         expected_names = [
-            "token_obtain_pair", # /login/
-            "register",          # /register/
-            "token_refresh",     # /token/refresh/
-            "token_verify",      # /token/verify/
-            "token_blacklist",   # /logout/ (se o token_blacklist estiver ativado)
+            "auth-login",   # /auth/login/
+            "auth-register",# /auth/register/
+            "auth-verify",  # /auth/verify/
+            "auth-me",      # /auth/me/
         ]
         
         missing_routes = [name for name in expected_names if name not in available_routes]
