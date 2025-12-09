@@ -7,8 +7,6 @@ from .models import Company
 
 # --------------------------------------------------------
 # Formulário customizado para o admin: permite upload de arquivo
-# O campo logo_file é usado para receber o upload e popular os campos
-# logo_data / logo_filename / logo_content_type / logo_size no model.
 # --------------------------------------------------------
 class CompanyAdminForm(forms.ModelForm):
     logo_file = forms.FileField(required=False, help_text='Envie novo logo para armazenar no banco.')
@@ -33,52 +31,48 @@ class CompanyAdminForm(forms.ModelForm):
 # --------------------------------------------------------
 # Registro no admin
 # --------------------------------------------------------
-@admin.register(Company)
+# REMOVEMOS O DECORADOR @admin.register(Company)
 class CompanyAdmin(admin.ModelAdmin):
     form = CompanyAdminForm
 
-    list_display = ('name', 'tax_id', 'city', 'is_active', 'whatsapp', 'logo_thumbnail')
-    readonly_fields = ('created_at', 'updated_at', 'deleted_at',
+    # CORREÇÃO: id_code adicionado para aparecer na lista
+    list_display = ('id_code', 'name', 'tax_id', 'city', 'is_active', 'whatsapp', 'logo_thumbnail')
+    
+    # CORREÇÃO: id_code adicionado para ser exibido na edição (somente leitura)
+    readonly_fields = ('id_code', 'created_at', 'updated_at', 'deleted_at',
                        'logo_filename', 'logo_content_type', 'logo_size', 'logo_preview')
 
     fieldsets = (
-        (None, {'fields': ('name', 'legal_name', 'tax_id', 'registration_number', 'is_active')}),
+        (
+            None, 
+            {
+                "fields": (
+                    "id_code", # CORREÇÃO: id_code adicionado ao fieldset
+                    "name", 
+                    "legal_name", 
+                    "tax_id", 
+                    "registration_number", 
+                    "is_active"
+                )
+            }
+        ),
         ('Contato', {'fields': ('email', 'phone', 'whatsapp', 'website')}),
         ('Endereço', {'fields': ('street', 'number', 'complement', 'neighborhood', 'city', 'state', 'postal_code', 'country')}),
         ('Logo', {'fields': ('logo_file', 'logo_filename', 'logo_content_type', 'logo_size', 'logo_preview')}),
         ('Informações Complementares', {'fields': ('notes', 'created_at', 'updated_at', 'deleted_at')}),
     )
 
-    # --------------------------------------------------------
-    # 🔥 TRECHO RESPONSÁVEL POR ESCONDER O BOTÃO "ADICIONAR" 🔥
-    #
-    # Regra: quando já existir pelo menos 1 registro na tabela Company,
-    # o botão "Adicionar" do Django Admin será ocultado.
-    #
-    # Para DESATIVAR essa restrição (permitir múltiplas empresas):
-    # - Comente todo o método has_add_permission abaixo (ou apenas as linhas dentro)
-    #
-    # Exemplo para DESATIVAR:
-    # # def has_add_permission(self, request):
-    # #     if Company.objects.exists():
-    # #         return False
-    # #     return super().has_add_permission(request)
-    #
-    # --------------------------------------------------------
+    # ... has_add_permission e has_delete_permission permanecem inalterados ...
     def has_add_permission(self, request):
-        # --- MODO "APENAS UMA EMPRESA" ---
         if Company.objects.exists():
             return False  # oculta botão "Adicionar" no admin
-        # ---------------------------------
         return super().has_add_permission(request)
-    # --------------------------------------------------------
 
-    # Permite delete normalmente (se preferir bloquear, retorne False aqui)
     def has_delete_permission(self, request, obj=None):
         return super().has_delete_permission(request, obj)
 
     # --------------------------------------------------------
-    # Helpers de preview do logo (usados em list_display e readonly_fields)
+    # Helpers de preview do logo
     # --------------------------------------------------------
     def logo_preview(self, obj):
         if not obj or not obj.logo_data:
@@ -105,3 +99,6 @@ class CompanyAdmin(admin.ModelAdmin):
         except Exception:
             return ''
     logo_thumbnail.short_description = 'Logo'
+    
+# CORREÇÃO: Registro explícito para evitar problemas de autoreload/duplo registro
+admin.site.register(Company, CompanyAdmin)
