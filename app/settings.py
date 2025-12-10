@@ -416,7 +416,7 @@ SWAGGER_SETTINGS = {
 
 # ===== 14. Auth / Login / URLs =====
 LOGIN_URL = "/admin/login/"
-LOGIN_REDIRECT_URL = "/admin/dashboard/dash1/"
+LOGIN_REDIRECT_URL = "/admin/app_dashboard/dash1/"
 LOGOUT_REDIRECT_URL = "/admin/login/"
 PLATFORM_URL = os.getenv("PLATFORM_URL", "/r/slug_da_rifa?seller_reference")
 DASHBOARD_URL = os.getenv("DASHBOARD_URL", "/r/slug_da_rifa?seller_reference")
