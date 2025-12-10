@@ -8,13 +8,11 @@ from django.contrib.auth.models import Group
 
 User = get_user_model()
 
-# O ÚNICO modelo para dados do usuário.
 class Avatar(models.Model):
     # Relacionamento 1:1. related_name="avatar" (crucial)
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="avatar")
     avatar_name = models.CharField(max_length=255, blank=True)
     avatar_content_type = models.CharField(max_length=100, blank=True)
-    # Campo para armazenar o binário da imagem
     avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
 
     class Meta:
