@@ -35,6 +35,9 @@ def _as_str(v):
 SECRET_KEY = os.getenv("SECRET_KEY", "unsafe_dev_key")
 DEBUG = env_bool("DEBUG", True)
 
+# ===== 4.1 Chaves de Integração =====
+PAGARME_SECRET_KEY = os.getenv("PAGARME_SECRET_KEY", "")
+
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,.vercel.app").split(",") if h.strip()]
 
 _csrf = os.getenv("CSRF_TRUSTED_ORIGINS", "https://*.vercel.app")
@@ -73,7 +76,8 @@ INSTALLED_APPS = [
     "app_orders",                         # Gestão de pedidos
     "app_raffles",                        # Gestão de sorteios
     'app_company',                        # Gestão da empersa dona do sistema de rifa
-    "app_metrics",                       # Métricas(Dimitri)
+    "app_metrics",                        # Métricas(Dimitri)
+    "app_pagarme",                        # Integração com gateway Pagar.me
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                           # Autenticação personalizada
