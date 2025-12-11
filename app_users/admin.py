@@ -397,7 +397,7 @@ class AvatarInline(admin.StackedInline):
     fk_name = 'user'
     max_num = 1
     form = AvatarInlineForm
-    fields = (('avatar_upload', 'user_avatar'), 'avatar_name', 'avatar_content_type', 'cpf')
+    fields = (('avatar_upload', 'user_avatar'), 'avatar_name', 'avatar_content_type' )
     readonly_fields = ('user_avatar', 'avatar_name', 'avatar_content_type')
 
     def has_add_permission(self, request, obj=None):
