@@ -20,4 +20,7 @@ urlpatterns = [
     # Endpoints extras de avatar/me — nomes exatos usados pelo admin/jazzmin
     path("avatar/me/", views.UsersAvatarMeView.as_view(), name="users-avatar-me"),
     path("avatar/<int:user_id>/", views.UsersAvatarView.as_view(), name="users-avatar"),
+
+    # Endpoint de endereço do usuário autenticado
+    path("address/me/", views.AddressMeView.as_view(), name="address-me"),
 ]

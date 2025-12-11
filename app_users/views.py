@@ -21,8 +21,8 @@ from rest_framework.response import Response
 
 from drf_yasg.utils import swagger_auto_schema # Import Essencial
 
-from .models import Avatar
-from .serializers import UserSerializer, GroupSerializer
+from .models import Avatar, Address
+from .serializers import UserSerializer, GroupSerializer, AddressSerializer
 
 # Import do mixin de autenticação composto (CompositeAuthentication via DefaultAuthMixin)
 from app_auth.auth import DefaultAuthMixin
@@ -219,3 +219,78 @@ class UsersAvatarMeView(DefaultAuthMixin, APIView):
         resp["Cache-Control"] = "max-age=3600, public"
         resp["ETag"] = _etag_for_bytes(b)
         return resp
+
+
+# ---------------------------------------------------------------------
+# Address endpoint (usuário autenticado)
+# ---------------------------------------------------------------------
+class AddressMeView(DefaultAuthMixin, APIView):
+    """
+    GET /address/me/    -> retorna o endereço do usuário autenticado (ou null)
+    PUT /address/me/    -> cria ou substitui o endereço do usuário autenticado
+    PATCH /address/me/  -> atualiza parcialmente o endereço
+    DELETE /address/me/ -> remove o endereço do usuário autenticado
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @swagger_auto_schema(
+        tags=["Endereço"],
+        operation_summary="Obter endereço do usuário autenticado",
+        responses={200: AddressSerializer}
+    )
+    def get(self, request):
+        try:
+            address = request.user.address
+            return Response(AddressSerializer(address).data)
+        except Address.DoesNotExist:
+            return Response(None)
+
+    @swagger_auto_schema(
+        tags=["Endereço"],
+        operation_summary="Criar ou substituir endereço do usuário autenticado",
+        request_body=AddressSerializer,
+        responses={200: AddressSerializer}
+    )
+    def put(self, request):
+        try:
+            address = request.user.address
+            serializer = AddressSerializer(address, data=request.data)
+        except Address.DoesNotExist:
+            serializer = AddressSerializer(data=request.data)
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save(user=request.user)
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
+        tags=["Endereço"],
+        operation_summary="Atualizar parcialmente endereço do usuário autenticado",
+        request_body=AddressSerializer,
+        responses={200: AddressSerializer}
+    )
+    def patch(self, request):
+        try:
+            address = request.user.address
+        except Address.DoesNotExist:
+            return Response(
+                {"detail": "Endereço não encontrado. Use PUT para criar."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        serializer = AddressSerializer(address, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
+        tags=["Endereço"],
+        operation_summary="Remover endereço do usuário autenticado",
+        responses={204: "No Content"}
+    )
+    def delete(self, request):
+        try:
+            address = request.user.address
+            address.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except Address.DoesNotExist:
+            return Response(status=status.HTTP_204_NO_CONTENT)

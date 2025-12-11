@@ -29,6 +29,7 @@ API_PATTERNS = [
     path("api/v1/",   include("app_raffles.urls")),
     path("api/v1/",   include("app_orders.urls")),
     path("api/v1/",   include("app_auth.urls")),
+    path("api/v1/",   include("app_checkout.urls")),
 ]
 
 # ---------------------------------------------------------------
@@ -40,6 +41,7 @@ TAGS = [
     {'name': 'Grupos', 'description': 'Gerenciamento de grupos de permissão.'},
     {'name': 'Rifas', 'description': 'Criação e gerenciamento de rifas e sorteios.'},
     {'name': 'Bilhetes', 'description': 'Gerenciamento de bilhetes de rifas.'},
+    {'name': 'Checkout', 'description': 'Criação de pedidos e pagamentos PIX.'},
     {'name': 'Documentação', 'description': 'Endpoints do Swagger.'},
     {'name': 'Empresa', 'description': 'Endpoints relacionados à entidade Company (logos, cnpj, whatsapp, etc).'},
 ]

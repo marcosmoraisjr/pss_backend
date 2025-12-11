@@ -13,7 +13,7 @@ from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.db import transaction, DatabaseError, IntegrityError, connections
 
-from .models import Avatar, GroupProfile
+from .models import Avatar, GroupProfile, Address
 from .forms import AvatarInlineForm
 
 logger = logging.getLogger(__name__)
@@ -409,11 +409,27 @@ class AvatarInline(admin.StackedInline):
         return super().get_formset(request, obj, **kwargs)
 
 
+class AddressInline(admin.StackedInline):
+    model = Address
+    can_delete = True
+    verbose_name = 'Endereço'
+    verbose_name_plural = 'Endereço'
+    fk_name = 'user'
+    max_num = 1
+    extra = 0
+    fields = (
+        ('zip_code', 'state'),
+        'street',
+        ('number', 'complement'),
+        ('neighborhood', 'city'),
+    )
+
+
 class CustomUserAdmin(UserAdmin):
     form = CustomUserChangeForm
     add_form = CustomUserCreationForm
     list_per_page = 10
-    inlines = (AvatarInline,)
+    inlines = (AvatarInline, AddressInline)
 
     list_display = (
         'avatar_list_display',

@@ -2,9 +2,29 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from .models import Avatar  # app_user_custom
+from .models import Avatar, Address
 
 User = get_user_model()
+
+
+class AddressSerializer(serializers.ModelSerializer):
+    """Serializer para o modelo Address."""
+
+    class Meta:
+        model = Address
+        fields = (
+            "id",
+            "zip_code",
+            "street",
+            "number",
+            "complement",
+            "neighborhood",
+            "city",
+            "state",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "created_at", "updated_at")
 
 
 class UserResponseSerializer(serializers.Serializer):
@@ -20,11 +40,19 @@ class UserResponseSerializer(serializers.Serializer):
     is_staff = serializers.BooleanField(required=True)
     is_active = serializers.BooleanField(required=True)
     cpf = serializers.CharField(required=True, allow_null=True, allow_blank=True)
+    address = AddressSerializer(required=False, allow_null=True)
 
     def to_representation(self, instance):
         cpf_value = None
         if hasattr(instance, 'avatar') and instance.avatar:
             cpf_value = instance.avatar.cpf
+
+        address_data = None
+        if hasattr(instance, 'address'):
+            try:
+                address_data = AddressSerializer(instance.address).data
+            except Address.DoesNotExist:
+                address_data = None
 
         return {
             "id": instance.id,
@@ -35,12 +63,14 @@ class UserResponseSerializer(serializers.Serializer):
             "is_staff": instance.is_staff,
             "is_active": instance.is_active,
             "cpf": cpf_value,
+            "address": address_data,
         }
 
 
 class UserSerializer(serializers.ModelSerializer):
     cpf = serializers.CharField(write_only=True, required=False, allow_null=True, allow_blank=True)
     cpf_out = serializers.CharField(source="avatar.cpf", read_only=True)
+    address = AddressSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = User
@@ -55,6 +85,7 @@ class UserSerializer(serializers.ModelSerializer):
             "password",
             "cpf",       # usada no POST/PUT/PATCH
             "cpf_out",   # aparece nas respostas GET
+            "address",   # endereço do usuário (read-only aqui)
         )
         extra_kwargs = {
             "password": {"write_only": True, "required": True},
@@ -62,6 +93,18 @@ class UserSerializer(serializers.ModelSerializer):
             "is_staff": {"read_only": True},
             "is_active": {"read_only": True},
         }
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        # Garante que address seja null se não existir
+        if not hasattr(instance, 'address'):
+            ret['address'] = None
+        else:
+            try:
+                _ = instance.address
+            except Address.DoesNotExist:
+                ret['address'] = None
+        return ret
 
     def create(self, validated_data):
         cpf = validated_data.pop("cpf", None)

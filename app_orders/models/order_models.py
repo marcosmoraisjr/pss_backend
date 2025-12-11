@@ -1,6 +1,4 @@
 import uuid
-from decimal import Decimal
-from typing import Optional
 
 from django.conf import settings
 from django.db import models
@@ -32,17 +30,11 @@ class OrderQuerySet(models.QuerySet):
 class Order(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pendente"
-        PAID = "paid", "Paga"
-        CANCELED = "canceled", "Cancelada"
-        EXPIRED = "expired", "Expirada"
-        FAILED = "failed", "Falha"
+        PAID = "paid", "Pago"
+        CANCELED = "canceled", "Cancelado"
+        EXPIRED = "expired", "Expirado"
+        FAILED = "failed", "Falhou"
 
-    class PaymentMethod(models.TextChoices):
-        PIX = "pix", "Pix"
-        CREDIT_CARD = "credit_card", "Cartão de crédito"
-        BOLETO = "boleto", "Boleto"
-
-   
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -50,11 +42,11 @@ class Order(models.Model):
     )
 
     id_code = models.BigIntegerField(
-        "Código", 
-        null=True, 
-        unique=True, 
-        editable=False, 
-        db_index=True
+        "Código",
+        null=True,
+        unique=True,
+        editable=False,
+        db_index=True,
     )
 
     user = models.ForeignKey(
@@ -86,34 +78,9 @@ class Order(models.Model):
         default=Status.PENDING,
     )
 
-    payment_method = models.CharField(
-        "Meio de pagamento",
-        max_length=30,
-        choices=PaymentMethod.choices,
-    )
-
     total_amount = models.PositiveIntegerField(
         "Valor total",
         help_text="Valor total do pedido em centavos (ex.: R$ 10,00 = 1000).",
-    )
-
-    gateway_fee = models.PositiveIntegerField(
-        "Taxa do gateway",
-        default=0,
-        help_text="Taxas cobradas pelo gateway em centavos.",
-    )
-
-    amount_paid = models.PositiveIntegerField(
-        "Valor pago",
-        null=True,
-        blank=True,
-        help_text="Valor efetivamente pago em centavos.",
-    )
-
-    gateway_commission = models.PositiveIntegerField(
-        "Comissão do gateway",
-        default=0,
-        help_text="Comissão total do gateway em centavos.",
     )
 
     seller_commission_percent = models.DecimalField(
@@ -131,75 +98,8 @@ class Order(models.Model):
         help_text="Valor da comissão do vendedor em centavos.",
     )
 
-    payment_gateway = models.CharField(
-        "Gateway de pagamento",
-        max_length=50,
-        help_text="Identificador do gateway",
-    )
-
-    gateway_transaction_id = models.CharField(
-        "ID da transação no gateway",
-        max_length=100,
-        null=True,
-        blank=True,
-        help_text="ID de referência do pagamento no gateway.",
-    )
-
-    gateway_payload = models.JSONField(
-        "Payload do gateway",
-        null=True,
-        blank=True,
-        help_text="Payload bruto retornado pelo gateway (JSON).",
-    )
-
-    card_last4 = models.CharField(
-        "Últimos 4 dígitos do cartão",
-        max_length=4,
-        null=True,
-        blank=True,
-    )
-
-    card_brand = models.CharField(
-        "Bandeira do cartão",
-        max_length=50,
-        null=True,
-        blank=True,
-    )
-
-    card_holder_name = models.CharField(
-        "Nome no cartão",
-        max_length=255,
-        null=True,
-        blank=True,
-    )
-
-    installments = models.PositiveIntegerField(
-        "Parcelas",
-        null=True,
-        blank=True,
-        help_text="Número de parcelas.",
-    )
-
-    pix_qr_code_payload = models.TextField(
-        "Payload do QR Code Pix",
-        null=True,
-        blank=True,
-    )
-
-    pix_qr_code_image_url = models.URLField(
-        "URL da imagem do QR Code Pix",
-        max_length=500,
-        null=True,
-        blank=True,
-    )
-
-    pix_expires_at = models.DateTimeField(
-        "Expira em (Pix)",
-        null=True,
-        blank=True,
-    )
-
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
     paid_at = models.DateTimeField("Pago em", null=True, blank=True)
     expires_at = models.DateTimeField("Expira em", null=True, blank=True)
 
@@ -231,3 +131,18 @@ class Order(models.Model):
     @property
     def is_paid(self) -> bool:
         return self.status == self.Status.PAID
+
+    @property
+    def successful_payment(self):
+        """Retorna o pagamento bem-sucedido do pedido, se existir."""
+        return self.payments.filter(status="paid").first()
+
+    @property
+    def latest_payment(self):
+        """Retorna a última tentativa de pagamento do pedido."""
+        return self.payments.order_by("-created_at").first()
+
+    @property
+    def payment_attempts_count(self) -> int:
+        """Retorna o número de tentativas de pagamento."""
+        return self.payments.count()

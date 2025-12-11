@@ -73,3 +73,45 @@ class GroupProfile(models.Model):
 
     def __str__(self):
         return f"Perfil do grupo: {self.group.name}"
+
+
+# -------------------------------------------------------------------------
+# Modelo de Endereço
+# -------------------------------------------------------------------------
+
+class Address(models.Model):
+    """
+    Endereço do usuário.
+    Relacionamento 1:1 - cada usuário possui no máximo um endereço.
+    """
+    UF_CHOICES = [
+        ('AC', 'Acre'), ('AL', 'Alagoas'), ('AP', 'Amapá'), ('AM', 'Amazonas'),
+        ('BA', 'Bahia'), ('CE', 'Ceará'), ('DF', 'Distrito Federal'),
+        ('ES', 'Espírito Santo'), ('GO', 'Goiás'), ('MA', 'Maranhão'),
+        ('MT', 'Mato Grosso'), ('MS', 'Mato Grosso do Sul'), ('MG', 'Minas Gerais'),
+        ('PA', 'Pará'), ('PB', 'Paraíba'), ('PR', 'Paraná'), ('PE', 'Pernambuco'),
+        ('PI', 'Piauí'), ('RJ', 'Rio de Janeiro'), ('RN', 'Rio Grande do Norte'),
+        ('RS', 'Rio Grande do Sul'), ('RO', 'Rondônia'), ('RR', 'Roraima'),
+        ('SC', 'Santa Catarina'), ('SP', 'São Paulo'), ('SE', 'Sergipe'), ('TO', 'Tocantins'),
+    ]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="address")
+
+    zip_code = models.CharField("CEP", max_length=8)
+    street = models.CharField("Logradouro", max_length=255)
+    number = models.CharField("Número", max_length=20)
+    complement = models.CharField("Complemento", max_length=100, blank=True)
+    neighborhood = models.CharField("Bairro", max_length=100)
+    city = models.CharField("Cidade", max_length=100)
+    state = models.CharField("UF", max_length=2, choices=UF_CHOICES)
+
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+
+    class Meta:
+        db_table = "app_user_address"
+        verbose_name = "Endereço"
+        verbose_name_plural = "Endereços"
+
+    def __str__(self):
+        return f"{self.street}, {self.number} - {self.city}/{self.state}"
