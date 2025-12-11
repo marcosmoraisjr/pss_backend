@@ -7,6 +7,145 @@ from app_raffles.models import Raffle, RaffleImage, RaffleSeller, RaffleTicket
 User = get_user_model()
 
 
+# ============================================================================
+# Response Serializers (campos obrigatórios para tipagem correta no heyapi)
+# ============================================================================
+
+class RaffleImageResponseSerializer(serializers.Serializer):
+    """Serializer de resposta para RaffleImage com campos obrigatórios."""
+    id = serializers.IntegerField(required=True)
+    image = serializers.CharField(required=True)
+    is_cover = serializers.BooleanField(required=True)
+    created_at = serializers.DateTimeField(required=True)
+    updated_at = serializers.DateTimeField(required=True)
+
+    def to_representation(self, instance):
+        return {
+            "id": instance.id,
+            "image": instance.image.url if instance.image else "",
+            "is_cover": instance.is_cover,
+            "created_at": instance.created_at.isoformat() if instance.created_at else None,
+            "updated_at": instance.updated_at.isoformat() if instance.updated_at else None,
+        }
+
+
+class UserBasicResponseSerializer(serializers.Serializer):
+    """Serializer de resposta para User básico com campos obrigatórios."""
+    id = serializers.IntegerField(required=True)
+    username = serializers.CharField(required=True)
+    email = serializers.EmailField(required=True)
+
+
+class RaffleResponseSerializer(serializers.Serializer):
+    """Serializer de resposta para Raffle com campos obrigatórios."""
+    id = serializers.IntegerField(required=True)
+    title = serializers.CharField(required=True)
+    description = serializers.CharField(required=True, allow_blank=True)
+    slug = serializers.CharField(required=True)
+    ticket_price = serializers.DecimalField(required=True, max_digits=10, decimal_places=2)
+    max_tickets = serializers.IntegerField(required=True)
+    max_tickets_per_user = serializers.IntegerField(required=True, allow_null=True)
+    status = serializers.CharField(required=True)
+    created_at = serializers.DateTimeField(required=True)
+    updated_at = serializers.DateTimeField(required=True)
+    ends_at = serializers.DateTimeField(required=True, allow_null=True)
+    winner_number = serializers.IntegerField(required=True, allow_null=True)
+    winner_user = UserBasicResponseSerializer(required=True, allow_null=True)
+    winner_user_id = serializers.IntegerField(required=True, allow_null=True)
+    participants_count = serializers.IntegerField(required=True)
+    tickets_sold = serializers.IntegerField(required=True)
+    images = RaffleImageResponseSerializer(many=True, required=True)
+
+    def to_representation(self, instance):
+        # winner_user
+        winner_user_data = None
+        winner_user_id = None
+        winner = getattr(instance, "winner_user", None)
+        if winner is not None:
+            winner_user_data = {
+                "id": winner.id,
+                "username": winner.username,
+                "email": winner.email,
+            }
+            winner_user_id = winner.id
+
+        # images
+        images_data = []
+        images = getattr(instance, "images", None)
+        if images is not None:
+            for img in images.all():
+                images_data.append({
+                    "id": img.id,
+                    "image": img.image.url if img.image else "",
+                    "is_cover": img.is_cover,
+                    "created_at": img.created_at.isoformat() if img.created_at else None,
+                    "updated_at": img.updated_at.isoformat() if img.updated_at else None,
+                })
+
+        # participants_count
+        participants_count = 0
+        tickets_sold = 0
+        tickets = getattr(instance, "tickets", None)
+        if tickets is not None:
+            participants_count = tickets.values("user_id").distinct().count()
+            tickets_sold = tickets.count()
+
+        return {
+            "id": instance.id,
+            "title": instance.title,
+            "description": instance.description or "",
+            "slug": instance.slug,
+            "ticket_price": str(instance.ticket_price),
+            "max_tickets": instance.max_tickets,
+            "max_tickets_per_user": instance.max_tickets_per_user,
+            "status": instance.status,
+            "created_at": instance.created_at.isoformat() if instance.created_at else None,
+            "updated_at": instance.updated_at.isoformat() if instance.updated_at else None,
+            "ends_at": instance.ends_at.isoformat() if instance.ends_at else None,
+            "winner_number": instance.winner_number,
+            "winner_user": winner_user_data,
+            "winner_user_id": winner_user_id,
+            "participants_count": participants_count,
+            "tickets_sold": tickets_sold,
+            "images": images_data,
+        }
+
+
+class RaffleSellerResponseSerializer(serializers.Serializer):
+    """Serializer de resposta para RaffleSeller com campos obrigatórios."""
+    id = serializers.IntegerField(required=True)
+    raffle = serializers.IntegerField(required=True)
+    user = serializers.IntegerField(required=True)
+    commission_percent = serializers.DecimalField(required=True, max_digits=5, decimal_places=2, allow_null=True)
+    commission_fixed = serializers.DecimalField(required=True, max_digits=10, decimal_places=2, allow_null=True)
+    link_code = serializers.CharField(required=True)
+    created_at = serializers.DateTimeField(required=True)
+    seller_name = serializers.CharField(required=True)
+
+    def to_representation(self, instance):
+        # seller_name
+        full_name = getattr(instance.user, "get_full_name", None)
+        if callable(full_name):
+            seller_name = full_name()
+        else:
+            seller_name = getattr(instance.user, "email", str(instance.user))
+
+        return {
+            "id": instance.id,
+            "raffle": instance.raffle_id,
+            "user": instance.user_id,
+            "commission_percent": str(instance.commission_percent) if instance.commission_percent else None,
+            "commission_fixed": str(instance.commission_fixed) if instance.commission_fixed else None,
+            "link_code": instance.link_code,
+            "created_at": instance.created_at.isoformat() if instance.created_at else None,
+            "seller_name": seller_name or "",
+        }
+
+
+# ============================================================================
+# Model Serializers (para criação/atualização)
+# ============================================================================
+
 class RaffleImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = RaffleImage
