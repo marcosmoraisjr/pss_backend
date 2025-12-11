@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 52 (AUTO-INCREMENTO)
-Data de Atualização..: 26/11/2025 10:33:11
+Versão...............: 53 (AUTO-INCREMENTO)
+Data de Atualização..: 11/12/2025 15:49:48
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -96,6 +96,25 @@ app_webhooks (opicioal)
 
 ```
 📂 documentos
+├── 📂 0_diagramaER
+│   ├── 📄 app_company_diagramaER.txt
+│   ├── 📄 app_group_custom_diagramaER.txt
+│   ├── 📄 app_order_payments_diagramaER.txt
+│   ├── 📄 app_orders_diagramaER.txt
+│   ├── 📄 app_raffles_diagramaER.txt
+│   ├── 📄 app_raffles_images_diagramaER.txt
+│   ├── 📄 app_raffles_sellersER.txt
+│   ├── 📄 app_raffles_tickets_diagramaER.txt
+│   ├── 📄 app_user_custom_diagramaER.txt
+│   ├── 📄 auth_group_diagramaER.txt
+│   ├── 📄 auth_group_permissions_diagramaER.txt
+│   ├── 📄 auth_permission_diagramaER.txt
+│   ├── 📄 auth_user_diagramaER.txt
+│   ├── 📄 auth_user_groups_diagramaER.txt
+│   ├── 📄 auth_user_user_permissions_diagramaER.txt
+│   ├── 📄 pss_db - public.png
+│   ├── 📄 token_blacklist_blacklistedtoken_diagramaER.txt
+│   └── 📄 token_blacklist_outstandingtoken_diagramaER.txt
 ├── 📂 1_documentacao_tecnica
 │   ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
 │   ├── 📄 PSS_DBML.pdf
@@ -118,7 +137,7 @@ app_webhooks (opicioal)
 ```
 📂 pss_backend
 ├── 📄 .env.example
-├── 📄 .env_modelo
+├── 📄 .tools
 ├── 📂 .vscode
 │   └── 📄 settings.json
 ├── 📄 APP_ESTRUTURA_MODELO_ANDRADE_OLHA.md
@@ -127,29 +146,53 @@ app_webhooks (opicioal)
 ├── 🗂️ app
 ├── 📂 app_auth
 │   └── 🗂️ migrations
+├── 📂 app_company
+│   ├── 🗂️ migrations
+│   ├── 📂 templates
+│   │   └── 📂 app_company
+│   │       ├── 📄 company_detail.html
+│   │       └── 📄 company_form.html
+│   └── 🗂️ tests
 ├── 📂 app_core
 │   ├── 🗂️ errors
 │   ├── 📂 management
 │   │   └── 🗂️ commands
 │   └── 🗂️ migrations
 ├── 📂 app_dashboard
+│   ├── 🗂️ migrations
+│   ├── 📂 static
+│   │   └── 📂 app_dashboard
+│   │       └── 📂 js
+│   │           ├── 📄 dashboard-main.js
+│   │           ├── 📄 kpi-active-raffles.js
+│   │           └── 📄 kpi-finished-raffles.js
+│   └── 📂 templates
+│       └── 📂 app_dashboard
+│           ├── 📄 dashboard1.html
+│           └── 📄 dashboard2.html
+├── 📂 app_metrics
 │   └── 🗂️ migrations
 ├── 📂 app_orders
+│   ├── 🗂️ migrations
+│   └── 🗂️ services
+├── 📂 app_pagarme
 │   └── 🗂️ migrations
 ├── 📂 app_raffles
 │   ├── 🗂️ migrations
-│   ├── 📄 sql_update_total_revenue.pgsql
-│   ├── 📂 templates
-│   │   └── 📂 admin
-│   │       └── 📂 app_raffles
-│   │           └── 📂 raffle
-│   │               └── 📄 change_list.html
-│   └── 📄 teste.txt
-├── 📂 app_tickets
-│   └── 🗂️ migrations
+│   ├── 🗂️ models
+│   ├── 🗂️ services
+│   ├── 📂 static
+│   │   └── 📂 app_raffles
+│   │       └── 📂 js
+│   │           ├── 📄 raffle_digits_autofill.js
+│   │           └── 📄 raffle_ticket_price_mask.js
+│   └── 🗂️ templates
 ├── 📂 app_users
 │   ├── 📄 lista de gupos.txt
 │   ├── 🗂️ migrations
+│   ├── 📂 templates
+│   │   └── 📂 app_users
+│   │       └── 📄 suporte_form.html
 │   ├── 📄 testes.txt
 │   └── 🗂️ tests
 ├── 📂 backups
@@ -157,6 +200,25 @@ app_webhooks (opicioal)
 │   └── 📄 BKP_2011-11-23_16H04_UTF8
 ├── 📄 db.sqlite3
 ├── 📂 documentos
+│   ├── 📂 0_diagramaER
+│   │   ├── 📄 app_company_diagramaER.txt
+│   │   ├── 📄 app_group_custom_diagramaER.txt
+│   │   ├── 📄 app_order_payments_diagramaER.txt
+│   │   ├── 📄 app_orders_diagramaER.txt
+│   │   ├── 📄 app_raffles_diagramaER.txt
+│   │   ├── 📄 app_raffles_images_diagramaER.txt
+│   │   ├── 📄 app_raffles_sellersER.txt
+│   │   ├── 📄 app_raffles_tickets_diagramaER.txt
+│   │   ├── 📄 app_user_custom_diagramaER.txt
+│   │   ├── 📄 auth_group_diagramaER.txt
+│   │   ├── 📄 auth_group_permissions_diagramaER.txt
+│   │   ├── 📄 auth_permission_diagramaER.txt
+│   │   ├── 📄 auth_user_diagramaER.txt
+│   │   ├── 📄 auth_user_groups_diagramaER.txt
+│   │   ├── 📄 auth_user_user_permissions_diagramaER.txt
+│   │   ├── 📄 pss_db - public.png
+│   │   ├── 📄 token_blacklist_blacklistedtoken_diagramaER.txt
+│   │   └── 📄 token_blacklist_outstandingtoken_diagramaER.txt
 │   ├── 📂 1_documentacao_tecnica
 │   │   ├── 📄 PSS_ACESSO_E_CREDENCIAIS.txt
 │   │   ├── 📄 PSS_DBML.pdf
@@ -176,26 +238,58 @@ app_webhooks (opicioal)
 ├── 📂 imagens
 │   ├── 📄 grafico_commits_autores.png
 │   └── 📄 grafico_loc_extensoes.png
+├── 📂 media
+│   └── 📂 raffles
+│       └── 📂 2025
+│           └── 📂 12
+│               ├── 📂 05
+│               │   └── 📄 fiatpulse.png
+│               ├── 📂 08
+│               │   ├── 📄 fiatpulse.png
+│               │   ├── 📄 fiatpulse_50mfYpx.png
+│               │   ├── 📄 fiatpulse_6Skqls5.png
+│               │   ├── 📄 fiatpulse_7Knpsq5.png
+│               │   ├── 📄 fiatpulse_E6TimPO.png
+│               │   ├── 📄 fiatpulse_G29LMoR.png
+│               │   ├── 📄 fiatpulse_MQcYAiD.png
+│               │   ├── 📄 raffle_d31_9c5_01.png
+│               │   ├── 📄 raffle_d31_9c5_02.png
+│               │   ├── 📄 raffle_d31_9c5_03.png
+│               │   ├── 📄 raffle_d31_9c5_04.png
+│               │   └── 📂 raffles
+│               │       └── 📂 2025
+│               │           └── 📂 12
+│               │               └── 📂 08
+│               │                   ├── 📄 raffle_d3164729-0a45-4c2f-988a-654e096a39c5_01.png
+│               │                   ├── 📄 raffle_d31_9c5_01_A3iqimL.png
+│               │                   └── 📂 raffles
+│               │                       └── 📂 2025
+│               │                           └── 📂 12
+│               │                               └── 📂 08
+│               │                                   ├── 📄 raffle_d3164729-0a45-4c2f-988a-_izC5Cdh.png
+│               │                                   ├── 📄 raffle_d31_9c5_01.png
+│               │                                   ├── 📄 raffle_d31_9c5_02.png
+│               │                                   └── 📂 raffles
+│               │                                       └── 📂 2025
+│               │                                           └── 📂 12
+│               │                                               └── 📂 08
+│               │                                                   ├── 📄 raffle_d3164_6bAD8he.png
+│               │                                                   ├── 📄 raffle_d3164_bCap25e.png
+│               │                                                   ├── 📄 raffle_d31_9_uyExXY9.png
+│               │                                                   └── 📄 raffle_d31_9c5_03.png
+│               └── 📂 09
+│                   └── 📄 raffle_88a_519_01.png
 ├── 📂 raffles
-│   ├── 📂 2025
-│   │   └── 📂 11
-│   │       ├── 📄 JACA_2025.jpg
-│   │       ├── 📄 JACA_2025_67GepUX.jpg
-│   │       ├── 📄 WhatsApp_Image_2025-11-05_at_13.41.30.jpeg
-│   │       ├── 📄 combi.jpg
-│   │       ├── 📄 imagem1.png
-│   │       ├── 📄 imagem1_6muxYzH.png
-│   │       ├── 📄 imagem1_ZNeY4Ll.png
-│   │       ├── 📄 wallpaper-civic.jpg
-│   │       └── 📄 wallpaper-civic_ksosoto.jpg
-│   ├── 📂 8
-│   │   ├── 📄 imagem1.png
-│   │   └── 📄 imagem2.png
-│   └── 📂 9
-│       └── 📄 imagem1.png
+│   └── 📂 2025
+│       └── 📂 12
+│           └── 📂 05
+│               └── 📄 fiatpulse.png
 ├── 📄 report_test.txt
 ├── 📄 requirements.txt
 ├── 📂 static
+│   ├── 📂 admin
+│   │   └── 📂 js
+│   │       └── 📄 raffle_ticket_price_mask.js
 │   ├── 📂 app_raffles
 │   │   ├── 📄 raffle_price_mask.js
 │   │   └── 📄 raffle_suggest.js
@@ -285,6 +379,7 @@ app_webhooks (opicioal)
 │   │       ├── 📄 popup_response.js
 │   │       ├── 📄 prepopulate.js
 │   │       ├── 📄 prepopulate_init.js
+│   │       ├── 📄 raffle_ticket_price_mask.js
 │   │       ├── 📄 theme.js
 │   │       ├── 📄 unusable_password_field.js
 │   │       ├── 📄 urlify.js
@@ -362,6 +457,9 @@ app_webhooks (opicioal)
 │   │               ├── 📄 xregexp.js
 │   │               └── 📄 xregexp.min.js
 │   ├── 📂 app_raffles
+│   │   ├── 📂 js
+│   │   │   ├── 📄 raffle_digits_autofill.js
+│   │   │   └── 📄 raffle_ticket_price_mask.js
 │   │   ├── 📄 raffle_price_mask.js
 │   │   └── 📄 raffle_suggest.js
 │   ├── 📂 bg
@@ -567,15 +665,15 @@ app_webhooks (opicioal)
 │           └── 📂 js
 │               └── 📄 select2.min.js
 ├── 📂 templates
+│   ├── 📄 401.html
+│   ├── 📄 403.html
 │   ├── 📄 404.html
+│   ├── 📄 500.html
+│   ├── 📄 502.html
+│   ├── 📄 503.html
 │   ├── 📂 admin
-│   │   ├── 📄 contact_form.html
-│   │   ├── 📄 dashboard.html
 │   │   ├── 📄 login.html
-│   │   ├── 📄 password_reset_link.html
-│   │   └── 📄 user_menu.html
-│   ├── 📂 jazzmin
-│   │   └── 📄 user_menu.html
+│   │   └── 📄 password_reset_link.html
 │   └── 📂 registration
 │       ├── 📄 logged_out.html
 │       ├── 📄 password_reset_complete.html
