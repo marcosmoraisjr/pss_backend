@@ -1,5 +1,3 @@
-from typing import Any
-
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
 
@@ -12,17 +10,14 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
-from rest_framework_simplejwt.serializers import (
-    TokenVerifySerializer,
-    TokenBlacklistSerializer,
-)
+from rest_framework_simplejwt.serializers import TokenVerifySerializer
 from rest_framework_simplejwt.tokens import UntypedToken
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
 
 from app_core.errors.serializer import ErrorResponseSerializer
 from app_core.errors import HttpError
-from app_auth.serializers import CustomTokenObtainPairSerializer, CustomTokenRefreshSerializer
+from app_auth.serializers import CustomTokenObtainPairSerializer
 from .auth import CompositeAuthentication
 
 from app_users.serializers import UserSerializer  
@@ -36,7 +31,7 @@ class AuthViewSet(viewsets.ViewSet):
     permission_classes = [AllowAny]
 
     def get_permissions(self):
-        if getattr(self, "action", None) in ("me", "logout"):
+        if getattr(self, "action", None) == "me":
             return [IsAuthenticated()]
         return [permission() for permission in self.permission_classes]
 
@@ -44,9 +39,9 @@ class AuthViewSet(viewsets.ViewSet):
     @swagger_auto_schema(
         method="post",
         operation_id="authLogin",
-        operation_summary="Login (obter Access e Refresh)",
+        operation_summary="Login (obter Access Token)",
         operation_description=(
-            "Realiza login com credenciais do usuário e retorna o par de tokens JWT.\n\n"
+            "Realiza login com credenciais do usuário e retorna o token JWT de acesso.\n\n"
             "**Exemplo de payload**:\n"
             "```json\n"
             "{\n"
@@ -71,33 +66,24 @@ class AuthViewSet(viewsets.ViewSet):
             required=["email", "password"],
         ),
         responses={
-    200: openapi.Response(
-        description="Tokens gerados com sucesso.",
-        schema=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                "access": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Token de acesso (JWT).",
+            200: openapi.Response(
+                description="Token gerado com sucesso.",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        "access": openapi.Schema(
+                            type=openapi.TYPE_STRING,
+                            description="Token de acesso (JWT).",
+                        ),
+                        "access_expires_at": openapi.Schema(
+                            type=openapi.TYPE_STRING,
+                            format="date-time",
+                            description="Data/hora de expiração do access token (ISO 8601).",
+                        ),
+                    },
+                    required=["access", "access_expires_at"],
                 ),
-                "refresh": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Token de refresh (JWT).",
-                ),
-                "access_expires_at": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    format="date-time",
-                    description="Data/hora de expiração do access token (ISO 8601).",
-                ),
-                "refresh_expires_at": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    format="date-time",
-                    description="Data/hora de expiração do refresh token (ISO 8601).",
-                ),
-            },
-            required=["access", "refresh", "access_expires_at", "refresh_expires_at"],
-        ),
-    ),
+            ),
             401: openapi.Response(
                 description="Credenciais inválidas.",
                 schema=ErrorResponseSerializer,
@@ -118,82 +104,13 @@ class AuthViewSet(viewsets.ViewSet):
         return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
 
-    @swagger_auto_schema(
-        method="post",
-        operation_id="authRefresh",
-        operation_summary="Refresh do token de acesso",
-        operation_description=(
-            "Recebe um **refresh token** válido e retorna um novo **access token**.\n\n"
-            "**Exemplo de payload**:\n"
-            "```json\n"
-            "{\n"
-            '  "refresh": "<refresh_token_aqui>"\n'
-            "}\n"
-            "```"
-        ),
-        tags=["Autenticação"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                "refresh": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Refresh token JWT.",
-                ),
-            },
-            required=["refresh"],
-        ),
-        responses={
-    200: openapi.Response(
-        description="Novo access token gerado com sucesso.",
-        schema=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                "access": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Novo token de acesso (JWT).",
-                ),
-                "access_expires_at": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    format="date-time",
-                    description="Data/hora de expiração do novo access token.",
-                ),
-                "refresh_expires_at": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    format="date-time",
-                    description="Data/hora de expiração do refresh token ainda válido.",
-                ),
-            },
-            required=["access", "access_expires_at", "refresh_expires_at"],
-        ),
-    ),
-
-            401: openapi.Response(
-                description="Refresh token inválido ou expirado.",
-                schema=ErrorResponseSerializer,
-            ),
-        },
-    )
-    @action(detail=False, methods=["post"], url_path="refresh")
-    def refresh(self, request: Request) -> Response:
-        serializer = CustomTokenRefreshSerializer(data=request.data)
-
-        if not serializer.is_valid():
-            raise HttpError.unauthorized(
-                message="Refresh token inválido ou expirado",
-                code="invalid_refresh_token",
-                details=serializer.errors,
-            )
-
-        return Response(serializer.validated_data, status=status.HTTP_200_OK)
-
-
 
     @swagger_auto_schema(
         method="post",
         operation_id="authVerify",
         operation_summary="Verificar token e obter dados da sessão",
         operation_description=(
-            "Verifica se um token JWT (access ou refresh) é válido e retorna os dados "
+            "Verifica se um token JWT é válido e retorna os dados "
             "do usuário associados ao token.\n\n"
             "**Exemplo de payload**:\n"
             "```json\n"
@@ -259,55 +176,6 @@ class AuthViewSet(viewsets.ViewSet):
 
         out = UserSerializer(user)
         return Response(out.data, status=status.HTTP_200_OK)
-
-
-    @swagger_auto_schema(
-        method="post",
-        operation_id="authLogout",
-        operation_summary="Logout (blacklist do refresh token)",
-        operation_description=(
-            "Adiciona o **refresh token** à blacklist, efetivamente realizando logout.\n\n"
-            "**Exemplo de payload**:\n"
-            "```json\n"
-            "{\n"
-            '  "refresh": "<refresh_token_aqui>"\n'
-            "}\n"
-            "```"
-        ),
-        tags=["Autenticação"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                "refresh": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Refresh token a ser invalidado.",
-                ),
-            },
-            required=["refresh"],
-        ),
-        responses={
-            205: openapi.Response(
-                description="Refresh token invalidado com sucesso.",
-            ),
-            401: openapi.Response(
-                description="Refresh token inválido.",
-                schema=ErrorResponseSerializer,
-            ),
-        },
-    )
-    @action(detail=False, methods=["post"], url_path="logout")
-    def logout(self, request: Request) -> Response:
-        serializer = TokenBlacklistSerializer(data=request.data)
-
-        if not serializer.is_valid():
-            raise HttpError.unauthorized(
-                message="Refresh token inválido",
-                code="invalid_refresh_token",
-                details=serializer.errors,
-            )
-
-        serializer.save()
-        return Response(status=status.HTTP_205_RESET_CONTENT)
 
 
     @swagger_auto_schema(

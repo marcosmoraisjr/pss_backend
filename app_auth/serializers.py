@@ -4,16 +4,13 @@ from datetime import datetime
 from django.utils import timezone
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.serializers import TokenRefreshSerializer
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from app_users.serializers import UserSerializer
 
-class TokenPairResponseSerializer(serializers.Serializer):
+
+class TokenResponseSerializer(serializers.Serializer):
     access = serializers.CharField()
-    refresh = serializers.CharField()
     access_expires_at = serializers.DateTimeField()
-    refresh_expires_at = serializers.DateTimeField()
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -24,29 +21,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         access = refresh.access_token
 
         access_exp = datetime.fromtimestamp(access["exp"], tz=timezone.utc)
-        refresh_exp = datetime.fromtimestamp(refresh["exp"], tz=timezone.utc)
 
-        data["access_expires_at"] = access_exp.isoformat()
-        data["refresh_expires_at"] = refresh_exp.isoformat()
-
-        return data
-
-
-class CustomTokenRefreshSerializer(TokenRefreshSerializer):
-    def validate(self, attrs):
-        data = super().validate(attrs)
-
-        refresh = RefreshToken(attrs["refresh"])
-        access = refresh.access_token
-
-        access_exp = datetime.fromtimestamp(access["exp"], tz=timezone.utc)
-        refresh_exp = datetime.fromtimestamp(refresh["exp"], tz=timezone.utc)
-
-        data["access_expires_at"] = access_exp.isoformat()
-        data["refresh_expires_at"] = refresh_exp.isoformat()
-
-        return data
+        # Retorna apenas o access token, sem o refresh
+        return {
+            "access": str(access),
+            "access_expires_at": access_exp.isoformat(),
+        }
 
 
-class AuthSessionSerializer(TokenPairResponseSerializer):
+class AuthSessionSerializer(TokenResponseSerializer):
     user = UserSerializer()

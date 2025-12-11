@@ -67,7 +67,6 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",      # WhiteNoise para servir arquivos estáticos
     "rest_framework",                     # APIs REST/CRUD
     "rest_framework_simplejwt",           # JWT Authentication
-    "rest_framework_simplejwt.token_blacklist",  # Blacklist de tokens JWT
     "drf_yasg",                           # Documentação Swagger/OpenAPI
 
     # 4. Apps de Domínio
@@ -236,26 +235,18 @@ JAZZMIN_SETTINGS = {
     "show_sidebar": True,
     "navigation_expanded": True,
     "hide_apps": ["django.contrib.admin"],
-    "hide_models": [
-        "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
-        "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
-    ],
+    "hide_models": [],
     "order_with_respect_to": ["admin:index", "app_dashboard", "app_company", "auth", "app_users"],
 
     # Ícones (CORRIGIDOS)
     "icons": {
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-        
-        "app_company": "fas fa-building",   
-        "app_company.Company": "fas fa-building", 
+        "app_company": "fas fa-building",
+        "app_company.Company": "fas fa-building",
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
         "app_dashboard": "fas fa-chart-line",
         "app_users.CustomUser": "fas fa-user-circle",
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
         
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-trophy",
