@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
+from django.utils import timezone
 
 from rest_framework import status, viewsets
 from rest_framework.request import Request
@@ -11,16 +12,16 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 from rest_framework_simplejwt.serializers import TokenVerifySerializer
-from rest_framework_simplejwt.tokens import UntypedToken
+from rest_framework_simplejwt.tokens import UntypedToken, RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
 
 from app_core.errors.serializer import ErrorResponseSerializer
 from app_core.errors import HttpError
-from app_auth.serializers import CustomTokenObtainPairSerializer
 from .auth import CompositeAuthentication
+from .serializers import LoginSerializer, LoginResponseSerializer
 
-from app_users.serializers import UserSerializer  
+from app_users.serializers import UserSerializer, UserResponseSerializer  
 
 User = get_user_model()
 
@@ -34,75 +35,6 @@ class AuthViewSet(viewsets.ViewSet):
         if getattr(self, "action", None) == "me":
             return [IsAuthenticated()]
         return [permission() for permission in self.permission_classes]
-
-
-    @swagger_auto_schema(
-        method="post",
-        operation_id="authLogin",
-        operation_summary="Login (obter Access Token)",
-        operation_description=(
-            "Realiza login com credenciais do usuário e retorna o token JWT de acesso.\n\n"
-            "**Exemplo de payload**:\n"
-            "```json\n"
-            "{\n"
-            '  "email": "user@exemplo.com",\n'
-            '  "password": "senha123"\n'
-            "}\n"
-            "```"
-        ),
-        tags=["Autenticação"],
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            properties={
-                "email": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="E-mail do usuário.",
-                ),
-                "password": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Senha do usuário.",
-                ),
-            },
-            required=["email", "password"],
-        ),
-        responses={
-            200: openapi.Response(
-                description="Token gerado com sucesso.",
-                schema=openapi.Schema(
-                    type=openapi.TYPE_OBJECT,
-                    properties={
-                        "access": openapi.Schema(
-                            type=openapi.TYPE_STRING,
-                            description="Token de acesso (JWT).",
-                        ),
-                        "access_expires_at": openapi.Schema(
-                            type=openapi.TYPE_STRING,
-                            format="date-time",
-                            description="Data/hora de expiração do access token (ISO 8601).",
-                        ),
-                    },
-                    required=["access", "access_expires_at"],
-                ),
-            ),
-            401: openapi.Response(
-                description="Credenciais inválidas.",
-                schema=ErrorResponseSerializer,
-            ),
-        },
-    )
-    @action(detail=False, methods=["post"], url_path="login")
-    def login(self, request: Request) -> Response:
-        serializer = CustomTokenObtainPairSerializer(data=request.data)
-
-        if not serializer.is_valid():
-            raise HttpError.unauthorized(
-                message="Credenciais inválidas",
-                code="invalid_credentials",
-                details=serializer.errors,
-            )
-
-        return Response(serializer.validated_data, status=status.HTTP_200_OK)
-
 
 
     @swagger_auto_schema(
@@ -133,7 +65,7 @@ class AuthViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Token válido. Dados da sessão retornados.",
-                schema=UserSerializer,
+                schema=UserResponseSerializer,
             ),
             401: openapi.Response(
                 description="Token inválido ou expirado.",
@@ -143,20 +75,20 @@ class AuthViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=["post"], url_path="verify")
     def verify(self, request: Request) -> Response:
-        serializer = TokenVerifySerializer(data=request.data)
+        token_serializer = TokenVerifySerializer(data=request.data)
 
-        if not serializer.is_valid():
+        if not token_serializer.is_valid():
             raise HttpError.unauthorized(
                 message="Token inválido ou expirado",
                 code="invalid_token",
-                details=serializer.errors,
+                details=token_serializer.errors,
             )
 
         token_str = request.data.get("token")
 
         try:
-            token_obj = UntypedToken(token_str) 
-            user_id_claim = jwt_settings.USER_ID_CLAIM  
+            token_obj = UntypedToken(token_str)
+            user_id_claim = jwt_settings.USER_ID_CLAIM
             user_id = token_obj[user_id_claim]
         except (TokenError, InvalidToken, KeyError) as exc:
             raise HttpError.unauthorized(
@@ -174,7 +106,7 @@ class AuthViewSet(viewsets.ViewSet):
                 details={"user_id": str(user_id)},
             )
 
-        out = UserSerializer(user)
+        out = UserResponseSerializer(user)
         return Response(out.data, status=status.HTTP_200_OK)
 
 
@@ -189,14 +121,15 @@ class AuthViewSet(viewsets.ViewSet):
             "- `email` (obrigatório)\n"
             "- `password` (obrigatório, write_only)\n"
             "- `first_name` (opcional)\n"
-            "- `last_name` (opcional)\n"
+            "- `last_name` (opcional)\n\n"
+            "Retorna o token de acesso, data de expiração e dados do usuário."
         ),
         tags=["Autenticação"],
         request_body=UserSerializer,
         responses={
             201: openapi.Response(
                 description="Usuário criado com sucesso.",
-                schema=UserSerializer,
+                schema=LoginResponseSerializer,
             ),
             400: openapi.Response(
                 description="Erro de validação dos dados de registro.",
@@ -215,8 +148,21 @@ class AuthViewSet(viewsets.ViewSet):
             )
 
         user = serializer.save()
-        out = UserSerializer(user)
-        return Response(out.data, status=status.HTTP_201_CREATED)
+
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        access_token_expires_at = timezone.now() + jwt_settings.ACCESS_TOKEN_LIFETIME
+
+        user_data = UserResponseSerializer(user).data
+
+        return Response(
+            {
+                "access_token": access_token,
+                "access_token_expires_at": access_token_expires_at,
+                "user": user_data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
     @swagger_auto_schema(
@@ -233,7 +179,7 @@ class AuthViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Dados do usuário retornados com sucesso.",
-                schema=UserSerializer,
+                schema=UserResponseSerializer,
             ),
             401: openapi.Response(
                 description="Usuário não autenticado.",
@@ -252,5 +198,91 @@ class AuthViewSet(viewsets.ViewSet):
                 details={},
             )
 
-        serializer = UserSerializer(user)
+        serializer = UserResponseSerializer(user)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    @swagger_auto_schema(
+        method="post",
+        operation_id="authLogin",
+        operation_summary="Login com email e senha",
+        operation_description=(
+            "Autentica o usuário usando email e senha.\n\n"
+            "**Exemplo de payload**:\n"
+            "```json\n"
+            "{\n"
+            '  "email": "usuario@email.com",\n'
+            '  "password": "sua_senha"\n'
+            "}\n"
+            "```\n\n"
+            "Retorna o token de acesso, data de expiração e dados do usuário."
+        ),
+        tags=["Autenticação"],
+        request_body=LoginSerializer,
+        responses={
+            200: openapi.Response(
+                description="Login realizado com sucesso.",
+                schema=LoginResponseSerializer,
+            ),
+            400: openapi.Response(
+                description="Dados de login inválidos.",
+                schema=ErrorResponseSerializer,
+            ),
+            401: openapi.Response(
+                description="Credenciais inválidas.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(detail=False, methods=["post"], url_path="login")
+    def login(self, request: Request) -> Response:
+        serializer = LoginSerializer(data=request.data)
+
+        if not serializer.is_valid():
+            raise HttpError.bad_request(
+                message="Dados de login inválidos",
+                code="invalid_login_data",
+                details=serializer.errors,
+            )
+
+        email = serializer.validated_data["email"]
+        password = serializer.validated_data["password"]
+
+        try:
+            user = User.objects.get(email__iexact=email)
+        except User.DoesNotExist:
+            raise HttpError.unauthorized(
+                message="Credenciais inválidas",
+                code="invalid_credentials",
+                details={},
+            )
+
+        if not user.check_password(password):
+            raise HttpError.unauthorized(
+                message="Credenciais inválidas",
+                code="invalid_credentials",
+                details={},
+            )
+
+        if not user.is_active:
+            raise HttpError.unauthorized(
+                message="Usuário inativo",
+                code="user_inactive",
+                details={},
+            )
+
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+
+        access_token_expires_at = timezone.now() + jwt_settings.ACCESS_TOKEN_LIFETIME
+
+        user_data = UserResponseSerializer(user).data
+
+        return Response(
+            {
+                "access_token": access_token,
+                "access_token_expires_at": access_token_expires_at,
+                "user": user_data,
+            },
+            status=status.HTTP_200_OK,
+        )

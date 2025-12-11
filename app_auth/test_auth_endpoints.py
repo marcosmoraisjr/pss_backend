@@ -37,22 +37,6 @@ class TestAuthEndpoints:
         assert "email" in response.data
         assert response.data["email"] == user_data["email"]
 
-    # --- Teste de Login (POST /auth/login/) ---
-    def test_login_and_get_access_token_success(self, client, user_data, api_user):
-        """ Testa a obtenção do Access Token """
-        url = reverse("token_obtain_pair") # Rota: /auth/login/ (name="token_obtain_pair")
-        data = {
-            "email": user_data["email"],
-            "password": user_data["password"]
-        }
-
-        response = client.post(url, data, format="json")
-
-        assert response.status_code == 200
-        assert "access" in response.data
-        assert "access_expires_at" in response.data
-        return response.data["access"] # Retorna para uso em outros testes
-
     # --- Teste de Verificação (POST /auth/token/verify/) ---
     def test_verify_token_success(self, client, user_data, api_user):
         """ Testa se um Access Token é válido """

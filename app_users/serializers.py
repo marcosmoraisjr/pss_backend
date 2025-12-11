@@ -7,6 +7,37 @@ from .models import Avatar  # app_user_custom
 User = get_user_model()
 
 
+class UserResponseSerializer(serializers.Serializer):
+    """
+    Serializer de resposta para User com todos os campos obrigatórios.
+    Usado para tipagem correta no heyapi/openapi.
+    """
+    id = serializers.IntegerField(required=True)
+    username = serializers.CharField(required=True)
+    email = serializers.EmailField(required=True)
+    first_name = serializers.CharField(required=True, allow_blank=True)
+    last_name = serializers.CharField(required=True, allow_blank=True)
+    is_staff = serializers.BooleanField(required=True)
+    is_active = serializers.BooleanField(required=True)
+    cpf = serializers.CharField(required=True, allow_null=True, allow_blank=True)
+
+    def to_representation(self, instance):
+        cpf_value = None
+        if hasattr(instance, 'avatar') and instance.avatar:
+            cpf_value = instance.avatar.cpf
+
+        return {
+            "id": instance.id,
+            "username": instance.username,
+            "email": instance.email,
+            "first_name": instance.first_name or "",
+            "last_name": instance.last_name or "",
+            "is_staff": instance.is_staff,
+            "is_active": instance.is_active,
+            "cpf": cpf_value,
+        }
+
+
 class UserSerializer(serializers.ModelSerializer):
     cpf = serializers.CharField(write_only=True, required=False, allow_null=True, allow_blank=True)
     cpf_out = serializers.CharField(source="avatar.cpf", read_only=True)
