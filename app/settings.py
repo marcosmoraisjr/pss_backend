@@ -409,10 +409,19 @@ SIMPLE_JWT = {
 }
 
 SWAGGER_SETTINGS = {
-    "USE_SESSION_AUTH": True,
+    "USE_SESSION_AUTH": False,
     "LOGIN_URL": "/admin/login/",
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": "JWT token. Formato: Bearer {token}",
+        }
+    },
+    "SECURITY_REQUIREMENTS": [{"Bearer": []}],
     "TAGS": [
         {"name": "Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},
         {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
