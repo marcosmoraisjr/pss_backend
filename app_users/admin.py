@@ -15,6 +15,7 @@ from django.db import transaction, DatabaseError, IntegrityError, connections
 
 from .models import Avatar, GroupProfile
 from .forms import AvatarInlineForm
+from simple_history.admin import SimpleHistoryAdmin
 
 logger = logging.getLogger(__name__)
 

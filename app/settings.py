@@ -62,6 +62,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",            # Framework de mensagens
     "django.contrib.staticfiles",         # Gerenciamento de arquivos estáticos
 
+    "simple_history",                    # Histórico de alterações nos modelos
+    
     # 3. Bibliotecas de Terceiros
     "corsheaders",                        # Controle de CORS
     "whitenoise.runserver_nostatic",      # WhiteNoise para servir arquivos estáticos
@@ -96,10 +98,10 @@ MIDDLEWARE = [
     "app_core.middleware.ApiExceptionMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",  # <-- Aqui
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-
 # ===== 7. URLs / Templates / WSGI =====
 ROOT_URLCONF = "app.urls"
 
