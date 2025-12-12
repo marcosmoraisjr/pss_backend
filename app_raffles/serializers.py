@@ -38,13 +38,15 @@ class UserBasicResponseSerializer(serializers.Serializer):
 
 class RaffleResponseSerializer(serializers.Serializer):
     """Serializer de resposta para Raffle com campos obrigatórios."""
-    id = serializers.IntegerField(required=True)
+    id = serializers.UUIDField(required=True)
+    id_code = serializers.IntegerField(required=True, allow_null=True)
     title = serializers.CharField(required=True)
     description = serializers.CharField(required=True, allow_blank=True)
     slug = serializers.CharField(required=True)
-    ticket_price = serializers.DecimalField(required=True, max_digits=10, decimal_places=2)
+    ticket_price = serializers.IntegerField(required=True)
     max_tickets = serializers.IntegerField(required=True)
     max_tickets_per_user = serializers.IntegerField(required=True, allow_null=True)
+    digits_per_ticket = serializers.IntegerField(required=True)
     status = serializers.CharField(required=True)
     created_at = serializers.DateTimeField(required=True)
     updated_at = serializers.DateTimeField(required=True)
@@ -92,12 +94,14 @@ class RaffleResponseSerializer(serializers.Serializer):
 
         return {
             "id": instance.id,
+            "id_code": instance.id_code,
             "title": instance.title,
             "description": instance.description or "",
             "slug": instance.slug,
-            "ticket_price": str(instance.ticket_price),
+            "ticket_price": instance.ticket_price,
             "max_tickets": instance.max_tickets,
             "max_tickets_per_user": instance.max_tickets_per_user,
+            "digits_per_ticket": instance.digits_per_ticket,
             "status": instance.status,
             "created_at": instance.created_at.isoformat() if instance.created_at else None,
             "updated_at": instance.updated_at.isoformat() if instance.updated_at else None,
@@ -113,11 +117,11 @@ class RaffleResponseSerializer(serializers.Serializer):
 
 class RaffleSellerResponseSerializer(serializers.Serializer):
     """Serializer de resposta para RaffleSeller com campos obrigatórios."""
-    id = serializers.IntegerField(required=True)
-    raffle = serializers.IntegerField(required=True)
+    id = serializers.UUIDField(required=True)
+    raffle = serializers.UUIDField(required=True)
     user = serializers.IntegerField(required=True)
-    commission_percent = serializers.DecimalField(required=True, max_digits=5, decimal_places=2, allow_null=True)
-    commission_fixed = serializers.DecimalField(required=True, max_digits=10, decimal_places=2, allow_null=True)
+    commission_percent = serializers.FloatField(required=True, allow_null=True)
+    commission_fixed = serializers.IntegerField(required=True, allow_null=True)
     link_code = serializers.CharField(required=True)
     created_at = serializers.DateTimeField(required=True)
     seller_name = serializers.CharField(required=True)
@@ -134,8 +138,8 @@ class RaffleSellerResponseSerializer(serializers.Serializer):
             "id": instance.id,
             "raffle": instance.raffle_id,
             "user": instance.user_id,
-            "commission_percent": str(instance.commission_percent) if instance.commission_percent else None,
-            "commission_fixed": str(instance.commission_fixed) if instance.commission_fixed else None,
+            "commission_percent": float(instance.commission_percent) if instance.commission_percent else None,
+            "commission_fixed": instance.commission_fixed,
             "link_code": instance.link_code,
             "created_at": instance.created_at.isoformat() if instance.created_at else None,
             "seller_name": seller_name or "",

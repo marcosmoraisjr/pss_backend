@@ -1,8 +1,8 @@
-from django.urls import path
+from rest_framework.routers import DefaultRouter
 
-from .views import CheckoutCreateView, PaymentDetailView
+from .views import CheckoutViewSet
 
-urlpatterns = [
-    path("checkout/", CheckoutCreateView.as_view(), name="checkout-create"),
-    path("checkout/payments/<uuid:payment_id>/", PaymentDetailView.as_view(), name="payment-detail"),
-]
+router = DefaultRouter()
+router.register("checkouts", CheckoutViewSet, basename="checkout")
+
+urlpatterns = router.urls

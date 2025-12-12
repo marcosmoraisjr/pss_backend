@@ -23,10 +23,7 @@ def custom_exception_handler(exc: Exception, context: dict) -> Response:
     if isinstance(exc, HttpError) and response is not None:
         data: dict[str, Any] = dict(exc.detail)
 
-        combined = _stringify_messages(data.get("details"))
-        if combined:
-            data["message"] = combined
-
+        # Mantém a mensagem original do HttpError (não substitui pelos details)
         if data.get("details") is None:
             data["details"] = _default_details_from_context(context)
 

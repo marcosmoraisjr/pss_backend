@@ -1,126 +1,227 @@
-from drf_yasg import openapi
-from drf_yasg.utils import swagger_auto_schema
-from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from typing import Optional
+
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.views import APIView
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
-from app_orders.models import OrderPayment
-from app_orders.serializers import OrderPaymentResponseSerializer
-from app_pagarme.exceptions import PagarmeError
-from app_raffles.models import Raffle
+from .models import Checkout
+from .serializers import (
+    CheckoutCreateSerializer,
+    CheckoutResponseSerializer,
+)
+from .services import (
+    list_checkouts,
+    get_checkout_by_id,
+    create_checkout,
+    confirm_checkout,
+    cancel_checkout,
+)
+from app_core.errors.serializer import ErrorResponseSerializer
+from app_core.errors import HttpError
 
-from .serializers import CheckoutCreateSerializer, CheckoutResponseSerializer
-from .services import CheckoutService
 
-
-class CheckoutCreateView(APIView):
-    """
-    Cria um novo checkout (pedido + pagamento).
-    """
-
-    permission_classes = [IsAuthenticated]
+class CheckoutViewSet(viewsets.ViewSet):
+    def get_permissions(self):
+        """
+        Permite consultar checkout sem autenticação (para visualizar status).
+        Criar e outras ações requerem autenticação.
+        """
+        if self.action == "retrieve":
+            return [AllowAny()]
+        return [IsAuthenticated()]
 
     @swagger_auto_schema(
-        operation_summary="Criar checkout",
+        operation_id="listCheckouts",
+        operation_summary="Listar checkouts",
         operation_description=(
-            "Cria um pedido com pagamento PIX ou Cartão de Crédito. "
-            "Para PIX, retorna o QR Code para pagamento. "
-            "Para Cartão, processa o pagamento imediatamente."
+            "Retorna uma lista de checkouts do usuário autenticado.\n\n"
+            "Você pode filtrar pelo status usando o parâmetro de query `status`.\n"
+            "Status válidos: `pending`, `completed`, `expired`, `canceled`."
+        ),
+        tags=["Checkout"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="status",
+                in_=openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                required=False,
+                description="Filtra os checkouts pelo status.",
+                enum=[choice[0] for choice in Checkout.Status.choices],
+            ),
+        ],
+        responses={
+            200: openapi.Response(
+                description="Lista de checkouts retornada com sucesso.",
+                schema=CheckoutResponseSerializer(many=True),
+            ),
+            400: openapi.Response(
+                description="Parâmetros inválidos (ex.: status inválido).",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    def list(self, request: Request) -> Response:
+        status_param: Optional[str] = request.query_params.get("status")
+        checkouts = list_checkouts(user=request.user, status=status_param)
+        serializer = CheckoutResponseSerializer(checkouts, many=True)
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
+        operation_id="getCheckout",
+        operation_summary="Obter checkout por ID",
+        operation_description=(
+            "Retorna os dados completos de um checkout a partir do seu ID.\n\n"
+            "Este endpoint não requer autenticação para permitir checkout anônimo."
+        ),
+        tags=["Checkout"],
+        responses={
+            200: openapi.Response(
+                description="Checkout encontrado.",
+                schema=CheckoutResponseSerializer,
+            ),
+            404: openapi.Response(
+                description="Checkout não encontrado.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    def retrieve(self, request: Request, pk: Optional[str] = None) -> Response:
+        # Não filtra por user para permitir checkout anônimo
+        checkout = get_checkout_by_id(pk)
+        serializer = CheckoutResponseSerializer(checkout)
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
+        operation_id="createCheckout",
+        operation_summary="Criar novo checkout",
+        operation_description=(
+            "Cria um novo checkout (reserva temporária de bilhetes).\n\n"
+            "**Requer autenticação.**\n\n"
+            "Campos obrigatórios:\n"
+            "- `raffle` (ID da rifa)\n"
+            "- `tickets_quantity` (quantidade de bilhetes a reservar)\n\n"
+            "O checkout expira após 15 minutos. Use o campo `seconds_remaining` "
+            "para exibir um timer no frontend.\n\n"
+            "Os bilhetes reservados são retornados em `ticket_numbers`."
         ),
         tags=["Checkout"],
         request_body=CheckoutCreateSerializer,
         responses={
             201: openapi.Response(
-                description="Checkout criado com sucesso",
+                description="Checkout criado com sucesso.",
                 schema=CheckoutResponseSerializer,
             ),
-            400: openapi.Response(description="Dados inválidos"),
-            404: openapi.Response(description="Rifa não encontrada"),
+            400: openapi.Response(
+                description="Erro de validação ou não há bilhetes suficientes.",
+                schema=ErrorResponseSerializer,
+            ),
+            401: openapi.Response(
+                description="Não autenticado.",
+                schema=ErrorResponseSerializer,
+            ),
+            404: openapi.Response(
+                description="Rifa não encontrada.",
+                schema=ErrorResponseSerializer,
+            ),
         },
     )
-    def post(self, request):
+    def create(self, request: Request) -> Response:
         serializer = CheckoutCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        data = serializer.validated_data
+        checkout = create_checkout(
+            user=request.user,
+            **serializer.validated_data,
+        )
 
-        # Buscar rifa
-        try:
-            raffle = Raffle.objects.get(id=data["raffle_id"])
-        except Raffle.DoesNotExist:
-            return Response(
-                {"detail": "Rifa não encontrada."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        # Validar se rifa está ativa
-        if raffle.status != Raffle.Status.ACTIVE:
-            return Response(
-                {"detail": "Esta rifa não está disponível para compra."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Criar checkout
-        service = CheckoutService()
-
-        try:
-            result = service.create_checkout(
-                user=request.user,
-                raffle=raffle,
-                tickets_quantity=data["tickets_quantity"],
-                payment_method=data["payment_method"],
-                card_data=data.get("card"),
-            )
-        except ValueError as e:
-            return Response(
-                {"detail": str(e)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        except PagarmeError as e:
-            return Response(
-                {"detail": f"Erro no processamento do pagamento: {str(e)}"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        response_serializer = CheckoutResponseSerializer(result)
-        return Response(response_serializer.data, status=status.HTTP_201_CREATED)
-
-
-class PaymentDetailView(APIView):
-    """
-    Retorna os detalhes de um pagamento pelo ID.
-    """
-
-    permission_classes = [IsAuthenticated]
+        out = CheckoutResponseSerializer(checkout)
+        return Response(out.data, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
-        operation_summary="Buscar pagamento por ID",
-        operation_description="Retorna os detalhes completos de um pagamento.",
+        operation_id="confirmCheckout",
+        operation_summary="Confirmar checkout",
+        operation_description=(
+            "Confirma o checkout, criando o Order e marcando os bilhetes como comprados.\n\n"
+            "Este endpoint deve ser chamado após o pagamento ser confirmado.\n\n"
+            "Retorna o checkout atualizado com o `order` preenchido."
+        ),
+        tags=["Checkout"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                "seller_commission_percent": openapi.Schema(
+                    type=openapi.TYPE_NUMBER,
+                    description="Percentual de comissão do vendedor (opcional).",
+                ),
+                "seller_commission_amount": openapi.Schema(
+                    type=openapi.TYPE_INTEGER,
+                    description="Valor da comissão do vendedor em centavos (opcional).",
+                ),
+            },
+        ),
+        responses={
+            200: openapi.Response(
+                description="Checkout confirmado com sucesso.",
+                schema=CheckoutResponseSerializer,
+            ),
+            400: openapi.Response(
+                description="Checkout não está pendente ou expirou.",
+                schema=ErrorResponseSerializer,
+            ),
+            404: openapi.Response(
+                description="Checkout não encontrado.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(detail=True, methods=["post"], url_path="confirm")
+    def confirm(self, request: Request, pk: Optional[str] = None) -> Response:
+        checkout = get_checkout_by_id(pk, user=request.user)
+
+        checkout = confirm_checkout(
+            checkout,
+            seller_commission_percent=request.data.get("seller_commission_percent"),
+            seller_commission_amount=request.data.get("seller_commission_amount", 0),
+        )
+
+        out = CheckoutResponseSerializer(checkout)
+        return Response(out.data)
+
+    @swagger_auto_schema(
+        operation_id="cancelCheckout",
+        operation_summary="Cancelar checkout",
+        operation_description=(
+            "Cancela um checkout pendente e libera os bilhetes reservados.\n\n"
+            "Somente checkouts com status `pending` podem ser cancelados."
+        ),
         tags=["Checkout"],
         responses={
             200: openapi.Response(
-                description="Dados do pagamento",
-                schema=OrderPaymentResponseSerializer,
+                description="Checkout cancelado com sucesso.",
+                schema=CheckoutResponseSerializer,
             ),
-            404: openapi.Response(description="Pagamento não encontrado"),
+            400: openapi.Response(
+                description="Checkout não está pendente.",
+                schema=ErrorResponseSerializer,
+            ),
+            404: openapi.Response(
+                description="Checkout não encontrado.",
+                schema=ErrorResponseSerializer,
+            ),
         },
     )
-    def get(self, request, payment_id):
+    @action(detail=True, methods=["post"], url_path="cancel")
+    def cancel(self, request: Request, pk: Optional[str] = None) -> Response:
+        checkout = get_checkout_by_id(pk, user=request.user)
+
         try:
-            payment = OrderPayment.objects.select_related("order").get(id=payment_id)
-        except OrderPayment.DoesNotExist:
-            return Response(
-                {"detail": "Pagamento não encontrado."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            checkout = cancel_checkout(checkout)
+        except HttpError as exc:
+            raise exc
 
-        # Verificar se o pagamento pertence ao usuário
-        if payment.order.user_id != request.user.id:
-            return Response(
-                {"detail": "Pagamento não encontrado."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        serializer = OrderPaymentResponseSerializer(payment)
-        return Response(serializer.data)
+        out = CheckoutResponseSerializer(checkout)
+        return Response(out.data)
