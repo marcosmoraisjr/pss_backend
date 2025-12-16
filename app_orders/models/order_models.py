@@ -1,13 +1,22 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from app_raffles.models import Raffle
 
 
+DEFAULT_ORDER_EXPIRATION_MINUTES = 15
+
+
 def generate_order_code() -> str:
     return uuid.uuid4().hex[:10].upper()
+
+
+def get_default_expires_at():
+    return timezone.now() + timedelta(minutes=DEFAULT_ORDER_EXPIRATION_MINUTES)
 
 
 class OrderQuerySet(models.QuerySet):
@@ -25,6 +34,13 @@ class OrderQuerySet(models.QuerySet):
 
     def failed(self):
         return self.filter(status=Order.Status.FAILED)
+
+    def active(self):
+        """Retorna pedidos pendentes que ainda não expiraram."""
+        return self.filter(
+            status=Order.Status.PENDING,
+            expires_at__gt=timezone.now(),
+        )
 
 
 class Order(models.Model):
@@ -63,6 +79,16 @@ class Order(models.Model):
         verbose_name="Rifa",
     )
 
+    seller = models.ForeignKey(
+        "app_raffles.RaffleSeller",
+        on_delete=models.SET_NULL,
+        related_name="orders",
+        verbose_name="Vendedor",
+        null=True,
+        blank=True,
+        help_text="Vendedor que indicou a venda (opcional).",
+    )
+
     order_code = models.CharField(
         "Código do pedido",
         max_length=32,
@@ -83,6 +109,12 @@ class Order(models.Model):
         help_text="Valor total do pedido em centavos (ex.: R$ 10,00 = 1000).",
     )
 
+    tickets_quantity = models.PositiveIntegerField(
+        "Quantidade de bilhetes",
+        default=0,
+        help_text="Quantidade de bilhetes reservados neste pedido.",
+    )
+
     seller_commission_percent = models.DecimalField(
         "Comissão do vendedor (%)",
         max_digits=5,
@@ -101,7 +133,11 @@ class Order(models.Model):
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
     paid_at = models.DateTimeField("Pago em", null=True, blank=True)
-    expires_at = models.DateTimeField("Expira em", null=True, blank=True)
+    expires_at = models.DateTimeField(
+        "Expira em",
+        default=get_default_expires_at,
+        help_text="Data/hora em que a reserva expira.",
+    )
 
     objects = OrderQuerySet.as_manager()
 
@@ -146,3 +182,28 @@ class Order(models.Model):
     def payment_attempts_count(self) -> int:
         """Retorna o número de tentativas de pagamento."""
         return self.payments.count()
+
+    @property
+    def is_pending(self) -> bool:
+        return self.status == self.Status.PENDING
+
+    @property
+    def is_expired(self) -> bool:
+        return self.status == self.Status.EXPIRED
+
+    @property
+    def is_active(self) -> bool:
+        """Retorna True se o pedido está pendente e não expirou."""
+        if not self.is_pending:
+            return False
+        if self.expires_at is None:
+            return True
+        return self.expires_at > timezone.now()
+
+    @property
+    def seconds_remaining(self) -> int:
+        """Retorna os segundos restantes até expirar (0 se já expirou)."""
+        if not self.is_pending or self.expires_at is None:
+            return 0
+        delta = self.expires_at - timezone.now()
+        return max(0, int(delta.total_seconds()))

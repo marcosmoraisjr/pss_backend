@@ -51,6 +51,9 @@ if DEBUG and not CSRF_TRUSTED_ORIGINS:
 
 # ===== 5. Application Definition =====
 INSTALLED_APPS = [
+    # 0. Daphne (ASGI) - deve vir antes de staticfiles
+    "daphne",
+
     # 1. Tema/Admin (Jazzmin deve vir antes do admin padrão)
     "jazzmin",
 
@@ -63,6 +66,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",         # Gerenciamento de arquivos estáticos
 
     # 3. Bibliotecas de Terceiros
+    "channels",                           # Django Channels (WebSockets)
     "corsheaders",                        # Controle de CORS
     "whitenoise.runserver_nostatic",      # WhiteNoise para servir arquivos estáticos
     "rest_framework",                     # APIs REST/CRUD
@@ -77,7 +81,6 @@ INSTALLED_APPS = [
     'app_company',                        # Gestão da empersa dona do sistema de rifa
     "app_metrics",                        # Métricas(Dimitri)
     "app_pagarme",                        # Integração com gateway Pagar.me
-    "app_checkout",                       # Checkout de rifas (pedidos + pagamentos)
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                           # Autenticação personalizada
@@ -486,3 +489,18 @@ if not DEBUG:
     SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", True)
     SECURE_REFERRER_POLICY = os.getenv("SECURE_REFERRER_POLICY", "same-origin")
     X_FRAME_OPTIONS = os.getenv("X_FRAME_OPTIONS", "DENY")
+
+# ===== 18. Django Channels (WebSockets) =====
+ASGI_APPLICATION = "app.asgi.application"
+
+# Channel Layer - usa Redis (default: localhost para dev, configurável via env)
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [REDIS_URL],
+        },
+    },
+}

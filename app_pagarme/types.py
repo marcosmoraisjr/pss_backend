@@ -5,7 +5,7 @@ Este módulo define os tipos para requests e responses da API Pagar.me,
 garantindo type safety em toda a integração.
 """
 
-from typing import TypedDict, Literal, NotRequired
+from typing import TypedDict, Literal
 
 
 # =============================================================================
@@ -429,3 +429,403 @@ PaymentMethod = Literal[
 ]
 CustomerType = Literal["individual", "company"]
 DocumentType = Literal["CPF", "CNPJ", "PASSPORT"]
+
+
+# =============================================================================
+# TIPOS DE WEBHOOK
+# =============================================================================
+
+# Eventos de Webhook disponíveis
+WebhookEventType = Literal[
+    # Customer
+    "customer.created",
+    "customer.updated",
+    # Card
+    "card.created",
+    "card.updated",
+    "card.deleted",
+    "card.expired",
+    # Address
+    "address.created",
+    "address.updated",
+    "address.deleted",
+    # Plan
+    "plan.created",
+    "plan.updated",
+    "plan.deleted",
+    # Plan Item
+    "plan_item.created",
+    "plan_item.updated",
+    "plan_item.deleted",
+    # Subscription
+    "subscription.created",
+    "subscription.canceled",
+    # Subscription Item
+    "subscription_item.created",
+    "subscription_item.updated",
+    "subscription_item.deleted",
+    # Discount
+    "discount.created",
+    "discount.deleted",
+    # Increment
+    "increment.created",
+    "increment.deleted",
+    # Order
+    "order.created",
+    "order.paid",
+    "order.payment_failed",
+    "order.canceled",
+    "order.closed",
+    "order.updated",
+    # Order Item
+    "order_item.created",
+    "order_item.updated",
+    "order_item.deleted",
+    # Invoice
+    "invoice.created",
+    "invoice.updated",
+    "invoice.paid",
+    "invoice.payment_failed",
+    "invoice.canceled",
+    # Charge
+    "charge.created",
+    "charge.updated",
+    "charge.paid",
+    "charge.payment_failed",
+    "charge.refunded",
+    "charge.pending",
+    "charge.processing",
+    "charge.underpaid",
+    "charge.overpaid",
+    "charge.partial_canceled",
+    "charge.chargedback",
+    "charge.antifraud_approved",
+    "charge.antifraud_reproved",
+    "charge.antifraud_manual",
+    "charge.antifraud_pending",
+    # Usage
+    "usage.created",
+    "usage.deleted",
+    # Recipient
+    "recipient.created",
+    "recipient.updated",
+    "recipient.deleted",
+    # Bank Account
+    "bank_account.created",
+    "bank_account.updated",
+    "bank_account.deleted",
+    # Seller
+    "seller.created",
+    "seller.updated",
+    "seller.deleted",
+    # Transfer
+    "transfer.pending",
+    "transfer.created",
+    "transfer.processing",
+    "transfer.paid",
+    "transfer.canceled",
+    "transfer.failed",
+    # Checkout
+    "checkout.created",
+    "checkout.canceled",
+    "checkout.closed",
+]
+
+WebhookStatus = Literal["pending", "sent", "failed"]
+
+
+class WebhookAccountDict(TypedDict):
+    """Dados da conta/loja no webhook."""
+
+    id: str
+    name: str
+
+
+class WebhookCustomerDict(TypedDict, total=False):
+    """Customer retornado no webhook."""
+
+    id: str
+    name: str
+    email: str
+    document: str
+    type: Literal["individual", "company"]
+    delinquent: bool
+    created_at: str
+    updated_at: str
+    phones: PhonesDict
+
+
+class WebhookOrderItemDict(TypedDict, total=False):
+    """Item do pedido retornado no webhook."""
+
+    id: str
+    description: str
+    amount: int
+    quantity: int
+    status: str
+    created_at: str
+    updated_at: str
+
+
+class WebhookShippingDict(TypedDict, total=False):
+    """Dados de entrega no webhook."""
+
+    amount: int
+    description: str
+    address: AddressDict
+
+
+class WebhookCardDict(TypedDict, total=False):
+    """Cartão retornado no webhook."""
+
+    id: str
+    first_six_digits: str
+    last_four_digits: str
+    brand: str
+    holder_name: str
+    exp_month: int
+    exp_year: int
+    status: str
+    type: str
+    created_at: str
+    updated_at: str
+    billing_address: BillingAddressDict
+
+
+class WebhookTransactionDict(TypedDict, total=False):
+    """Transação retornada no webhook."""
+
+    id: str
+    transaction_type: str
+    gateway_id: str
+    amount: int
+    status: str
+    success: bool
+    installments: int
+    acquirer_name: str
+    acquirer_affiliation_code: str
+    acquirer_tid: str
+    acquirer_nsu: str
+    acquirer_auth_code: str
+    operation_type: str
+    card: WebhookCardDict
+    created_at: str
+    updated_at: str
+    gateway_response: GatewayResponseDict
+
+
+class WebhookChargeDict(TypedDict, total=False):
+    """Charge retornada no webhook."""
+
+    id: str
+    code: str
+    gateway_id: str
+    amount: int
+    paid_amount: int
+    status: str
+    currency: str
+    payment_method: str
+    paid_at: str
+    created_at: str
+    updated_at: str
+    customer: WebhookCustomerDict
+    last_transaction: WebhookTransactionDict
+
+
+class WebhookOrderDataDict(TypedDict, total=False):
+    """Dados do pedido no webhook (payload do evento order.*)."""
+
+    id: str
+    code: str
+    amount: int
+    currency: str
+    closed: bool
+    items: list[WebhookOrderItemDict]
+    customer: WebhookCustomerDict
+    shipping: WebhookShippingDict
+    status: str
+    created_at: str
+    updated_at: str
+    closed_at: str
+    charges: list[WebhookChargeDict]
+
+
+class WebhookChargeDataDict(TypedDict, total=False):
+    """Dados da cobrança no webhook (payload do evento charge.*)."""
+
+    id: str
+    code: str
+    gateway_id: str
+    amount: int
+    paid_amount: int
+    status: str
+    currency: str
+    payment_method: str
+    paid_at: str
+    created_at: str
+    updated_at: str
+    customer: WebhookCustomerDict
+    order: WebhookOrderDataDict
+    last_transaction: WebhookTransactionDict
+
+
+class WebhookCustomerDataDict(TypedDict, total=False):
+    """Dados do customer no webhook (payload do evento customer.*)."""
+
+    id: str
+    name: str
+    email: str
+    code: str
+    document: str
+    document_type: str
+    type: Literal["individual", "company"]
+    gender: Literal["male", "female"]
+    delinquent: bool
+    address: AddressDict
+    phones: PhonesDict
+    birthdate: str
+    metadata: dict
+    created_at: str
+    updated_at: str
+
+
+class WebhookTransferDataDict(TypedDict, total=False):
+    """Dados da transferência no webhook (payload do evento transfer.*)."""
+
+    id: str
+    amount: int
+    status: str
+    fee: int
+    funding_date: str
+    funding_estimated_date: str
+    type: str
+    source_type: str
+    source_id: str
+    target_type: str
+    target_id: str
+    created_at: str
+    updated_at: str
+
+
+class WebhookInvoiceDataDict(TypedDict, total=False):
+    """Dados da fatura no webhook (payload do evento invoice.*)."""
+
+    id: str
+    code: str
+    url: str
+    amount: int
+    status: str
+    payment_method: str
+    due_at: str
+    paid_at: str
+    canceled_at: str
+    billing_at: str
+    subscription_id: str
+    cycle: int
+    total_discount: int
+    total_increment: int
+    created_at: str
+    updated_at: str
+    customer: WebhookCustomerDict
+    charge: WebhookChargeDict
+
+
+class WebhookSubscriptionDataDict(TypedDict, total=False):
+    """Dados da assinatura no webhook (payload do evento subscription.*)."""
+
+    id: str
+    code: str
+    start_at: str
+    interval: str
+    interval_count: int
+    billing_type: str
+    current_cycle: dict
+    next_billing_at: str
+    payment_method: str
+    currency: str
+    installments: int
+    status: str
+    created_at: str
+    updated_at: str
+    canceled_at: str
+    customer: WebhookCustomerDict
+
+
+class WebhookRecipientDataDict(TypedDict, total=False):
+    """Dados do recebedor no webhook (payload do evento recipient.*)."""
+
+    id: str
+    name: str
+    email: str
+    document: str
+    description: str
+    type: str
+    status: str
+    created_at: str
+    updated_at: str
+
+
+class WebhookSellerDataDict(TypedDict, total=False):
+    """Dados do vendedor no webhook (payload do evento seller.*)."""
+
+    id: str
+    name: str
+    code: str
+    document: str
+    description: str
+    type: str
+    status: str
+    created_at: str
+    updated_at: str
+    metadata: dict
+
+
+# União de todos os tipos de data possíveis
+WebhookDataType = (
+    WebhookOrderDataDict
+    | WebhookChargeDataDict
+    | WebhookCustomerDataDict
+    | WebhookTransferDataDict
+    | WebhookInvoiceDataDict
+    | WebhookSubscriptionDataDict
+    | WebhookRecipientDataDict
+    | WebhookSellerDataDict
+    | dict  # Para outros eventos não mapeados
+)
+
+
+class WebhookPayloadDict(TypedDict, total=False):
+    """
+    Payload completo do webhook recebido do Pagar.me.
+
+    Exemplo de uso:
+        def handle_webhook(payload: WebhookPayloadDict):
+            if payload["type"] == "order.paid":
+                order_data: WebhookOrderDataDict = payload["data"]
+                # processar pagamento...
+    """
+
+    id: str  # Formato: hook_XXXXXXXXXXXXXXXX
+    account: WebhookAccountDict
+    type: WebhookEventType
+    created_at: str
+    data: WebhookDataType
+
+
+class WebhookResponseDict(TypedDict, total=False):
+    """
+    Response completa do webhook (quando consultado via API).
+
+    Contém campos adicionais de status e tentativas.
+    """
+
+    id: str
+    url: str
+    event: WebhookEventType
+    status: WebhookStatus
+    attempts: int
+    last_attempt: str
+    response_status: str
+    response_raw: str
+    account: WebhookAccountDict
+    data: WebhookDataType

@@ -63,17 +63,7 @@ class RaffleTicket(models.Model):
         verbose_name="Pedido",
         null=True,
         blank=True,
-        help_text="Pedido associado ao bilhete (após confirmação do checkout).",
-    )
-
-    checkout = models.ForeignKey(
-        "app_checkout.Checkout",
-        on_delete=models.SET_NULL,
-        related_name="tickets",
-        verbose_name="Checkout",
-        null=True,
-        blank=True,
-        help_text="Checkout que reservou este bilhete (temporário até confirmação).",
+        help_text="Pedido associado ao bilhete.",
     )
 
     number = models.PositiveIntegerField(
@@ -128,10 +118,6 @@ class RaffleTicket(models.Model):
             models.Index(
                 fields=["order"],
                 name="idx_raffle_ticket_order",
-            ),
-            models.Index(
-                fields=["checkout"],
-                name="idx_raffle_ticket_checkout",
             ),
         ]
 

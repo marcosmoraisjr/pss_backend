@@ -13,6 +13,11 @@ class Avatar(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="avatar")
     cpf = models.CharField("CPF", max_length=11, blank=True, null=True, unique=True)
 
+    # Telefone (obrigatório para integração Pagar.me)
+    phone_country_code = models.CharField("Código do País", max_length=3, default="55")
+    phone_area_code = models.CharField("DDD", max_length=3, default="")
+    phone_number = models.CharField("Número do Telefone", max_length=15, default="")
+
     avatar_name = models.CharField(max_length=255, blank=True)
     avatar_content_type = models.CharField(max_length=100, blank=True)
     avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
@@ -22,6 +27,15 @@ class Avatar(models.Model):
 
     def has_avatar(self) -> bool:
         return bool(self.avatar_bytes)
+
+    @property
+    def home_phone(self) -> dict:
+        """Retorna o telefone no formato esperado pela API Pagar.me."""
+        return {
+            "country_code": self.phone_country_code,
+            "area_code": self.phone_area_code,
+            "number": self.phone_number,
+        }
 
     def __str__(self):
         return f"Avatar de {self.user.username}"
