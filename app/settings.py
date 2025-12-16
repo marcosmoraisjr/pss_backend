@@ -51,6 +51,9 @@ if DEBUG and not CSRF_TRUSTED_ORIGINS:
 
 # ===== 5. Application Definition =====
 INSTALLED_APPS = [
+    # 0. Daphne (ASGI) - deve vir antes de staticfiles
+    "daphne",
+
     # 1. Tema/Admin (Jazzmin deve vir antes do admin padrão)
     "jazzmin",
 
@@ -65,11 +68,11 @@ INSTALLED_APPS = [
     "simple_history",                    # Histórico de alterações nos modelos
     
     # 3. Bibliotecas de Terceiros
+    "channels",                           # Django Channels (WebSockets)
     "corsheaders",                        # Controle de CORS
     "whitenoise.runserver_nostatic",      # WhiteNoise para servir arquivos estáticos
     "rest_framework",                     # APIs REST/CRUD
     "rest_framework_simplejwt",           # JWT Authentication
-    "rest_framework_simplejwt.token_blacklist",  # Blacklist de tokens JWT
     "drf_yasg",                           # Documentação Swagger/OpenAPI
 
     # 4. Apps de Domínio
@@ -238,26 +241,18 @@ JAZZMIN_SETTINGS = {
     "show_sidebar": True,
     "navigation_expanded": True,
     "hide_apps": ["django.contrib.admin"],
-    "hide_models": [
-        "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
-        "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
-    ],
+    "hide_models": [],
     "order_with_respect_to": ["admin:index", "app_dashboard", "app_company", "auth", "app_users"],
 
     # Ícones (CORRIGIDOS)
     "icons": {
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-        
-        "app_company": "fas fa-building",   
-        "app_company.Company": "fas fa-building", 
+        "app_company": "fas fa-building",
+        "app_company.Company": "fas fa-building",
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
         "app_dashboard": "fas fa-chart-line",
         "app_users.CustomUser": "fas fa-user-circle",
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
         
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-trophy",
@@ -404,11 +399,34 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "app_core.errors.custom_exception_handler",
 }
 
+# ===== 13.b Simple JWT =====
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(days=7),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": False,
+    "BLACKLIST_AFTER_ROTATION": False,  
+    "UPDATE_LAST_LOGIN": False,
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
 SWAGGER_SETTINGS = {
-    "USE_SESSION_AUTH": True,
+    "USE_SESSION_AUTH": False,
     "LOGIN_URL": "/admin/login/",
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": "JWT token. Formato: Bearer {token}",
+        }
+    },
+    "SECURITY_REQUIREMENTS": [{"Bearer": []}],
     "TAGS": [
         {"name": "Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},
         {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
@@ -473,3 +491,18 @@ if not DEBUG:
     SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", True)
     SECURE_REFERRER_POLICY = os.getenv("SECURE_REFERRER_POLICY", "same-origin")
     X_FRAME_OPTIONS = os.getenv("X_FRAME_OPTIONS", "DENY")
+
+# ===== 18. Django Channels (WebSockets) =====
+ASGI_APPLICATION = "app.asgi.application"
+
+# Channel Layer - usa Redis (default: localhost para dev, configurável via env)
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [REDIS_URL],
+        },
+    },
+}

@@ -1,4 +1,4 @@
-from rest_framework.authentication import SessionAuthentication
+from rest_framework.authentication import BaseAuthentication, SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework import exceptions
@@ -7,7 +7,7 @@ class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         return
 
-class CompositeAuthentication:
+class CompositeAuthentication(BaseAuthentication):
     
     def authenticate(self, request):
         jwt_auth = JWTAuthentication()

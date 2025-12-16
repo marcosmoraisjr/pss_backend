@@ -1,15 +1,22 @@
 import uuid
-from decimal import Decimal
-from typing import Optional
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from app_raffles.models import Raffle
 
 
+DEFAULT_ORDER_EXPIRATION_MINUTES = 15
+
+
 def generate_order_code() -> str:
     return uuid.uuid4().hex[:10].upper()
+
+
+def get_default_expires_at():
+    return timezone.now() + timedelta(minutes=DEFAULT_ORDER_EXPIRATION_MINUTES)
 
 
 class OrderQuerySet(models.QuerySet):
@@ -28,21 +35,22 @@ class OrderQuerySet(models.QuerySet):
     def failed(self):
         return self.filter(status=Order.Status.FAILED)
 
+    def active(self):
+        """Retorna pedidos pendentes que ainda não expiraram."""
+        return self.filter(
+            status=Order.Status.PENDING,
+            expires_at__gt=timezone.now(),
+        )
+
 
 class Order(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pendente"
-        PAID = "paid", "Paga"
-        CANCELED = "canceled", "Cancelada"
-        EXPIRED = "expired", "Expirada"
-        FAILED = "failed", "Falha"
+        PAID = "paid", "Pago"
+        CANCELED = "canceled", "Cancelado"
+        EXPIRED = "expired", "Expirado"
+        FAILED = "failed", "Falhou"
 
-    class PaymentMethod(models.TextChoices):
-        PIX = "pix", "Pix"
-        CREDIT_CARD = "credit_card", "Cartão de crédito"
-        BOLETO = "boleto", "Boleto"
-
-   
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -50,11 +58,11 @@ class Order(models.Model):
     )
 
     id_code = models.BigIntegerField(
-        "Código", 
-        null=True, 
-        unique=True, 
-        editable=False, 
-        db_index=True
+        "Código",
+        null=True,
+        unique=True,
+        editable=False,
+        db_index=True,
     )
 
     user = models.ForeignKey(
@@ -69,6 +77,16 @@ class Order(models.Model):
         on_delete=models.PROTECT,
         related_name="orders",
         verbose_name="Rifa",
+    )
+
+    seller = models.ForeignKey(
+        "app_raffles.RaffleSeller",
+        on_delete=models.SET_NULL,
+        related_name="orders",
+        verbose_name="Vendedor",
+        null=True,
+        blank=True,
+        help_text="Vendedor que indicou a venda (opcional).",
     )
 
     order_code = models.CharField(
@@ -86,34 +104,15 @@ class Order(models.Model):
         default=Status.PENDING,
     )
 
-    payment_method = models.CharField(
-        "Meio de pagamento",
-        max_length=30,
-        choices=PaymentMethod.choices,
-    )
-
     total_amount = models.PositiveIntegerField(
         "Valor total",
         help_text="Valor total do pedido em centavos (ex.: R$ 10,00 = 1000).",
     )
 
-    gateway_fee = models.PositiveIntegerField(
-        "Taxa do gateway",
+    tickets_quantity = models.PositiveIntegerField(
+        "Quantidade de bilhetes",
         default=0,
-        help_text="Taxas cobradas pelo gateway em centavos.",
-    )
-
-    amount_paid = models.PositiveIntegerField(
-        "Valor pago",
-        null=True,
-        blank=True,
-        help_text="Valor efetivamente pago em centavos.",
-    )
-
-    gateway_commission = models.PositiveIntegerField(
-        "Comissão do gateway",
-        default=0,
-        help_text="Comissão total do gateway em centavos.",
+        help_text="Quantidade de bilhetes reservados neste pedido.",
     )
 
     seller_commission_percent = models.DecimalField(
@@ -131,77 +130,14 @@ class Order(models.Model):
         help_text="Valor da comissão do vendedor em centavos.",
     )
 
-    payment_gateway = models.CharField(
-        "Gateway de pagamento",
-        max_length=50,
-        help_text="Identificador do gateway",
-    )
-
-    gateway_transaction_id = models.CharField(
-        "ID da transação no gateway",
-        max_length=100,
-        null=True,
-        blank=True,
-        help_text="ID de referência do pagamento no gateway.",
-    )
-
-    gateway_payload = models.JSONField(
-        "Payload do gateway",
-        null=True,
-        blank=True,
-        help_text="Payload bruto retornado pelo gateway (JSON).",
-    )
-
-    card_last4 = models.CharField(
-        "Últimos 4 dígitos do cartão",
-        max_length=4,
-        null=True,
-        blank=True,
-    )
-
-    card_brand = models.CharField(
-        "Bandeira do cartão",
-        max_length=50,
-        null=True,
-        blank=True,
-    )
-
-    card_holder_name = models.CharField(
-        "Nome no cartão",
-        max_length=255,
-        null=True,
-        blank=True,
-    )
-
-    installments = models.PositiveIntegerField(
-        "Parcelas",
-        null=True,
-        blank=True,
-        help_text="Número de parcelas.",
-    )
-
-    pix_qr_code_payload = models.TextField(
-        "Payload do QR Code Pix",
-        null=True,
-        blank=True,
-    )
-
-    pix_qr_code_image_url = models.URLField(
-        "URL da imagem do QR Code Pix",
-        max_length=500,
-        null=True,
-        blank=True,
-    )
-
-    pix_expires_at = models.DateTimeField(
-        "Expira em (Pix)",
-        null=True,
-        blank=True,
-    )
-
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
     paid_at = models.DateTimeField("Pago em", null=True, blank=True)
-    expires_at = models.DateTimeField("Expira em", null=True, blank=True)
+    expires_at = models.DateTimeField(
+        "Expira em",
+        default=get_default_expires_at,
+        help_text="Data/hora em que a reserva expira.",
+    )
 
     objects = OrderQuerySet.as_manager()
 
@@ -231,3 +167,43 @@ class Order(models.Model):
     @property
     def is_paid(self) -> bool:
         return self.status == self.Status.PAID
+
+    @property
+    def successful_payment(self):
+        """Retorna o pagamento bem-sucedido do pedido, se existir."""
+        return self.payments.filter(status="paid").first()
+
+    @property
+    def latest_payment(self):
+        """Retorna a última tentativa de pagamento do pedido."""
+        return self.payments.order_by("-created_at").first()
+
+    @property
+    def payment_attempts_count(self) -> int:
+        """Retorna o número de tentativas de pagamento."""
+        return self.payments.count()
+
+    @property
+    def is_pending(self) -> bool:
+        return self.status == self.Status.PENDING
+
+    @property
+    def is_expired(self) -> bool:
+        return self.status == self.Status.EXPIRED
+
+    @property
+    def is_active(self) -> bool:
+        """Retorna True se o pedido está pendente e não expirou."""
+        if not self.is_pending:
+            return False
+        if self.expires_at is None:
+            return True
+        return self.expires_at > timezone.now()
+
+    @property
+    def seconds_remaining(self) -> int:
+        """Retorna os segundos restantes até expirar (0 se já expirou)."""
+        if not self.is_pending or self.expires_at is None:
+            return 0
+        delta = self.expires_at - timezone.now()
+        return max(0, int(delta.total_seconds()))

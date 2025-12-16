@@ -40,6 +40,9 @@ TAGS = [
     {'name': 'Grupos', 'description': 'Gerenciamento de grupos de permissão.'},
     {'name': 'Rifas', 'description': 'Criação e gerenciamento de rifas e sorteios.'},
     {'name': 'Bilhetes', 'description': 'Gerenciamento de bilhetes de rifas.'},
+    {'name': 'Pedidos', 'description': 'Criação de pedidos (checkout) e reserva de bilhetes.'},
+    {'name': 'Pagamentos', 'description': 'Gerenciamento de pagamentos PIX, cartão, etc.'},
+    {'name': 'Webhooks', 'description': 'Endpoints para receber notificações de gateways de pagamento.'},
     {'name': 'Documentação', 'description': 'Endpoints do Swagger.'},
     {'name': 'Empresa', 'description': 'Endpoints relacionados à entidade Company (logos, cnpj, whatsapp, etc).'},
 ]
