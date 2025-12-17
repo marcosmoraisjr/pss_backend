@@ -256,11 +256,12 @@ JAZZMIN_SETTINGS = {
         
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-trophy",
-        "app_raffles.Raffle": "fas fa-ticket-alt",      # <-- CORRIGIDO: de 'Rifa' para 'Raffle'
+        "app_raffles.Raffle": "fas fa-ticket-alt",      
         "app_tickets": "fas fa-receipt",
-        "app_tickets.Ticket": "fas fa-receipt",         # <-- CORRIGIDO: de 'Bilhete' para 'Ticket'
+        "app_tickets.Ticket": "fas fa-receipt",         
         "app_orders": "fas fa-box",
-        "app_orders.Order": "fas fa-box-open",          # <-- CORRIGIDO: de 'Pedido' para 'Order'
+        "app_orders.Order": "fas fa-box-open",          
+        "app_orders.OrderPayment": "fas fa-credit-card",
     },
 
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
@@ -311,6 +312,7 @@ JAZZMIN_SETTINGS = {
             "icon": "fas fa-box",
             "models": [
                 "app_orders.Order",         # <-- CORRIGIDO: de 'Pedido' para 'Order'
+                "app_orders.OrderPayment",
             ]
         },
         
