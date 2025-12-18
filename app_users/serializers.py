@@ -2,7 +2,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from .models import Avatar, Address
+from .models import UserProfile, Address
 
 User = get_user_model()
 

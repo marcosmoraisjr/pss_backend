@@ -21,7 +21,7 @@ from rest_framework.response import Response
 
 from drf_yasg.utils import swagger_auto_schema # Import Essencial
 
-from .models import Avatar, Address
+from .models import UserProfile, Address
 from .serializers import UserSerializer, GroupSerializer, AddressSerializer
 
 # Import do mixin de autenticação composto (CompositeAuthentication via DefaultAuthMixin)
