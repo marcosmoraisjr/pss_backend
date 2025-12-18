@@ -1,6 +1,8 @@
 # app_company/models.py
 import uuid
-import imghdr
+# import imghdr  <-- Comentado: imghdr está depreciado
+from PIL import Image # Pillow já estava importado, vamos utilizá-lo
+import io
 import hashlib
 import re
 from django.db import models
@@ -177,13 +179,20 @@ class Company(models.Model):
                 tax_id_validator(self.tax_id)
                 self.tax_id = only_digits(self.tax_id)
 
-        # Valida logo (se informado) via imghdr, com fallback para content-type/ extensão .svg
+        # Valida logo (se informado) via Pillow (antigo imghdr)
         if self.logo_data:
+            # kind = imghdr.what(None, h=self.logo_data) <-- Comentado: substituído pelo bloco abaixo
+            
+            # --- Início da substituição por Pillow ---
+            kind = None
             try:
-                # self.logo_data deve ser bytes/memoryview aqui
-                kind = imghdr.what(None, h=self.logo_data) 
+                # Transforma memoryview ou bytes em um stream que o Pillow consegue ler
+                data_stream = io.BytesIO(self.logo_data)
+                with Image.open(data_stream) as img:
+                    kind = img.format.lower() # Retorna 'jpeg', 'png', etc.
             except Exception:
                 kind = None
+            # --- Fim da substituição ---
 
             if kind is None:
                 # Aceitar se o content-type indicar imagem
@@ -192,17 +201,18 @@ class Company(models.Model):
                     # aceito — mantém logo_content_type fornecido
                     pass
                 elif filename.endswith('.svg'):
-                    # svg por extensão — aceitar mesmo que imghdr não detecte
+                    # svg por extensão — aceitar mesmo que o Pillow não detecte nativamente (SVG precisa de libs extras ou é XML)
                     if not self.logo_content_type:
                         self.logo_content_type = 'image/svg+xml'
                 else:
                     # nenhum indício de imagem; erro non-field (para não quebrar forms sem logo_data)
                     raise ValidationError(_('O arquivo enviado para o logo não parece ser uma imagem reconhecível.'))
             else:
-                # imghdr identificou um tipo (jpeg, png, gif...) -> normaliza content-type se necessário
+                # Pillow identificou um tipo (jpeg, png, gif...) -> normaliza content-type se necessário
                 if not self.logo_content_type:
                     mime_map = {
                         'jpeg': 'image/jpeg',
+                        'jpg': 'image/jpeg',
                         'png': 'image/png',
                         'gif': 'image/gif',
                         'bmp': 'image/bmp',
