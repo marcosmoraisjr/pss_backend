@@ -1,6 +1,6 @@
 # app_users/forms.py (CÓDIGO COMPLETO E CORRIGIDO - salva PNG 128x128)
 from django import forms
-from .models import Avatar
+from .models import UserProfile
 from io import BytesIO
 from PIL import Image, ImageOps
 import time
@@ -25,7 +25,7 @@ class AvatarInlineForm(forms.ModelForm):
     )
 
     class Meta:
-        model = Avatar
+        model = UserProfile
         fields = ("avatar_upload",)
 
     def clean_avatar_upload(self):

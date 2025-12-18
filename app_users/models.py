@@ -9,7 +9,7 @@ from simple_history.models import HistoricalRecords
 
 User = get_user_model()
 
-class Avatar(models.Model):
+class UserProfile(models.Model):
     # Relacionamento 1:1. related_name="avatar" (crucial)
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="avatar")
     cpf = models.CharField("CPF", max_length=11, blank=True, null=True, unique=True)

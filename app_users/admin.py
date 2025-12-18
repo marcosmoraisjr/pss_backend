@@ -13,7 +13,7 @@ from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.db import transaction, DatabaseError, IntegrityError, connections
 
-from .models import Avatar, GroupProfile, Address
+from .models import UserProfile, GroupProfile, Address
 from .forms import AvatarInlineForm
 from simple_history.admin import SimpleHistoryAdmin
 
@@ -29,7 +29,7 @@ def _find_user_custom_model():
     Dado seu models.py, isso será Avatar. Mantemos heurísticas caso mude.
     """
     try:
-        return Avatar
+        return UserProfile
     except Exception:
         pass
 
@@ -392,7 +392,7 @@ admin.site.register(Group, CustomGroupAdmin)
 # --------------------------
 
 class AvatarInline(admin.StackedInline):
-    model = Avatar
+    model = UserProfile
     can_delete = False
     verbose_name_plural = 'Avatar'
     fk_name = 'user'
@@ -411,7 +411,7 @@ class AvatarInline(admin.StackedInline):
 
     def get_formset(self, request, obj=None, **kwargs):
         if obj is not None:
-            Avatar.objects.get_or_create(user=obj)
+            UserProfile.objects.get_or_create(user=obj)
         return super().get_formset(request, obj, **kwargs)
 
 
@@ -454,8 +454,8 @@ class CustomUserAdmin(UserAdmin):
     def avatar_list_display(self, obj):
         try:
             avatar_obj = obj.avatar
-        except Avatar.DoesNotExist:
-            avatar_obj, created = Avatar.objects.get_or_create(user=obj)
+        except UserProfile.DoesNotExist:
+            avatar_obj, created = UserProfile.objects.get_or_create(user=obj)
 
         if avatar_obj and avatar_obj.avatar_bytes:
             url = reverse("app_users:users-avatar", args=[obj.id])
@@ -474,8 +474,8 @@ class CustomUserAdmin(UserAdmin):
             return ""
         try:
             avatar_obj = obj.avatar
-        except Avatar.DoesNotExist:
-            avatar_obj, created = Avatar.objects.get_or_create(user=obj)
+        except UserProfile.DoesNotExist:
+            avatar_obj, created = UserProfile.objects.get_or_create(user=obj)
         if avatar_obj and avatar_obj.avatar_bytes:
             url = reverse("app_users:users-avatar", args=[obj.id])
             return format_html(
