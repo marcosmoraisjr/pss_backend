@@ -250,4 +250,4 @@ class Company(models.Model):
         self.logo_filename = None
         self.logo_content_type = None
         self.logo_size = None
-        self.save()
+        self.save() 
