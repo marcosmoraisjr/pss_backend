@@ -4,7 +4,7 @@ import logging
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin, GroupAdmin
 from django.contrib.auth.models import User, Group
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.utils.html import format_html, escape
 from django.urls import reverse
 
@@ -243,7 +243,7 @@ def validate_cpf_digits(cpf_raw: str) -> str:
 # FORMS: Change + Creation
 # --------------------------
 
-class CustomUserChangeForm(forms.ModelForm):
+class CustomUserChangeForm(UserChangeForm):
     cpf = forms.CharField(label="CPF", required=False, max_length=32, help_text="Apenas números ou formatado.")
 
     class Meta:
