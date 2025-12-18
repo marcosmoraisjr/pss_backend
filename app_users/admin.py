@@ -6,7 +6,7 @@ from django.contrib.auth.admin import UserAdmin, GroupAdmin
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.utils.html import format_html, escape
-from django.urls import reverse
+from django.urls import reverse 
 
 from django import forms
 from django.apps import apps
