@@ -402,7 +402,7 @@ class AvatarInline(admin.StackedInline):
         ('avatar_upload', 'user_avatar'),
         'avatar_name',
         'avatar_content_type',
-        ('phone_country_code', 'phone_area_code', 'phone_number'),
+        #('phone_country_code', 'phone_area_code', 'phone_number'),
     )
     readonly_fields = ('user_avatar', 'avatar_name', 'avatar_content_type')
 
@@ -415,27 +415,58 @@ class AvatarInline(admin.StackedInline):
         return super().get_formset(request, obj, **kwargs)
 
 
+class AddressInlineForm(forms.ModelForm):
+    phone_country_code = forms.CharField(label="Código do País", max_length=3)
+    phone_area_code = forms.CharField(label="DDD", max_length=3)
+    phone_number = forms.CharField(label="Número do Telefone", max_length=15)
+
+    class Meta:
+        model = Address
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.instance and self.instance.user_id:
+            profile, _ = UserProfile.objects.get_or_create(user_id=self.instance.user_id)
+            self.fields["phone_country_code"].initial = profile.phone_country_code
+            self.fields["phone_area_code"].initial = profile.phone_area_code
+            self.fields["phone_number"].initial = profile.phone_number
+
+    def save(self, commit=True):
+        address = super().save(commit=commit)
+
+        profile, _ = UserProfile.objects.get_or_create(user=address.user)
+        profile.phone_country_code = self.cleaned_data["phone_country_code"]
+        profile.phone_area_code = self.cleaned_data["phone_area_code"]
+        profile.phone_number = self.cleaned_data["phone_number"]
+        profile.save()
+
+        return address
+
 class AddressInline(admin.StackedInline):
     model = Address
+    form = AddressInlineForm
     can_delete = True
     verbose_name = 'Endereço'
     verbose_name_plural = 'Endereço'
     fk_name = 'user'
     max_num = 1
     extra = 0
+
     fields = (
         ('zip_code', 'state'),
         'street',
         ('number', 'complement'),
         ('neighborhood', 'city'),
+        ('phone_country_code', 'phone_area_code', 'phone_number'),
     )
-
 
 class CustomUserAdmin(UserAdmin):
     form = CustomUserChangeForm
     add_form = CustomUserCreationForm
     list_per_page = 10
-    inlines = (AvatarInline, AddressInline)
+    inlines = (AvatarInline, AddressInline )
 
     list_display = (
         'avatar_list_display',
