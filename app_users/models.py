@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.contrib import admin
 from django.utils.html import format_html
 from django.contrib.auth.models import Group
-from simple_history.models import HistoricalRecords
+#from simple_history.models import HistoricalRecords
 
 User = get_user_model()
 
@@ -23,7 +23,7 @@ class Avatar(models.Model):
     avatar_content_type = models.CharField(max_length=100, blank=True)
     avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
     
-    history = HistoricalRecords(excluded_fields=['avatar_bytes'])
+    #history = HistoricalRecords(excluded_fields=['avatar_bytes'])
 
     class Meta:
         db_table = 'app_user_custom'  # Nome da tabela no DB
