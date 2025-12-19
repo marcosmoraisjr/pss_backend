@@ -243,7 +243,14 @@ JAZZMIN_SETTINGS = {
         "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
         "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
     ],
-    "order_with_respect_to": ["admin:index", "app_dashboard", "app_company", "auth", "app_users"],
+    "order_with_respect_to": [
+        "admin:index", 
+        "app_dashboard", 
+        "app_company", 
+        "auth", 
+        "app_users",
+        "app_audit"
+        ],
 
     # Ícones (CORRIGIDOS)
     "icons": {
