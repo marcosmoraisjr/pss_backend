@@ -326,16 +326,25 @@ JAZZMIN_SETTINGS = {
 
         # 8. GRUPO: Auditoria do Sistema
         {
-            "name": "Auditoria do Sistema",
+            "name": "Auditoria",
             "icon": "fas fa-clipboard-list",
             "models": [
-                "simple_history.HistoricalCompany",
-                "simple_history.HistoricalOrder",
-                "simple_history.HistoricalRaffle",
-                "simple_history.HistoricalTicket",
-                "simple_history.HistoricalUser",
-            ]
+                # App Users
+                "app_users.HistoricalUserProfile",
+                "app_users.HistoricalCustomUser",
+
+                # App Company
+                "app_company.HistoricalCompany",
+
+                # App Orders
+                "app_orders.HistoricalOrder",
+
+                # App Raffles / Tickets
+                "app_raffles.HistoricalRaffle",
+                "app_tickets.HistoricalTicket",
+            ],
         },
+
     ],
 
     # UI / UX

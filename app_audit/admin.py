@@ -1,7 +1,6 @@
 # app_audit/admin.py
 from django.contrib import admin
 from django.apps import apps
-from django.core.exceptions import ImproperlyConfigured
 
 
 def get_all_historical_models():
@@ -16,6 +15,51 @@ def get_all_historical_models():
             historical_models.append(model)
 
     return historical_models
+
+
+def humanize_historical_model(model):
+    """
+    Ajusta nomes amigáveis (pt-BR) para modelos históricos
+    no Django Admin.
+    """
+    mapping = {
+        # App Users
+        "HistoricalUserProfile": (
+            "Histórico de Perfil de Usuário",
+            "Histórico de Perfis de Usuário",
+        ),
+        "HistoricalCustomUser": (
+            "Histórico de Usuário",
+            "Histórico de Usuários",
+        ),
+
+        # App Company (exemplo – ajuste se existir)
+        "HistoricalCompany": (
+            "Histórico de Empresa",
+            "Histórico de Empresas",
+        ),
+
+        # App Orders (exemplo – ajuste se existir)
+        "HistoricalOrder": (
+            "Histórico de Pedido",
+            "Histórico de Pedidos",
+        ),
+
+        # App Raffles / Tickets (exemplos)
+        "HistoricalRaffle": (
+            "Histórico de Rifa",
+            "Histórico de Rifas",
+        ),
+        "HistoricalTicket": (
+            "Histórico de Bilhete",
+            "Histórico de Bilhetes",
+        ),
+    }
+
+    if model.__name__ in mapping:
+        singular, plural = mapping[model.__name__]
+        model._meta.verbose_name = singular
+        model._meta.verbose_name_plural = plural
 
 
 class AuditBaseAdmin(admin.ModelAdmin):
@@ -49,7 +93,6 @@ class AuditBaseAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         if self.model is None:
             return []
-
         return [field.name for field in self.model._meta.fields]
 
     # ❌ Bloqueia qualquer alteração manual
@@ -80,6 +123,7 @@ class AuditBaseAdmin(admin.ModelAdmin):
 # Registro dinâmico de todos os históricos
 for model in get_all_historical_models():
     try:
+        humanize_historical_model(model)
         admin.site.register(model, AuditBaseAdmin)
     except admin.sites.AlreadyRegistered:
         pass
