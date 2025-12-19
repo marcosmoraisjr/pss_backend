@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",           # JWT Authentication
     "rest_framework_simplejwt.token_blacklist",  # Blacklist de tokens JWT
     "drf_yasg",                           # Documentação Swagger/OpenAPI
+    "simple_history",
 
     # 4. Apps de Domínio
     "app_core",                           # Configurações gerais e utilitários
@@ -78,6 +79,7 @@ INSTALLED_APPS = [
     'app_company',                        # Gestão da empersa dona do sistema de rifa
     "app_metrics",                        # Métricas(Dimitri)
     "app_pagarme",                        # Integração com gateway Pagar.me
+    "app_audit",
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                           # Autenticação personalizada
@@ -98,6 +100,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
 ]
 
 # ===== 7. URLs / Templates / WSGI =====
@@ -320,6 +323,19 @@ JAZZMIN_SETTINGS = {
         # 7. Utilitários (Apps restantes que podem ter modelos no admin)
         "app_core", 
         "app_auth",
+
+        # 8. GRUPO: Auditoria do Sistema
+        {
+            "name": "Auditoria do Sistema",
+            "icon": "fas fa-clipboard-list",
+            "models": [
+                "simple_history.HistoricalCompany",
+                "simple_history.HistoricalOrder",
+                "simple_history.HistoricalRaffle",
+                "simple_history.HistoricalTicket",
+                "simple_history.HistoricalUser",
+            ]
+        },
     ],
 
     # UI / UX
