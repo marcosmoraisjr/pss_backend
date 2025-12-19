@@ -44,10 +44,12 @@ def create_dummy_company(whatsapp="5511987654321", logo_data_uri=DUMMY_LOGO_URI)
         # Se a decodificação falhar, o log_data é b''
 
     # Cria o objeto usando os bytes
+    # Cria o objeto incluindo o campo id_code que está faltando
     return Company.objects.create(
         name="Teste Company",
         whatsapp=whatsapp,
         tax_id="12345678000100",
+        id_code="123456789",  # <--- ADICIONE ESTA LINHA COM UM VALOR QUALQUER
         logo_data=logo_binary_data,
         logo_content_type="image/png",
         logo_filename="teste_logo.png",
