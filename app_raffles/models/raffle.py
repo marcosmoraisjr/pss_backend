@@ -1,5 +1,7 @@
 # app_raffles/models/raffle.py
 import uuid
+from decimal import Decimal
+
 from django.db import models
 from django.db.models import Max
 from django.utils.text import slugify
@@ -82,6 +84,35 @@ class Raffle(models.Model):
         help_text="Quantidade fixa de dígitos que cada bilhete deve ter (ex: 3 → 001).",
     )
 
+    # -------------------------
+    # CAMPOS FINANCEIROS
+    # -------------------------
+
+    prize_cost = models.DecimalField(
+        "Prize cost",
+        max_digits=12,
+        decimal_places=2,
+        help_text="Cost of the prize being raffled (in BRL).",
+    )
+
+    expected_revenue = models.DecimalField(
+        "Expected revenue",
+        max_digits=12,
+        decimal_places=2,
+        editable=False,
+        help_text="Expected total revenue if all tickets are sold.",
+    )
+
+    expected_profit = models.DecimalField(
+        "Expected profit",
+        max_digits=12,
+        decimal_places=2,
+        editable=False,
+        help_text="Expected profit (expected revenue minus prize cost).",
+    )
+
+    # -------------------------
+
     status = models.CharField(
         "Status",
         max_length=20,
@@ -146,5 +177,10 @@ class Raffle(models.Model):
                 slug = f"{base_slug}-{counter}"
                 counter += 1
             self.slug = slug
+
+        # 🔹 CALCULA RECEITA E LUCRO ESPERADOS
+        ticket_price_brl = Decimal(self.ticket_price) / Decimal("100")
+        self.expected_revenue = ticket_price_brl * Decimal(self.max_tickets)
+        self.expected_profit = self.expected_revenue - self.prize_cost
 
         super().save(*args, **kwargs)
