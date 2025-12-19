@@ -1,9 +1,11 @@
 # app_raffles/models/raffle.py
 import uuid
 from django.db import models
+from django.db.models import Max
 from django.utils.text import slugify
 from django.conf import settings
 from simple_history.models import HistoricalRecords
+
 
 class RaffleQuerySet(models.QuerySet):
     def active(self):
@@ -18,6 +20,7 @@ class RaffleQuerySet(models.QuerySet):
 
 class Raffle(models.Model):
     history = HistoricalRecords()
+
     class Status(models.TextChoices):
         DRAFT = "draft", "Rascunho"
         ACTIVE = "active", "Ativa"
@@ -31,13 +34,12 @@ class Raffle(models.Model):
     )
 
     id_code = models.BigIntegerField(
-        "Código", 
-        null=True, 
-        unique=True, 
-        editable=False, 
-        db_index=True
+        "Código",
+        unique=True,
+        editable=False,
+        db_index=True,
     )
-    
+
     title = models.CharField(
         "Título da rifa",
         max_length=500,
@@ -77,7 +79,7 @@ class Raffle(models.Model):
     digits_per_ticket = models.PositiveIntegerField(
         "Dígitos por bilhete",
         default=3,
-        help_text="Quantidade fixa de dígitos que cada bilhete deve ter (ex: 3 → 001, 005).",
+        help_text="Quantidade fixa de dígitos que cada bilhete deve ter (ex: 3 → 001).",
     )
 
     status = models.CharField(
@@ -89,10 +91,6 @@ class Raffle(models.Model):
 
     created_at = models.DateTimeField("Criada em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizada em", auto_now=True)
-
-    # =============================
-    # 🔥 CAMPOS NOVOS (CORRETOS)
-    # =============================
 
     ends_at = models.DateTimeField(
         "Encerra em",
@@ -118,8 +116,6 @@ class Raffle(models.Model):
         help_text="Usuário vencedor da rifa (se houver).",
     )
 
-    # ---------------------
-
     objects = RaffleQuerySet.as_manager()
 
     class Meta:
@@ -132,6 +128,16 @@ class Raffle(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
+        # 🔹 GERA ID SEQUENCIAL (somente no CREATE)
+        if not self.pk and not self.id_code:
+            last_code = (
+                Raffle.objects
+                .aggregate(max_code=Max("id_code"))
+                .get("max_code") or 0
+            )
+            self.id_code = last_code + 1
+
+        # 🔹 GERA SLUG ÚNICO
         if not self.slug:
             base_slug = slugify(self.title)
             slug = base_slug

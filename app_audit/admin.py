@@ -91,8 +91,8 @@ def register_audit_proxy_if_exists(app_label, model_name, verbose_singular, verb
 register_audit_proxy_if_exists(
     "app_users",
     "UserProfile",
-    "Histórico de Perfil de Usuário",
-    "Histórico de Perfis de Usuário",
+    "Histórico de Usuário",
+    "Histórico de Usuários",
 )
 
 # app_orders

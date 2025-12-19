@@ -249,6 +249,9 @@ JAZZMIN_SETTINGS = {
     # Ícones (CORRIGIDOS)
     "icons": {
 
+        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
+        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
+
         "app_users.HistoricalUserProfile": "fas fa-user-clock",
         "app_users.HistoricalCustomUser": "fas fa-user-clock",
 
@@ -257,28 +260,22 @@ JAZZMIN_SETTINGS = {
         "app_raffles.HistoricalRaffle": "fas fa-trophy",
         "app_tickets.HistoricalTicket": "fas fa-ticket-alt",
 
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-        
-        "app_company": "fas fa-building",   
-        "app_company.Company": "fas fa-building", 
+        "app_company": "fas fa-building",
+        "app_company.Company": "fas fa-building",
         "auth": "fas fa-users-cog",
         "auth.User": "fas fa-user",
         "auth.Group": "fas fa-users",
         "app_dashboard": "fas fa-chart-line",
         "app_users.CustomUser": "fas fa-user-circle",
-        "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
-        "token_blacklist.BlacklistedToken": "fas fa-times-circle",
-        
-        # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
+
         "app_raffles": "fas fa-trophy",
-        "app_raffles.Raffle": "fas fa-ticket-alt",      
+        "app_raffles.Raffle": "fas fa-ticket-alt",
         "app_tickets": "fas fa-receipt",
-        "app_tickets.Ticket": "fas fa-receipt",         
+        "app_tickets.Ticket": "fas fa-receipt",
         "app_orders.Order": "fas fa-box-open",
-        "app_orders.Payment": "fas fa-credit-card",      # <-- ESSENCIAL
-        "app_orders.OrderPayment": "fas fa-credit-card", # <-- SE EXISTIR
-        "app_pagarme.Transaction": "fas fa-credit-card", # <-- SE EXISTIR
+        "app_orders.Payment": "fas fa-credit-card",
+        "app_orders.OrderPayment": "fas fa-credit-card",
+        "app_pagarme.Transaction": "fas fa-credit-card",
     },
 
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
