@@ -1,6 +1,7 @@
 # app_audit/admin.py
 from django.contrib import admin
 from django.apps import apps
+from django.utils.translation import gettext_lazy as _
 
 
 def get_all_historical_models():
@@ -69,8 +70,8 @@ class AuditBaseAdmin(admin.ModelAdmin):
     """
 
     list_display = (
-        "history_date",
-        "history_user",
+        "history_date_display",
+        "history_user_display",
         "history_type_label",
         "__str__",
     )
@@ -81,13 +82,18 @@ class AuditBaseAdmin(admin.ModelAdmin):
         "history_date",
     )
 
-    search_fields = (
-        "history_user__username",
-    )
-
+    search_fields = ("history_user__username",)
     date_hierarchy = "history_date"
-
     ordering = ("-history_date",)
+
+    # --- Métodos para Tradução dos Cabeçalhos ---
+    @admin.display(description=_("Data da Alteração"), ordering="history_date")
+    def history_date_display(self, obj):
+        return obj.history_date
+
+    @admin.display(description=_("Usuário"), ordering="history_user")
+    def history_user_display(self, obj):
+        return obj.history_user
 
     # 🔒 Tudo somente leitura
     def get_readonly_fields(self, request, obj=None):
@@ -106,14 +112,13 @@ class AuditBaseAdmin(admin.ModelAdmin):
         return False
 
     # UX: traduz o tipo de ação
+    @admin.display(description=_("Ação"))
     def history_type_label(self, obj):
         return {
-            "+": "Criação",
-            "~": "Alteração",
-            "-": "Exclusão",
+            "+": _("Criação"),
+            "~": _("Alteração"),
+            "-": _("Exclusão"),
         }.get(obj.history_type, obj.history_type)
-
-    history_type_label.short_description = "Ação"
 
     # 🔐 Segurança
     def has_view_permission(self, request, obj=None):

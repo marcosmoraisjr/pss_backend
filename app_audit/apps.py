@@ -5,3 +5,4 @@ class AppAuditConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "app_audit"
     verbose_name = "Auditoria"
+    verbose_name_plural = "Auditorias"

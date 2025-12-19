@@ -243,14 +243,7 @@ JAZZMIN_SETTINGS = {
         "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
         "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
     ],
-    "order_with_respect_to": [
-        "admin:index", 
-        "app_dashboard", 
-        "app_company", 
-        "auth", 
-        "app_users",
-        "app_audit"
-        ],
+    "order_with_respect_to": ["admin:index", "app_dashboard", "app_company", "auth", "app_users"],
 
     # Ícones (CORRIGIDOS)
     "icons": {
@@ -269,11 +262,13 @@ JAZZMIN_SETTINGS = {
         
         # Ícones para Agrupamento (App_Raffles / App_Tickets / App_Orders)
         "app_raffles": "fas fa-trophy",
-        "app_raffles.Raffle": "fas fa-ticket-alt",      # <-- CORRIGIDO: de 'Rifa' para 'Raffle'
+        "app_raffles.Raffle": "fas fa-ticket-alt",      
         "app_tickets": "fas fa-receipt",
-        "app_tickets.Ticket": "fas fa-receipt",         # <-- CORRIGIDO: de 'Bilhete' para 'Ticket'
-        "app_orders": "fas fa-box",
-        "app_orders.Order": "fas fa-box-open",          # <-- CORRIGIDO: de 'Pedido' para 'Order'
+        "app_tickets.Ticket": "fas fa-receipt",         
+        "app_orders.Order": "fas fa-box-open",
+        "app_orders.Payment": "fas fa-credit-card",      # <-- ESSENCIAL
+        "app_orders.OrderPayment": "fas fa-credit-card", # <-- SE EXISTIR
+        "app_pagarme.Transaction": "fas fa-credit-card", # <-- SE EXISTIR
     },
 
     # LISTA DE APLICATIVOS E MODELOS PARA AGRUPAMENTO (SOLUÇÃO REVISADA E OTIMIZADA)
@@ -331,27 +326,19 @@ JAZZMIN_SETTINGS = {
         "app_core", 
         "app_auth",
 
-        # 8. GRUPO: Auditoria do Sistema
+        # 8. Auditoria
         {
             "name": "Auditoria",
-            "icon": "fas fa-clipboard-list",
+            "icon": "fas fa-clipboard-check",
             "models": [
-                # App Users
                 "app_users.HistoricalUserProfile",
                 "app_users.HistoricalCustomUser",
-
-                # App Company
                 "app_company.HistoricalCompany",
-
-                # App Orders
                 "app_orders.HistoricalOrder",
-
-                # App Raffles / Tickets
                 "app_raffles.HistoricalRaffle",
                 "app_tickets.HistoricalTicket",
             ],
         },
-
     ],
 
     # UI / UX
