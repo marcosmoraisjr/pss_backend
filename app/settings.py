@@ -369,7 +369,7 @@ JAZZMIN_SETTINGS = {
     },
 
     "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css, css/custom_fonts.css",
-    "custom_js": "js/sidebar.js, app_audit/js/admin_audit_menu.js",
+    "custom_js": "js/sidebar.js",
 }
 
 JAZZMIN_UI_TWEAKS = {
