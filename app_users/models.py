@@ -10,6 +10,7 @@ from simple_history.models import HistoricalRecords
 User = get_user_model()
 
 class UserProfile(models.Model):
+    history = HistoricalRecords(excluded_fields=['avatar_bytes'])
     # Relacionamento 1:1. related_name="avatar" (crucial)
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="avatar")
     cpf = models.CharField("CPF", max_length=11, blank=True, null=True, unique=True)
@@ -23,7 +24,7 @@ class UserProfile(models.Model):
     avatar_content_type = models.CharField(max_length=100, blank=True)
     avatar_bytes = models.BinaryField(null=True, blank=True, editable=True)
     
-    history = HistoricalRecords(excluded_fields=['avatar_bytes'])
+   
 
     class Meta:
         db_table = 'app_user_custom'  # Nome da tabela no DB
@@ -79,6 +80,7 @@ class GroupProfile(models.Model):
     Mantém descrição livre e flag 'active' (True por padrão).
     Relacionamento OneToOne com auth.Group para não alterar tabelas do Django.
     """
+    history = HistoricalRecords(excluded_fields=['avatar_bytes'])
     group = models.OneToOneField(Group, on_delete=models.CASCADE, related_name="profile")
     description = models.TextField("Descrição", blank=True, null=True)
     active = models.BooleanField("Ativo", default=True)
@@ -101,6 +103,7 @@ class Address(models.Model):
     Endereço do usuário.
     Relacionamento 1:1 - cada usuário possui no máximo um endereço.
     """
+    history = HistoricalRecords(excluded_fields=['avatar_bytes'])
     UF_CHOICES = [
         ('AC', 'Acre'), ('AL', 'Alagoas'), ('AP', 'Amapá'), ('AM', 'Amazonas'),
         ('BA', 'Bahia'), ('CE', 'Ceará'), ('DF', 'Distrito Federal'),

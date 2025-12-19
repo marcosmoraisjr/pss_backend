@@ -1,31 +1,46 @@
+# app_orders/models/order_payment_models.py
+
 import uuid
 
 from django.db import models
+from simple_history.models import HistoricalRecords
 
 from app_orders.models.order_models import Order
 
 
 class OrderPaymentQuerySet(models.QuerySet):
+    """
+    QuerySet especializado para pagamentos de pedidos.
+    """
+
     def pending(self):
-        return self.filter(status=OrderPayment.Status.PENDING)
+        return self.filter(status="pending")
 
     def processing(self):
-        return self.filter(status=OrderPayment.Status.PROCESSING)
+        return self.filter(status="processing")
 
     def paid(self):
-        return self.filter(status=OrderPayment.Status.PAID)
+        return self.filter(status="paid")
 
     def failed(self):
-        return self.filter(status=OrderPayment.Status.FAILED)
+        return self.filter(status="failed")
 
     def refunded(self):
-        return self.filter(status=OrderPayment.Status.REFUNDED)
+        return self.filter(status="refunded")
 
     def canceled(self):
-        return self.filter(status=OrderPayment.Status.CANCELED)
+        return self.filter(status="canceled")
 
 
 class OrderPayment(models.Model):
+    """
+    Representa uma tentativa de pagamento de um pedido,
+    com suporte a múltiplos meios (Pix, Cartão, Boleto),
+    integração com gateways e auditoria completa.
+    """
+
+    history = HistoricalRecords()
+
     class Status(models.TextChoices):
         PENDING = "pending", "Pendente"
         PROCESSING = "processing", "Processando"
@@ -114,7 +129,7 @@ class OrderPayment(models.Model):
         help_text="Mensagem de erro retornada pelo gateway em caso de falha.",
     )
 
-    # Campos específicos de cartão de crédito
+    # ===== Campos específicos de Cartão de Crédito =====
     card_last4 = models.CharField(
         "Últimos 4 dígitos do cartão",
         max_length=4,
@@ -142,7 +157,7 @@ class OrderPayment(models.Model):
         help_text="Número de parcelas.",
     )
 
-    # Campos específicos de PIX
+    # ===== Campos específicos de PIX =====
     pix_qr_code_payload = models.TextField(
         "Payload do QR Code Pix",
         null=True,
@@ -162,7 +177,7 @@ class OrderPayment(models.Model):
         blank=True,
     )
 
-    # Campos de controle temporal
+    # ===== Campos de controle temporal =====
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
     paid_at = models.DateTimeField("Pago em", null=True, blank=True)
@@ -181,7 +196,11 @@ class OrderPayment(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"Pagamento {self.id} - Pedido {self.order.order_code} - {self.get_status_display()}"
+        return (
+            f"Pagamento {self.id} - "
+            f"Pedido {self.order.order_code} - "
+            f"{self.get_status_display()}"
+        )
 
     @property
     def is_paid(self) -> bool:

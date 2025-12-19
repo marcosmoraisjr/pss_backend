@@ -3,7 +3,7 @@ import uuid
 from django.db import models
 from django.utils.text import slugify
 from django.conf import settings
-
+from simple_history.models import HistoricalRecords
 
 class RaffleQuerySet(models.QuerySet):
     def active(self):
@@ -17,6 +17,7 @@ class RaffleQuerySet(models.QuerySet):
 
 
 class Raffle(models.Model):
+    history = HistoricalRecords()
     class Status(models.TextChoices):
         DRAFT = "draft", "Rascunho"
         ACTIVE = "active", "Ativa"

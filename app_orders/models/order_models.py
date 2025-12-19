@@ -6,7 +6,7 @@ from django.db import models
 from django.utils import timezone
 
 from app_raffles.models import Raffle
-
+from simple_history.models import HistoricalRecords
 
 DEFAULT_ORDER_EXPIRATION_MINUTES = 15
 
@@ -44,6 +44,7 @@ class OrderQuerySet(models.QuerySet):
 
 
 class Order(models.Model):
+    history = HistoricalRecords()
     class Status(models.TextChoices):
         PENDING = "pending", "Pendente"
         PAID = "paid", "Pago"

@@ -238,7 +238,8 @@ JAZZMIN_SETTINGS = {
     # Sidebar e Navegação
     "show_sidebar": True,
     "navigation_expanded": True,
-    "hide_apps": ["django.contrib.admin"],
+    #"hide_apps": ["django.contrib.admin", "app_users",],
+    
     "hide_models": [
         "token_blacklist.OutstandingToken",  # Oculta Tokens Pendentes (Tokens não utilizados)
         "token_blacklist.BlacklistedToken",  # Oculta Tokens na Lista Negra
@@ -247,6 +248,15 @@ JAZZMIN_SETTINGS = {
 
     # Ícones (CORRIGIDOS)
     "icons": {
+
+        "app_users.HistoricalUserProfile": "fas fa-user-clock",
+        "app_users.HistoricalCustomUser": "fas fa-user-clock",
+
+        "app_company.HistoricalCompany": "fas fa-building",
+        "app_orders.HistoricalOrder": "fas fa-box",
+        "app_raffles.HistoricalRaffle": "fas fa-trophy",
+        "app_tickets.HistoricalTicket": "fas fa-ticket-alt",
+
         "token_blacklist.OutstandingToken": "fas fa-hourglass-half",
         "token_blacklist.BlacklistedToken": "fas fa-times-circle",
         
@@ -335,6 +345,7 @@ JAZZMIN_SETTINGS = {
                 "app_users.HistoricalCustomUser",
                 "app_company.HistoricalCompany",
                 "app_orders.HistoricalOrder",
+                "app_orders.HistoricalOrderPayment",
                 "app_raffles.HistoricalRaffle",
                 "app_tickets.HistoricalTicket",
             ],
@@ -361,7 +372,7 @@ JAZZMIN_SETTINGS = {
     },
 
     "custom_css": "css/jazzmin_custom.css, css/jazzmin_login.css, css/custom_fonts.css",
-    "custom_js": "js/sidebar.js",
+    "custom_js": "js/sidebar.js, app_audit/js/admin_audit_menu.js",
 }
 
 JAZZMIN_UI_TWEAKS = {
