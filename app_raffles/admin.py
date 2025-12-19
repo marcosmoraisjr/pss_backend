@@ -85,7 +85,7 @@ class RaffleSellerInline(admin.TabularInline):
     link_url.short_description = "Link do vendedor"
 
 
-# --- ABA PRINCIPAL: RaffleAdmin (START) ---
+# --- ABA PRINCIPAL:  (START) ---
 @admin.register(Raffle)
 class RaffleAdmin(admin.ModelAdmin):
     form = RaffleAdminForm
@@ -95,6 +95,9 @@ class RaffleAdmin(admin.ModelAdmin):
         "id_code",
         "title",
         "ticket_price_display",
+        "prize_cost_display",
+        "expected_revenue_display",
+        "expected_profit_display",
         "max_tickets",
         "status",
         "created_at",
@@ -104,7 +107,14 @@ class RaffleAdmin(admin.ModelAdmin):
     list_filter = ("status", "created_at")
     search_fields = ("title", "slug")
 
-    readonly_fields = ("id_code", "created_at", "updated_at", "slug")
+    readonly_fields = (
+        "id_code",
+        "created_at",
+        "updated_at",
+        "slug",
+        "expected_revenue",
+        "expected_profit",
+    )
 
     inlines = [RaffleImageInline, RaffleSellerInline]
 
@@ -129,6 +139,9 @@ class RaffleAdmin(admin.ModelAdmin):
                     "digits_per_ticket",
                     "max_tickets",
                     "max_tickets_per_user",
+                    "prize_cost",
+                    "expected_revenue",
+                    "expected_profit",
                     "status",
                 ),
                 "description": "Data de encerramento, status, preço do bilhete e limites de compra.",
@@ -157,6 +170,12 @@ class RaffleAdmin(admin.ModelAdmin):
         ),
     )
 
+    def _format_brl(self, value):
+        if value is None:
+            return "—"
+        s = f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        return f"R$ {s}"
+
     # --- Métodos auxiliares do admin ---
     def cover_image_thumb(self, obj: Raffle):
         cover = obj.images.filter(is_cover=True).first() or obj.images.first()
@@ -175,6 +194,23 @@ class RaffleAdmin(admin.ModelAdmin):
         return f"R$ {s}"
 
     ticket_price_display.short_description = "Preço do bilhete"
+
+    def prize_cost_display(self, obj: Raffle):
+        return self._format_brl(obj.prize_cost)
+
+    prize_cost_display.short_description = "Custo (R$)"
+
+
+    def expected_revenue_display(self, obj: Raffle):
+        return self._format_brl(obj.expected_revenue)
+
+    expected_revenue_display.short_description = "Faturamento (R$)"
+
+
+    def expected_profit_display(self, obj: Raffle):
+        return self._format_brl(obj.expected_profit)
+
+    expected_profit_display.short_description = "Lucro (R$)"
 
     def edit_link(self, obj: Raffle):
         url = reverse(
