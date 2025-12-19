@@ -1,0 +1,85 @@
+# app_audit/admin.py
+from django.contrib import admin
+from django.apps import apps
+from django.core.exceptions import ImproperlyConfigured
+
+
+def get_all_historical_models():
+    """
+    Retorna todos os models históricos gerados
+    pelo django-simple-history.
+    """
+    historical_models = []
+
+    for model in apps.get_models():
+        if model.__name__.startswith("Historical"):
+            historical_models.append(model)
+
+    return historical_models
+
+
+class AuditBaseAdmin(admin.ModelAdmin):
+    """
+    Admin genérico para visualização de auditoria.
+    Funciona para qualquer model histórico.
+    """
+
+    list_display = (
+        "history_date",
+        "history_user",
+        "history_type_label",
+        "__str__",
+    )
+
+    list_filter = (
+        "history_type",
+        "history_user",
+        "history_date",
+    )
+
+    search_fields = (
+        "history_user__username",
+    )
+
+    date_hierarchy = "history_date"
+
+    ordering = ("-history_date",)
+
+    # 🔒 Tudo somente leitura
+    def get_readonly_fields(self, request, obj=None):
+        if self.model is None:
+            return []
+
+        return [field.name for field in self.model._meta.fields]
+
+    # ❌ Bloqueia qualquer alteração manual
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    # UX: traduz o tipo de ação
+    def history_type_label(self, obj):
+        return {
+            "+": "Criação",
+            "~": "Alteração",
+            "-": "Exclusão",
+        }.get(obj.history_type, obj.history_type)
+
+    history_type_label.short_description = "Ação"
+
+    # 🔐 Segurança
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+
+# Registro dinâmico de todos os históricos
+for model in get_all_historical_models():
+    try:
+        admin.site.register(model, AuditBaseAdmin)
+    except admin.sites.AlreadyRegistered:
+        pass
