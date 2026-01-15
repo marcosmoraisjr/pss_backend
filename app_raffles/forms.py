@@ -31,6 +31,11 @@ class RaffleAdminForm(forms.ModelForm):
             "digits_per_ticket",
             "max_tickets",
             "max_tickets_per_user",
+            
+            "prize_cost",
+            "expected_revenue",
+            "expected_profit",
+
             "status",
             "ends_at",
             "slug",
@@ -45,10 +50,16 @@ class RaffleAdminForm(forms.ModelForm):
             "max_tickets_per_user": "Máximo de bilhetes por usuário:",
             "digits_per_ticket": "Dígitos do bilhete:",
             "status": "Situação:",
+            "prize_cost": "Custo do prêmio (R$):",
+            "expected_revenue": "Faturamento esperado (R$):",
+            "expected_profit": "Lucro esperado (R$):",
         }
         help_texts = {
             "max_tickets": "Máximo de bilhetes da rifa",
             "max_tickets_per_user": "Máximo de bilhetes que cada usuário pode comprar",
+            "prize_cost": "Valor pago pelo prêmio que será rifado.",
+            "expected_revenue": "Valor total estimado caso todos os bilhetes sejam vendidos.",
+            "expected_profit": "Lucro estimado da rifa (faturamento menos custo do prêmio).",
         }
 
     class Media:

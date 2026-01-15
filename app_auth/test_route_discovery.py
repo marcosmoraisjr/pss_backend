@@ -53,19 +53,18 @@ class RouteDiscoveryTest(TestCase):
         
         # VERIFICAÇÃO: Garante que as rotas essenciais estão presentes
         expected_names = [
-            "token_obtain_pair", # /login/
-            "register",          # /register/
-            "token_refresh",     # /token/refresh/
-            "token_verify",      # /token/verify/
-            "token_blacklist",   # /logout/ (se o token_blacklist estiver ativado)
+            "auth-login",       # /login/
+            "auth-register",    # /register/
+            "auth-verify",      # /token/verify/
+            'auth-me'
         ]
         
         missing_routes = [name for name in expected_names if name not in available_routes]
         
         # O teste falhará se rotas essenciais estiverem faltando, ajudando na depuração.
-        self.assertEqual(len(missing_routes), 0, 
+        self.assertEqual(len(missing_routes), 0,
                          f"As seguintes rotas essenciais estão faltando em app_auth.urls: {missing_routes}. "
-                         "Verifique o código ou a configuração do token_blacklist.")
+                         "Verifique o código de autenticação.")
         
         # Mensagem de sucesso visível
         print("VERIFICAÇÃO COMPLETA: As rotas essenciais foram encontradas com sucesso.")

@@ -63,7 +63,7 @@ class RaffleTicket(models.Model):
         verbose_name="Pedido",
         null=True,
         blank=True,
-        help_text="Pedido associado ao bilhete (se já houve reserva/compra).",
+        help_text="Pedido associado ao bilhete.",
     )
 
     number = models.PositiveIntegerField(

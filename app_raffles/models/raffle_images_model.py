@@ -1,8 +1,9 @@
-
 # app_raffles/models/raffle_images_model.py
 import uuid
 from django.db import models
+from django.db.models import Max
 from .raffle import Raffle
+
 
 class RaffleImage(models.Model):
 
@@ -13,11 +14,9 @@ class RaffleImage(models.Model):
     )
 
     id_code = models.BigIntegerField(
-        "Código", 
-        null=True, 
-        unique=True, 
-        editable=False, 
-        db_index=True
+        "Código",
+        editable=False,
+        db_index=True,
     )
 
     raffle = models.ForeignKey(
@@ -46,12 +45,34 @@ class RaffleImage(models.Model):
         verbose_name = "Imagem da rifa"
         verbose_name_plural = "Imagens da rifa"
         constraints = [
+            # 🔒 Apenas uma imagem de capa por rifa
             models.UniqueConstraint(
                 fields=["raffle"],
                 condition=models.Q(is_cover=True),
                 name="unique_cover_image_per_raffle",
             ),
+            # 🔒 id_code sequencial POR rifa
+            models.UniqueConstraint(
+                fields=["raffle", "id_code"],
+                name="unique_image_code_per_raffle",
+            ),
         ]
 
     def __str__(self):
-        return f"Imagem da rifa {self.raffle.title}"
+        return f"Imagem {self.id_code} da rifa {self.raffle.title}"
+
+    def save(self, *args, **kwargs):
+        """
+        Gera id_code sequencial POR rifa.
+        Funciona corretamente no Admin Inline, API e scripts.
+        """
+        if not self.pk and not self.id_code:
+            last_code = (
+                RaffleImage.objects
+                .filter(raffle=self.raffle)
+                .aggregate(max_code=Max("id_code"))
+                .get("max_code") or 0
+            )
+            self.id_code = last_code + 1
+
+        super().save(*args, **kwargs)

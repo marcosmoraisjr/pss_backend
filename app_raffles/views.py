@@ -17,10 +17,14 @@ from .serializers import (
     RaffleSerializer,
     RaffleSellerSerializer,
     RaffleSellerCreateSerializer,
+    RaffleResponseSerializer,
+    RaffleImageResponseSerializer,
+    RaffleSellerResponseSerializer,
 )
 from .services.raffle_services import (
     list_raffles,
     get_raffle_by_id,
+    get_raffle_by_slug,
     create_raffle,
     update_raffle,
     delete_raffle,
@@ -44,7 +48,7 @@ class RaffleViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "retrieve_by_slug"]:
             return [AllowAny()]
         return [permission() for permission in self.permission_classes]
 
@@ -70,7 +74,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Lista de rifas retornada com sucesso.",
-                schema=RaffleSerializer(many=True),
+                schema=RaffleResponseSerializer(many=True),
             ),
             400: openapi.Response(
                 description="Parâmetros inválidos (ex.: status inválido).",
@@ -81,7 +85,7 @@ class RaffleViewSet(viewsets.ViewSet):
     def list(self, request: Request) -> Response:
         status_param: Optional[str] = request.query_params.get("status")
         raffles = list_raffles(status=status_param)
-        serializer = RaffleSerializer(raffles, many=True)
+        serializer = RaffleResponseSerializer(raffles, many=True)
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -92,7 +96,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Rifa encontrada.",
-                schema=RaffleSerializer,
+                schema=RaffleResponseSerializer,
             ),
             404: openapi.Response(
                 description="Rifa não encontrada.",
@@ -102,7 +106,29 @@ class RaffleViewSet(viewsets.ViewSet):
     )
     def retrieve(self, request: Request, pk: Optional[str] = None) -> Response:
         raffle = get_raffle_by_id(pk)
-        serializer = RaffleSerializer(raffle)
+        serializer = RaffleResponseSerializer(raffle)
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
+        operation_id="getRaffleBySlug",
+        operation_summary="Obter rifa por slug",
+        operation_description="Retorna os dados completos de uma rifa a partir do seu slug.",
+        tags=["Rifas"],
+        responses={
+            200: openapi.Response(
+                description="Rifa encontrada.",
+                schema=RaffleResponseSerializer,
+            ),
+            404: openapi.Response(
+                description="Rifa não encontrada.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(detail=False, methods=["get"], url_path=r"slug/(?P<slug>[\w-]+)")
+    def retrieve_by_slug(self, request: Request, slug: str = "") -> Response:
+        raffle = get_raffle_by_slug(slug)
+        serializer = RaffleResponseSerializer(raffle)
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -123,7 +149,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             201: openapi.Response(
                 description="Rifa criada com sucesso.",
-                schema=RaffleSerializer,
+                schema=RaffleResponseSerializer,
             ),
             400: openapi.Response(
                 description="Erro de validação do serializer (campos obrigatórios, tipos, etc.).",
@@ -140,7 +166,7 @@ class RaffleViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
 
         raffle = create_raffle(**serializer.validated_data)
-        out = RaffleSerializer(raffle)
+        out = RaffleResponseSerializer(raffle)
         return Response(out.data, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
@@ -155,7 +181,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Rifa atualizada com sucesso.",
-                schema=RaffleSerializer,
+                schema=RaffleResponseSerializer,
             ),
             400: openapi.Response(
                 description="Erro de validação do serializer.",
@@ -180,7 +206,7 @@ class RaffleViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
 
         raffle = update_raffle(raffle, **serializer.validated_data)
-        out = RaffleSerializer(raffle)
+        out = RaffleResponseSerializer(raffle)
         return Response(out.data)
 
     @swagger_auto_schema(
@@ -215,7 +241,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Lista de imagens retornada com sucesso.",
-                schema=RaffleImageSerializer(many=True),
+                schema=RaffleImageResponseSerializer(many=True),
             ),
             404: openapi.Response(
                 description="Rifa não encontrada.",
@@ -227,7 +253,7 @@ class RaffleViewSet(viewsets.ViewSet):
     def list_images(self, request: Request, pk: Optional[str] = None) -> Response:
         raffle = get_raffle_by_id(pk)
         images = list_raffle_images(raffle=raffle)
-        serializer = RaffleImageSerializer(images, many=True)
+        serializer = RaffleImageResponseSerializer(images, many=True)
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -243,7 +269,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             201: openapi.Response(
                 description="Imagem adicionada com sucesso.",
-                schema=RaffleImageSerializer,
+                schema=RaffleImageResponseSerializer,
             ),
             400: openapi.Response(
                 description="Erro de validação ou limite de imagens excedido.",
@@ -265,7 +291,7 @@ class RaffleViewSet(viewsets.ViewSet):
             raffle=raffle,
             **serializer.validated_data,
         )
-        out = RaffleImageSerializer(raffle_image)
+        out = RaffleImageResponseSerializer(raffle_image)
         return Response(out.data, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
@@ -302,7 +328,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             200: openapi.Response(
                 description="Lista de links de vendedores retornada com sucesso.",
-                schema=RaffleSellerSerializer(many=True),
+                schema=RaffleSellerResponseSerializer(many=True),
             ),
             404: openapi.Response(
                 description="Rifa não encontrada.",
@@ -314,7 +340,7 @@ class RaffleViewSet(viewsets.ViewSet):
     def list_sellers(self, request: Request, pk: Optional[str] = None) -> Response:
         raffle = get_raffle_by_id(pk)
         links = list_seller_links(raffle=raffle)
-        serializer = RaffleSellerSerializer(links, many=True)
+        serializer = RaffleSellerResponseSerializer(links, many=True)
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -329,7 +355,7 @@ class RaffleViewSet(viewsets.ViewSet):
         responses={
             201: openapi.Response(
                 description="Link de vendedor criado com sucesso.",
-                schema=RaffleSellerSerializer,
+                schema=RaffleSellerResponseSerializer,
             ),
             400: openapi.Response(
                 description="Erro de validação ou regra de comissão inválida.",
@@ -357,7 +383,7 @@ class RaffleViewSet(viewsets.ViewSet):
             commission_fixed=data.get("commission_fixed"),
         )
 
-        out = RaffleSellerSerializer(link)
+        out = RaffleSellerResponseSerializer(link)
         return Response(out.data, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(

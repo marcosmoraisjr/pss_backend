@@ -5,16 +5,23 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import models
 from django.utils import timezone
 
-from app_users.models import Avatar
+# CORREÇÃO 1: Importação do novo nome do modelo usando alias para manter compatibilidade
+try:
+    from app_users.models import UserProfile as Avatar
+except ImportError:
+    from app_users.models import Avatar
 
 User = get_user_model()
 
 
 class AvatarModelTests(TestCase):
     def setUp(self):
+        # Cria um usuário único para cada teste para evitar conflitos de UniqueConstraint
+        import uuid
+        unique_id = uuid.uuid4().hex[:8]
         self.user = User.objects.create_user(
-            username='testuser',
-            email='test@example.com',
+            username=f'user_{unique_id}',
+            email=f'test_{unique_id}@example.com',
             password='testpass123'
         )
 
@@ -24,7 +31,6 @@ class AvatarModelTests(TestCase):
         """
         # File / Image
         if isinstance(field, (models.ImageField, models.FileField)):
-            # cria um arquivo simples (GIF header mínimo) para simular upload
             return SimpleUploadedFile(
                 name=(field.name or "file") + ".png",
                 content=b"GIF87a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\n\x00\x01\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;",
@@ -44,8 +50,9 @@ class AvatarModelTests(TestCase):
         if isinstance(field, models.BooleanField):
             return False
 
-        if isinstance(field, models.IntegerField):
-            return 1
+        # CORREÇÃO 2: Suporte a BigIntegerField e IntegerField (aceita números)
+        if isinstance(field, (models.IntegerField, models.BigIntegerField)):
+            return 12345
 
         if isinstance(field, models.FloatField):
             return 1.0
@@ -64,8 +71,7 @@ class AvatarModelTests(TestCase):
     def test_create_avatar(self):
         """
         Cria (ou atualiza) uma instância de Avatar preenchendo automaticamente
-        campos obrigatórios. Usa update_or_create para evitar UniqueViolation
-        caso já exista um Avatar para o mesmo User (OneToOne/unique FK).
+        campos obrigatórios. Usa update_or_create para evitar UniqueViolation.
         """
         model_fields = Avatar._meta.fields
         create_kwargs = {}
@@ -80,12 +86,12 @@ class AvatarModelTests(TestCase):
                 create_kwargs[field.name] = self.user
                 continue
 
-            # ForeignKey para outro model obrigatório -> pedir fixture (melhor falha explícita)
+            # ForeignKey para outro model obrigatório -> pedir fixture
             if getattr(field, "remote_field", None) and getattr(field.remote_field, "model", None) is not None:
                 if not field.null and field.default is models.fields.NOT_PROVIDED:
                     self.fail(
                         f"Campo ForeignKey obrigatório '{field.name}' para model {field.remote_field.model.__name__} "
-                        "encontrado no Avatar. Crie uma fixture para esse model ou ajuste o teste."
+                        "encontrado no Avatar. Crie uma fixture para esse model."
                     )
                 continue
 
@@ -104,36 +110,29 @@ class AvatarModelTests(TestCase):
 
             if not field.null and field.default is models.fields.NOT_PROVIDED:
                 self.fail(
-                    f"Não sei preencher automaticamente o campo obrigatório '{field.name}' ({field.__class__.__name__}). "
-                    "Edite o teste para fornecer um valor ou crie fixtures necessárias."
+                    f"Não sei preencher automaticamente o campo obrigatório '{field.name}' ({field.__class__.__name__})."
                 )
 
-        # Separar lookup (campos que identificam a instância — ex.: user) e defaults
+        # Separar lookup e defaults
         lookup = {}
         defaults = {}
 
-        # normalmente se há um FK/OneToOne para User, usaremos este campo como lookup
-        # priorizamos qualquer campo cujo valor seja uma instância de User
         for k, v in create_kwargs.items():
             if isinstance(v, User):
                 lookup[k] = v
             else:
                 defaults[k] = v
 
-        # Se não houver lookup (raro), criamos diretamente com update_or_create usando pk não fornecido:
         if lookup:
             avatar, created = Avatar.objects.update_or_create(defaults=defaults, **lookup)
         else:
-            # não há campo identificador — criar normalmente
-            # mas para evitar UniqueViolation em caso de constraints, primeiro usamos get to check
-            # tentamos criar; se houver IntegrityError, falaremos claramente
             avatar = Avatar.objects.create(**create_kwargs)
             created = True
 
         # asserts genéricos
-        self.assertIsNotNone(avatar.pk, "Avatar não foi salvo (pk é None).")
+        self.assertIsNotNone(avatar.pk, "O objeto não foi salvo (pk é None).")
 
-        # verificar se existe um campo relacionando ao User e garantir que aponta para self.user
+        # verificar se existe um campo relacionando ao User
         user_field_names = [f.name for f in model_fields if getattr(f.remote_field, "model", None) is User]
         if user_field_names:
             first_user_field = user_field_names[0]

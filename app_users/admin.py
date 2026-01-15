@@ -4,17 +4,18 @@ import logging
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin, GroupAdmin
 from django.contrib.auth.models import User, Group
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.utils.html import format_html, escape
-from django.urls import reverse
+from django.urls import reverse 
 
 from django import forms
 from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.db import transaction, DatabaseError, IntegrityError, connections
 
-from .models import Avatar, GroupProfile
+from .models import UserProfile, GroupProfile, Address
 from .forms import AvatarInlineForm
+from simple_history.admin import SimpleHistoryAdmin
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ def _find_user_custom_model():
     Dado seu models.py, isso será Avatar. Mantemos heurísticas caso mude.
     """
     try:
-        return Avatar
+        return UserProfile
     except Exception:
         pass
 
@@ -242,7 +243,7 @@ def validate_cpf_digits(cpf_raw: str) -> str:
 # FORMS: Change + Creation
 # --------------------------
 
-class CustomUserChangeForm(forms.ModelForm):
+class CustomUserChangeForm(UserChangeForm):
     cpf = forms.CharField(label="CPF", required=False, max_length=32, help_text="Apenas números ou formatado.")
 
     class Meta:
@@ -391,13 +392,18 @@ admin.site.register(Group, CustomGroupAdmin)
 # --------------------------
 
 class AvatarInline(admin.StackedInline):
-    model = Avatar
+    model = UserProfile
     can_delete = False
     verbose_name_plural = 'Avatar'
     fk_name = 'user'
     max_num = 1
     form = AvatarInlineForm
-    fields = (('avatar_upload', 'user_avatar'), 'avatar_name', 'avatar_content_type')
+    fields = (
+        ('avatar_upload', 'user_avatar'),
+        'avatar_name',
+        'avatar_content_type',
+        #('phone_country_code', 'phone_area_code', 'phone_number'),
+    )
     readonly_fields = ('user_avatar', 'avatar_name', 'avatar_content_type')
 
     def has_add_permission(self, request, obj=None):
@@ -405,15 +411,62 @@ class AvatarInline(admin.StackedInline):
 
     def get_formset(self, request, obj=None, **kwargs):
         if obj is not None:
-            Avatar.objects.get_or_create(user=obj)
+            UserProfile.objects.get_or_create(user=obj)
         return super().get_formset(request, obj, **kwargs)
 
+
+class AddressInlineForm(forms.ModelForm):
+    phone_country_code = forms.CharField(label="Código do País", max_length=3)
+    phone_area_code = forms.CharField(label="DDD", max_length=3)
+    phone_number = forms.CharField(label="Número do Telefone", max_length=15)
+
+    class Meta:
+        model = Address
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.instance and self.instance.user_id:
+            profile, _ = UserProfile.objects.get_or_create(user_id=self.instance.user_id)
+            self.fields["phone_country_code"].initial = profile.phone_country_code
+            self.fields["phone_area_code"].initial = profile.phone_area_code
+            self.fields["phone_number"].initial = profile.phone_number
+
+    def save(self, commit=True):
+        address = super().save(commit=commit)
+
+        profile, _ = UserProfile.objects.get_or_create(user=address.user)
+        profile.phone_country_code = self.cleaned_data["phone_country_code"]
+        profile.phone_area_code = self.cleaned_data["phone_area_code"]
+        profile.phone_number = self.cleaned_data["phone_number"]
+        profile.save()
+
+        return address
+
+class AddressInline(admin.StackedInline):
+    model = Address
+    form = AddressInlineForm
+    can_delete = True
+    verbose_name = 'Endereço'
+    verbose_name_plural = 'Endereço'
+    fk_name = 'user'
+    max_num = 1
+    extra = 0
+
+    fields = (
+        ('zip_code', 'state'),
+        'street',
+        ('number', 'complement'),
+        ('neighborhood', 'city'),
+        ('phone_country_code', 'phone_area_code', 'phone_number'),
+    )
 
 class CustomUserAdmin(UserAdmin):
     form = CustomUserChangeForm
     add_form = CustomUserCreationForm
     list_per_page = 10
-    inlines = (AvatarInline,)
+    inlines = (AvatarInline, AddressInline )
 
     list_display = (
         'avatar_list_display',
@@ -432,8 +485,8 @@ class CustomUserAdmin(UserAdmin):
     def avatar_list_display(self, obj):
         try:
             avatar_obj = obj.avatar
-        except Avatar.DoesNotExist:
-            avatar_obj, created = Avatar.objects.get_or_create(user=obj)
+        except UserProfile.DoesNotExist:
+            avatar_obj, created = UserProfile.objects.get_or_create(user=obj)
 
         if avatar_obj and avatar_obj.avatar_bytes:
             url = reverse("app_users:users-avatar", args=[obj.id])
@@ -452,8 +505,8 @@ class CustomUserAdmin(UserAdmin):
             return ""
         try:
             avatar_obj = obj.avatar
-        except Avatar.DoesNotExist:
-            avatar_obj, created = Avatar.objects.get_or_create(user=obj)
+        except UserProfile.DoesNotExist:
+            avatar_obj, created = UserProfile.objects.get_or_create(user=obj)
         if avatar_obj and avatar_obj.avatar_bytes:
             url = reverse("app_users:users-avatar", args=[obj.id])
             return format_html(

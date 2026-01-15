@@ -1,8 +1,12 @@
 # app_raffles/models/raffle.py
 import uuid
+from decimal import Decimal
+
 from django.db import models
+from django.db.models import Max
 from django.utils.text import slugify
 from django.conf import settings
+from simple_history.models import HistoricalRecords
 
 
 class RaffleQuerySet(models.QuerySet):
@@ -17,6 +21,8 @@ class RaffleQuerySet(models.QuerySet):
 
 
 class Raffle(models.Model):
+    history = HistoricalRecords()
+
     class Status(models.TextChoices):
         DRAFT = "draft", "Rascunho"
         ACTIVE = "active", "Ativa"
@@ -30,13 +36,12 @@ class Raffle(models.Model):
     )
 
     id_code = models.BigIntegerField(
-        "Código", 
-        null=True, 
-        unique=True, 
-        editable=False, 
-        db_index=True
+        "Código",
+        unique=True,
+        editable=False,
+        db_index=True,
     )
-    
+
     title = models.CharField(
         "Título da rifa",
         max_length=500,
@@ -76,8 +81,37 @@ class Raffle(models.Model):
     digits_per_ticket = models.PositiveIntegerField(
         "Dígitos por bilhete",
         default=3,
-        help_text="Quantidade fixa de dígitos que cada bilhete deve ter (ex: 3 → 001, 005).",
+        help_text="Quantidade fixa de dígitos que cada bilhete deve ter (ex: 3 → 001).",
     )
+
+    # -------------------------
+    # CAMPOS FINANCEIROS
+    # -------------------------
+
+    prize_cost = models.DecimalField(
+        "Prize cost",
+        max_digits=12,
+        decimal_places=2,
+        help_text="Cost of the prize being raffled (in BRL).",
+    )
+
+    expected_revenue = models.DecimalField(
+        "Expected revenue",
+        max_digits=12,
+        decimal_places=2,
+        editable=False,
+        help_text="Expected total revenue if all tickets are sold.",
+    )
+
+    expected_profit = models.DecimalField(
+        "Expected profit",
+        max_digits=12,
+        decimal_places=2,
+        editable=False,
+        help_text="Expected profit (expected revenue minus prize cost).",
+    )
+
+    # -------------------------
 
     status = models.CharField(
         "Status",
@@ -88,10 +122,6 @@ class Raffle(models.Model):
 
     created_at = models.DateTimeField("Criada em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizada em", auto_now=True)
-
-    # =============================
-    # 🔥 CAMPOS NOVOS (CORRETOS)
-    # =============================
 
     ends_at = models.DateTimeField(
         "Encerra em",
@@ -117,8 +147,6 @@ class Raffle(models.Model):
         help_text="Usuário vencedor da rifa (se houver).",
     )
 
-    # ---------------------
-
     objects = RaffleQuerySet.as_manager()
 
     class Meta:
@@ -131,6 +159,16 @@ class Raffle(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
+        # 🔹 GERA ID SEQUENCIAL (somente no CREATE)
+        if not self.pk and not self.id_code:
+            last_code = (
+                Raffle.objects
+                .aggregate(max_code=Max("id_code"))
+                .get("max_code") or 0
+            )
+            self.id_code = last_code + 1
+
+        # 🔹 GERA SLUG ÚNICO
         if not self.slug:
             base_slug = slugify(self.title)
             slug = base_slug
@@ -139,5 +177,10 @@ class Raffle(models.Model):
                 slug = f"{base_slug}-{counter}"
                 counter += 1
             self.slug = slug
+
+        # 🔹 CALCULA RECEITA E LUCRO ESPERADOS
+        ticket_price_brl = Decimal(self.ticket_price) / Decimal("100")
+        self.expected_revenue = ticket_price_brl * Decimal(self.max_tickets)
+        self.expected_profit = self.expected_revenue - self.prize_cost
 
         super().save(*args, **kwargs)

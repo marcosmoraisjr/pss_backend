@@ -162,6 +162,7 @@ def create_raffle(
             details={"error": str(exc)},
         )
 
+    # Bilhetes são criados sob demanda no checkout (não pré-criados)
     return _attach_raffle_stats(raffle)
 
 

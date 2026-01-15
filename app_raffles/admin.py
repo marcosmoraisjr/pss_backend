@@ -4,8 +4,37 @@ from django import forms
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
+from django.db.models import Max
+from django.forms.models import BaseInlineFormSet
+
 from app_raffles.models import Raffle, RaffleImage, RaffleSeller
 from app_raffles.forms import RaffleAdminForm
+
+
+# ============================================================
+# INLINE FORMSET – GERA id_code SEQUENCIAL POR RIFA (CRÍTICO)
+# ============================================================
+class RaffleImageInlineFormSet(BaseInlineFormSet):
+    """
+    Garante geração de id_code sequencial POR rifa.
+    Necessário porque o Django Admin usa bulk_create().
+    """
+
+    def save_new(self, form, commit=True):
+        instance = form.save(commit=False)
+
+        if not instance.id_code:
+            last_code = (
+                RaffleImage.objects
+                .filter(raffle=instance.raffle)
+                .aggregate(max_code=Max("id_code"))
+                .get("max_code") or 0
+            )
+            instance.id_code = last_code + 1
+
+        if commit:
+            instance.save()
+        return instance
 
 
 # --- ABA INLINE: Imagens do Prêmio (START) ---
@@ -16,6 +45,7 @@ class RaffleImageInline(admin.TabularInline):
     readonly_fields = ("created_at",)
     verbose_name = "📸 Imagem do Prêmio"
     verbose_name_plural = "📸 Imagens do Prêmio"
+    formset = RaffleImageInlineFormSet  # 🔥 LINHA CRÍTICA
 
 
 # --- ABA INLINE: Vendedores (START) ---
@@ -30,9 +60,6 @@ class RaffleSellerInline(admin.TabularInline):
         "commission_fixed",
         "link_url",
     )
-    # CORREÇÃO DO ERRO 'admin.E035': Removida a tupla readonly_fields estática
-    # e confiado no método get_readonly_fields para controlar o campo 'link_url'
-    # readonly_fields = ("link_url",) <-- LINHA REMOVIDA
 
     verbose_name = "👨🏻‍💻Vendedor"
     verbose_name_plural = "👨🏻‍💻 Vendedores"
@@ -58,7 +85,7 @@ class RaffleSellerInline(admin.TabularInline):
     link_url.short_description = "Link do vendedor"
 
 
-# --- ABA PRINCIPAL: RaffleAdmin (START) ---
+# --- ABA PRINCIPAL:  (START) ---
 @admin.register(Raffle)
 class RaffleAdmin(admin.ModelAdmin):
     form = RaffleAdminForm
@@ -68,6 +95,9 @@ class RaffleAdmin(admin.ModelAdmin):
         "id_code",
         "title",
         "ticket_price_display",
+        "prize_cost_display",
+        "expected_revenue_display",
+        "expected_profit_display",
         "max_tickets",
         "status",
         "created_at",
@@ -77,8 +107,14 @@ class RaffleAdmin(admin.ModelAdmin):
     list_filter = ("status", "created_at")
     search_fields = ("title", "slug")
 
-    # CORREÇÃO 2: Adicionado 'id_code' aos campos somente leitura
-    readonly_fields = ("id_code", "created_at", "updated_at", "slug")
+    readonly_fields = (
+        "id_code",
+        "created_at",
+        "updated_at",
+        "slug",
+        "expected_revenue",
+        "expected_profit",
+    )
 
     inlines = [RaffleImageInline, RaffleSellerInline]
 
@@ -87,7 +123,7 @@ class RaffleAdmin(admin.ModelAdmin):
             "📌 Informações Gerais",
             {
                 "fields": (
-                    "id_code", # CORREÇÃO 2: MOVIDO PARA O TOPO
+                    "id_code",
                     "title",
                     "description",
                 ),
@@ -103,6 +139,9 @@ class RaffleAdmin(admin.ModelAdmin):
                     "digits_per_ticket",
                     "max_tickets",
                     "max_tickets_per_user",
+                    "prize_cost",
+                    "expected_revenue",
+                    "expected_profit",
                     "status",
                 ),
                 "description": "Data de encerramento, status, preço do bilhete e limites de compra.",
@@ -131,6 +170,12 @@ class RaffleAdmin(admin.ModelAdmin):
         ),
     )
 
+    def _format_brl(self, value):
+        if value is None:
+            return "—"
+        s = f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        return f"R$ {s}"
+
     # --- Métodos auxiliares do admin ---
     def cover_image_thumb(self, obj: Raffle):
         cover = obj.images.filter(is_cover=True).first() or obj.images.first()
@@ -149,6 +194,23 @@ class RaffleAdmin(admin.ModelAdmin):
         return f"R$ {s}"
 
     ticket_price_display.short_description = "Preço do bilhete"
+
+    def prize_cost_display(self, obj: Raffle):
+        return self._format_brl(obj.prize_cost)
+
+    prize_cost_display.short_description = "Custo (R$)"
+
+
+    def expected_revenue_display(self, obj: Raffle):
+        return self._format_brl(obj.expected_revenue)
+
+    expected_revenue_display.short_description = "Faturamento (R$)"
+
+
+    def expected_profit_display(self, obj: Raffle):
+        return self._format_brl(obj.expected_profit)
+
+    expected_profit_display.short_description = "Lucro (R$)"
 
     def edit_link(self, obj: Raffle):
         url = reverse(
