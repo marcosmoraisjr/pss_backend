@@ -9,8 +9,8 @@ ESTE README É ATUALIZADO AUTOMATICAMENTE A CADA COMMIT NA MAIN
 ```
 Repositório..........: Portifólio
 Sistema..............: Porto Seguro da Sorte
-Versão...............: 53 (AUTO-INCREMENTO)
-Data de Atualização..: 11/12/2025 15:49:48
+Versão...............: 54 (AUTO-INCREMENTO)
+Data de Atualização..: 15/01/2026 14:40:22
 Responsável..........: Marcos Morais
 ```
 ## 👥 Participantes
@@ -144,6 +144,9 @@ app_webhooks (opicioal)
 ├── 📄 Dockerfile
 ├── 📄 README.md
 ├── 🗂️ app
+├── 📂 app_audit
+│   ├── 🗂️ migrations
+│   └── 📄 readme.txt
 ├── 📂 app_auth
 │   └── 🗂️ migrations
 ├── 📂 app_company
@@ -152,7 +155,8 @@ app_webhooks (opicioal)
 │   │   └── 📂 app_company
 │   │       ├── 📄 company_detail.html
 │   │       └── 📄 company_form.html
-│   └── 🗂️ tests
+│   ├── 🗂️ tests
+│   └── 📄 tests.py_
 ├── 📂 app_core
 │   ├── 🗂️ errors
 │   ├── 📂 management
@@ -174,6 +178,7 @@ app_webhooks (opicioal)
 │   └── 🗂️ migrations
 ├── 📂 app_orders
 │   ├── 🗂️ migrations
+│   ├── 🗂️ models
 │   └── 🗂️ services
 ├── 📂 app_pagarme
 │   └── 🗂️ migrations
@@ -194,7 +199,8 @@ app_webhooks (opicioal)
 │   │   └── 📂 app_users
 │   │       └── 📄 suporte_form.html
 │   ├── 📄 testes.txt
-│   └── 🗂️ tests
+│   ├── 🗂️ tests
+│   └── 📄 tests.py_
 ├── 📂 backups
 │   ├── 📄 BKP_2011-11-23_11H07_UTF8
 │   └── 📄 BKP_2011-11-23_16H04_UTF8
@@ -277,8 +283,14 @@ app_webhooks (opicioal)
 │               │                                                   ├── 📄 raffle_d3164_bCap25e.png
 │               │                                                   ├── 📄 raffle_d31_9_uyExXY9.png
 │               │                                                   └── 📄 raffle_d31_9c5_03.png
-│               └── 📂 09
-│                   └── 📄 raffle_88a_519_01.png
+│               ├── 📂 09
+│               │   └── 📄 raffle_88a_519_01.png
+│               └── 📂 19
+│                   ├── 📄 raffle_910_5c3_01.png
+│                   ├── 📄 tesla.jpg
+│                   ├── 📄 tesla_1Llzfqk.jpg
+│                   ├── 📄 tesla_DXWr0q2.jpg
+│                   └── 📄 tesla_DbsXLim.jpg
 ├── 📂 raffles
 │   └── 📂 2025
 │       └── 📂 12
@@ -456,6 +468,14 @@ app_webhooks (opicioal)
 │   │               ├── 📄 LICENSE.txt
 │   │               ├── 📄 xregexp.js
 │   │               └── 📄 xregexp.min.js
+│   ├── 📂 app_audit
+│   │   └── 📂 js
+│   │       └── 📄 admin_audit_menu.js
+│   ├── 📂 app_dashboard
+│   │   └── 📂 js
+│   │       ├── 📄 dashboard-main.js
+│   │       ├── 📄 kpi-active-raffles.js
+│   │       └── 📄 kpi-finished-raffles.js
 │   ├── 📂 app_raffles
 │   │   ├── 📂 js
 │   │   │   ├── 📄 raffle_digits_autofill.js
