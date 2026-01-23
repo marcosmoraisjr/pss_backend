@@ -29,11 +29,11 @@ RUN python manage.py collectstatic --noinput || true
 USER appuser
 
 # Porta padrão
-EXPOSE 8000
+EXPOSE 7000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8000/health/ || exit 1
+    CMD curl -f http://localhost:7000/health/ || exit 1
 
 # Comando de produção com Gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "4", "--threads", "2", "core.wsgi:application"]
+CMD ["gunicorn", "--bind", "0.0.0.0:7000", "--workers", "4", "--threads", "2", "core.wsgi:application"]
