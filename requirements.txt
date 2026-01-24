@@ -41,7 +41,7 @@ msgpack==1.1.2
 narwhals==2.11.0
 numpy==2.3.4
 packaging==25.0
-pagarmeapisdk @ git+https://github.com/pagarme/pagarme-python-sdk.git@a684f589c31350014c3b4638e81c2eaf7d66a1d5
+pagarme-python==5.9.0
 pandas==2.3.3
 pillow==11.3.0
 plotly==6.4.0
