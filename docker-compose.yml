@@ -15,7 +15,6 @@ services:
     ports:
       - "5432:5432"
 
-  
   pgadmin:
     image: dpage/pgadmin4
     container_name: pss_pgadmin
@@ -38,20 +37,20 @@ services:
       - redis_data:/data
     command: redis-server --appendonly yes
 
-  # web:
-  #   build: .
-  #   container_name: pss_api
-  #   command: >
-  #     sh -c "python manage.py migrate &&
-  #            python manage.py runserver 0.0.0.0:8000"
-  #   volumes:
-  #     - .:/app
-  #   ports:
-  #     - "8000:8000"
-  #   env_file:
-  #     - .env
-  #   depends_on:
-  #     - db
+  web:
+    build: .
+    container_name: pss_api
+    command: >
+      sh -c "python manage.py migrate &&
+              python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
 
 volumes:
   postgres_data:
