@@ -6,7 +6,7 @@ services:
     container_name: pss-backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "8001:8000"
     environment:
       - DEBUG=False
       - SECRET_KEY=${SECRET_KEY}
