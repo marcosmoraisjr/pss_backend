@@ -79,7 +79,7 @@ INSTALLED_APPS = [
     'app_company',                        # Gestão da empersa dona do sistema de rifa
     "app_metrics",                        # Métricas(Dimitri)
     "app_pagarme",                        # Integração com gateway Pagar.me
-    "app_audit",
+    #"app_audit",
 
     # 5. Users (Deve ser o último para garantir overrides corretos)
     "app_auth",                           # Autenticação personalizada
