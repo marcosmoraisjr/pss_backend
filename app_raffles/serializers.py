@@ -21,7 +21,7 @@ class RaffleImageResponseSerializer(serializers.Serializer):
 
     def to_representation(self, instance):
         request = self.context.get("request")
-        image_url = f"/api/raffles/{instance.raffle_id}/images/{instance.id}/file/"
+        image_url = f"/api/v1/raffles/{instance.raffle_id}/images/{instance.id}/file/"
         if request:
             image_url = request.build_absolute_uri(image_url)
         return {
@@ -81,7 +81,7 @@ class RaffleResponseSerializer(serializers.Serializer):
         request = self.context.get("request")
         if images is not None:
             for img in images.all():
-                image_url = f"/api/raffles/{instance.id}/images/{img.id}/file/"
+                image_url = f"/api/v1/raffles/{instance.id}/images/{img.id}/file/"
                 if request:
                     image_url = request.build_absolute_uri(image_url)
                 images_data.append({
@@ -168,7 +168,7 @@ class RaffleImageSerializer(serializers.ModelSerializer):
 
     def get_image(self, obj):
         request = self.context.get("request")
-        image_url = f"/api/raffles/{obj.raffle_id}/images/{obj.id}/file/"
+        image_url = f"/api/v1/raffles/{obj.raffle_id}/images/{obj.id}/file/"
         if request:
             image_url = request.build_absolute_uri(image_url)
         return image_url
