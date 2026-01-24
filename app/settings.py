@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse, parse_qsl
+from datetime import timedelta
 from django.utils.translation import gettext_lazy as _
 
 # ===== 1. Idiomas =====
@@ -434,6 +435,15 @@ SWAGGER_SETTINGS = {
     "LOGIN_URL": "/admin/login/",
     "LOGOUT_URL": "/admin/logout/",
     "VALIDATOR_URL": None,
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": "JWT token. Formato: Bearer <token>",
+        },
+    },
+    "SECURITY_REQUIREMENTS": [{"Bearer": []}],
     "TAGS": [
         {"name": "Autenticação", "description": "Endpoints de login, logout e geração de tokens JWT."},
         {"name": "Usuários", "description": "Endpoints para manipulação de usuários."},
@@ -443,6 +453,15 @@ SWAGGER_SETTINGS = {
         {"name": "Bilhetes", "description": "Rotas relacionadas a bilhetes."},
         {"name": "Pedidos", "description": "Os pedidos que agrupa os bilhetes comprados e vincula ao pagamento."},
     ],
+}
+
+# ===== 13.1 Simple JWT =====
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(days=7),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=14),
+    "ROTATE_REFRESH_TOKENS": False,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
 # ===== 14. Auth / Login / URLs =====
