@@ -72,6 +72,7 @@ class RaffleImage(models.Model):
     def save(self, *args, **kwargs):
         """
         Gera id_code sequencial POR rifa.
+        Se is_cover=True, desmarca as outras imagens da rifa como capa.
         Funciona corretamente no Admin Inline, API e scripts.
         """
         if not self.pk and not self.id_code:
@@ -82,5 +83,12 @@ class RaffleImage(models.Model):
                 .get("max_code") or 0
             )
             self.id_code = last_code + 1
+
+        # Desmarca outras capas da mesma rifa antes de salvar
+        if self.is_cover:
+            RaffleImage.objects.filter(
+                raffle=self.raffle,
+                is_cover=True,
+            ).exclude(pk=self.pk).update(is_cover=False)
 
         super().save(*args, **kwargs)
