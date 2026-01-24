@@ -1,57 +1,52 @@
-version: "3.9"
-name: pss_docker  
 services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pss-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=False
+      - SECRET_KEY=${SECRET_KEY}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-pss_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pss_db}}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
+      - PAGARME_SECRET_KEY=${PAGARME_SECRET_KEY}
+      - EMAIL_HOST=${EMAIL_HOST:-smtp.gmail.com}
+      - EMAIL_PORT=${EMAIL_PORT:-587}
+      - EMAIL_HOST_USER=${EMAIL_HOST_USER}
+      - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
+      - DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL}
+      - PLATFORM_URL=${PLATFORM_URL}
+      - USE_PROXY_SSL_HEADER=True
+      - SECURE_SSL_REDIRECT=False
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
-    image: postgres:16
-    container_name: pss_db
-    restart: no
+    image: postgres:16-alpine
+    container_name: pss-db
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-pss_db}
-      POSTGRES_USER: ${DB_USER:-pss_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-pss_password_123}
+      - POSTGRES_DB=${POSTGRES_DB:-pss_db}
+      - POSTGRES_USER=${POSTGRES_USER:-pss_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-
-  pgadmin:
-    image: dpage/pgadmin4
-    container_name: pss_pgadmin
-    restart: no
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@admin.com
-      PGADMIN_DEFAULT_PASSWORD: admin
-    ports:
-      - "5050:80"
-    depends_on:
-      - db
-
-  redis:
-    image: redis:7-alpine
-    container_name: pss_redis
-    restart: no
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    command: redis-server --appendonly yes
-
-  web:
-    build: .
-    container_name: pss_api
-    command: >
-      sh -c "python manage.py migrate &&
-              python manage.py runserver 0.0.0.0:9000"
-    volumes:
-      - .:/app
-    ports:
-      - "9000:9000"
-    env_file:
-      - .env
-    depends_on:
-      - db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pss_user} -d ${POSTGRES_DB:-pss_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:
-  redis_data:
+  media_data:
+  static_data:

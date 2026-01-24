@@ -1,0 +1,52 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+.env
+.env.*
+!.env.example
+*.egg-info
+.eggs
+*.egg
+.mypy_cache
+.pytest_cache
+.coverage
+htmlcov
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.docker
+
+# Documentação
+*.md
+documentos/
+docs/
+
+# Desenvolvimento
+db.sqlite3
+*.log
+.DS_Store
+Thumbs.db
+
+# Testes
+tests/
+test_*.py
+*_test.py
+conftest.py
+
+# Volumes locais (serão montados)
+media/
+staticfiles/

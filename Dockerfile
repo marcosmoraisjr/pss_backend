@@ -1,23 +1,41 @@
-# Imagem base
-FROM python:3.11-slim
+# Dockerfile para Django com Daphne (ASGI/WebSocket)
+FROM python:3.12-slim
 
-# Define o diretório de trabalho
+# Definir variáveis de ambiente
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Criar diretório da aplicação
 WORKDIR /app
 
-# Instala git (necessário para dependências do requirements.txt)
-RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
+# Instalar dependências do sistema
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# Copia dependências
-COPY requirements.txt /app/
+# Copiar requirements primeiro (melhor cache de layers)
+COPY requirements.txt .
 
-# Instala dependências
+# Instalar dependências Python
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copia o restante do projeto
-COPY . /app/
+# Copiar código da aplicação
+COPY . .
 
-# Porta padrão
-EXPOSE 3000
+# Criar diretórios e dar permissão ao entrypoint
+RUN mkdir -p /app/staticfiles /app/media && \
+    chmod +x /app/entrypoint.sh
 
-# Comando default
-CMD ["python", "manage.py", "runserver", "0.0.0.0:3000"]
+# Criar usuário não-root para segurança
+RUN adduser --disabled-password --gecos '' appuser && \
+    chown -R appuser:appuser /app
+USER appuser
+
+# Expor porta
+EXPOSE 8000
+
+# Entrypoint (migrações + collectstatic + servidor)
+ENTRYPOINT ["/app/entrypoint.sh"]
