@@ -13,16 +13,20 @@ User = get_user_model()
 
 class RaffleImageResponseSerializer(serializers.Serializer):
     """Serializer de resposta para RaffleImage com campos obrigatórios."""
-    id = serializers.IntegerField(required=True)
+    id = serializers.UUIDField(required=True)
     image = serializers.CharField(required=True)
     is_cover = serializers.BooleanField(required=True)
     created_at = serializers.DateTimeField(required=True)
     updated_at = serializers.DateTimeField(required=True)
 
     def to_representation(self, instance):
+        request = self.context.get("request")
+        image_url = f"/api/raffles/{instance.raffle_id}/images/{instance.id}/file/"
+        if request:
+            image_url = request.build_absolute_uri(image_url)
         return {
             "id": instance.id,
-            "image": instance.image.url if instance.image else "",
+            "image": image_url,
             "is_cover": instance.is_cover,
             "created_at": instance.created_at.isoformat() if instance.created_at else None,
             "updated_at": instance.updated_at.isoformat() if instance.updated_at else None,
@@ -74,11 +78,15 @@ class RaffleResponseSerializer(serializers.Serializer):
         # images
         images_data = []
         images = getattr(instance, "images", None)
+        request = self.context.get("request")
         if images is not None:
             for img in images.all():
+                image_url = f"/api/raffles/{instance.id}/images/{img.id}/file/"
+                if request:
+                    image_url = request.build_absolute_uri(image_url)
                 images_data.append({
                     "id": img.id,
-                    "image": img.image.url if img.image else "",
+                    "image": image_url,
                     "is_cover": img.is_cover,
                     "created_at": img.created_at.isoformat() if img.created_at else None,
                     "updated_at": img.updated_at.isoformat() if img.updated_at else None,
@@ -151,16 +159,24 @@ class RaffleSellerResponseSerializer(serializers.Serializer):
 # ============================================================================
 
 class RaffleImageSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+
     class Meta:
         model = RaffleImage
         fields = ("id", "image", "is_cover", "created_at", "updated_at")
         read_only_fields = ("id", "created_at", "updated_at")
 
+    def get_image(self, obj):
+        request = self.context.get("request")
+        image_url = f"/api/raffles/{obj.raffle_id}/images/{obj.id}/file/"
+        if request:
+            image_url = request.build_absolute_uri(image_url)
+        return image_url
 
-class RaffleImageCreateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = RaffleImage
-        fields = ("image", "is_cover")
+
+class RaffleImageCreateSerializer(serializers.Serializer):
+    image = serializers.ImageField(required=True)
+    is_cover = serializers.BooleanField(required=False, default=False)
 
 
 class UserBasicSerializer(serializers.ModelSerializer):

@@ -25,9 +25,17 @@ class RaffleImage(models.Model):
         related_name="images",
     )
 
-    image = models.ImageField(
-        "Imagem",
-        upload_to="raffles/%Y/%m/%d/",
+    image_data = models.BinaryField(
+        "Dados da imagem",
+        editable=False,
+        null=True,
+        blank=True,
+    )
+
+    content_type = models.CharField(
+        "Tipo de conteúdo",
+        max_length=50,
+        default="image/png",
     )
 
     is_cover = models.BooleanField(

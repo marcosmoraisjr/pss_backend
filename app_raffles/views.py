@@ -1,5 +1,6 @@
 #app_rafles/views.py
 from typing import Optional
+from django.http import HttpResponse
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -9,7 +10,7 @@ from rest_framework.response import Response
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
-from .models import Raffle, RaffleSeller
+from .models import Raffle, RaffleImage, RaffleSeller
 from .serializers import (
     RaffleCreateUpdateSerializer,
     RaffleImageCreateSerializer,
@@ -34,6 +35,7 @@ from .services.raffle_images_services import (
     add_image_to_raffle,
     get_raffle_image_by_id,
     delete_raffle_image,
+    get_image_data,
 )
 from .services.raffle_sellers_services import (
     list_seller_links,
@@ -44,11 +46,26 @@ from app_core.errors.serializer import ErrorResponseSerializer
 from app_core.errors import HttpError
 
 
+def serve_raffle_image(request, raffle_id, image_id):
+    """View simples para servir imagens do banco de dados (usado pelo admin)."""
+    try:
+        raffle_image = RaffleImage.objects.get(pk=image_id, raffle_id=raffle_id)
+    except RaffleImage.DoesNotExist:
+        return HttpResponse("Imagem não encontrada", status=404)
+
+    if not raffle_image.image_data:
+        return HttpResponse("Imagem sem dados", status=404)
+
+    response = HttpResponse(bytes(raffle_image.image_data), content_type=raffle_image.content_type)
+    response["Cache-Control"] = "public, max-age=31536000"
+    return response
+
+
 class RaffleViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve", "retrieve_by_slug"]:
+        if self.action in ["list", "retrieve", "retrieve_by_slug", "list_images", "get_image_file"]:
             return [AllowAny()]
         return [permission() for permission in self.permission_classes]
 
@@ -85,7 +102,7 @@ class RaffleViewSet(viewsets.ViewSet):
     def list(self, request: Request) -> Response:
         status_param: Optional[str] = request.query_params.get("status")
         raffles = list_raffles(status=status_param)
-        serializer = RaffleResponseSerializer(raffles, many=True)
+        serializer = RaffleResponseSerializer(raffles, many=True, context={"request": request})
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -106,7 +123,7 @@ class RaffleViewSet(viewsets.ViewSet):
     )
     def retrieve(self, request: Request, pk: Optional[str] = None) -> Response:
         raffle = get_raffle_by_id(pk)
-        serializer = RaffleResponseSerializer(raffle)
+        serializer = RaffleResponseSerializer(raffle, context={"request": request})
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -128,7 +145,7 @@ class RaffleViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get"], url_path=r"slug/(?P<slug>[\w-]+)")
     def retrieve_by_slug(self, request: Request, slug: str = "") -> Response:
         raffle = get_raffle_by_slug(slug)
-        serializer = RaffleResponseSerializer(raffle)
+        serializer = RaffleResponseSerializer(raffle, context={"request": request})
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -166,7 +183,7 @@ class RaffleViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
 
         raffle = create_raffle(**serializer.validated_data)
-        out = RaffleResponseSerializer(raffle)
+        out = RaffleResponseSerializer(raffle, context={"request": request})
         return Response(out.data, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
@@ -206,7 +223,7 @@ class RaffleViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
 
         raffle = update_raffle(raffle, **serializer.validated_data)
-        out = RaffleResponseSerializer(raffle)
+        out = RaffleResponseSerializer(raffle, context={"request": request})
         return Response(out.data)
 
     @swagger_auto_schema(
@@ -253,7 +270,7 @@ class RaffleViewSet(viewsets.ViewSet):
     def list_images(self, request: Request, pk: Optional[str] = None) -> Response:
         raffle = get_raffle_by_id(pk)
         images = list_raffle_images(raffle=raffle)
-        serializer = RaffleImageResponseSerializer(images, many=True)
+        serializer = RaffleImageResponseSerializer(images, many=True, context={"request": request})
         return Response(serializer.data)
 
     @swagger_auto_schema(
@@ -291,7 +308,7 @@ class RaffleViewSet(viewsets.ViewSet):
             raffle=raffle,
             **serializer.validated_data,
         )
-        out = RaffleImageResponseSerializer(raffle_image)
+        out = RaffleImageResponseSerializer(raffle_image, context={"request": request})
         return Response(out.data, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
@@ -319,6 +336,34 @@ class RaffleViewSet(viewsets.ViewSet):
         raffle_image = get_raffle_image_by_id(raffle=raffle, image_id=image_id)
         delete_raffle_image(raffle_image)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @swagger_auto_schema(
+        operation_id="getRaffleImageFile",
+        operation_summary="Obter arquivo de imagem de uma rifa",
+        operation_description="Retorna o arquivo binário da imagem.",
+        tags=["Rifas"],
+        responses={
+            200: openapi.Response(
+                description="Arquivo de imagem retornado com sucesso.",
+            ),
+            404: openapi.Response(
+                description="Rifa ou imagem não encontrada.",
+                schema=ErrorResponseSerializer,
+            ),
+        },
+    )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path=r"images/(?P<image_id>[0-9a-f-]{36})/file",
+    )
+    def get_image_file(self, request: Request, pk: Optional[str] = None, image_id: str = "") -> HttpResponse:
+        raffle = get_raffle_by_id(pk)
+        raffle_image = get_raffle_image_by_id(raffle=raffle, image_id=image_id)
+        image_data, content_type = get_image_data(raffle_image)
+        response = HttpResponse(image_data, content_type=content_type)
+        response["Cache-Control"] = "public, max-age=31536000"
+        return response
 
     @swagger_auto_schema(
         operation_id="listRaffleSellers",

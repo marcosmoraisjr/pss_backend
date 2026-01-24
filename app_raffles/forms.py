@@ -67,6 +67,7 @@ class RaffleAdminForm(forms.ModelForm):
         js = (
             "app_raffles/js/raffle_ticket_price_mask.js",
             "app_raffles/js/raffle_digits_autofill.js",
+            "app_raffles/js/raffle_financial_calc.js",
         )
 
     def __init__(self, *args, **kwargs):
@@ -104,9 +105,9 @@ class RaffleAdminForm(forms.ModelForm):
         if "digits_per_ticket" in self.fields:
             self.fields["digits_per_ticket"].help_text = mark_safe(help_html)
 
-        # Preenche preço com valor decimal correto no admin (centavos -> reais)
+        # Mantém ticket_price em centavos para o JS formatar corretamente
         if self.instance and getattr(self.instance, "pk", None) and getattr(self.instance, "ticket_price", None) is not None:
-            self.initial["ticket_price"] = (Decimal(self.instance.ticket_price) / Decimal("100"))
+            self.initial["ticket_price"] = self.instance.ticket_price
 
         # Sugestão inicial para max_tickets / max_tickets_per_user baseado em digits_per_ticket
         # Só preenche se esses campos estiverem vazios (render do servidor).

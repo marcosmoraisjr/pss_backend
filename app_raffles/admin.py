@@ -1,11 +1,13 @@
 # app_raffles/admin.py
 from decimal import Decimal
+import io
 from django import forms
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 from django.db.models import Max
 from django.forms.models import BaseInlineFormSet
+from PIL import Image
 
 from app_raffles.models import Raffle, RaffleImage, RaffleSeller
 from app_raffles.forms import RaffleAdminForm
@@ -37,15 +39,63 @@ class RaffleImageInlineFormSet(BaseInlineFormSet):
         return instance
 
 
+# --- Form para RaffleImage com upload ---
+class RaffleImageAdminForm(forms.ModelForm):
+    image_upload = forms.ImageField(
+        label="Imagem",
+        required=False,
+        help_text="Selecione uma imagem para upload (max 800px de largura, convertida para PNG)"
+    )
+
+    class Meta:
+        model = RaffleImage
+        fields = ("is_cover",)
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        image_file = self.cleaned_data.get("image_upload")
+
+        if image_file:
+            img = Image.open(image_file)
+            if img.mode not in ("RGB", "RGBA"):
+                img = img.convert("RGBA")
+
+            width, height = img.size
+            if width > 800:
+                new_height = int((800 / width) * height)
+                img = img.resize((800, new_height), Image.LANCZOS)
+
+            buffer = io.BytesIO()
+            img.save(buffer, format="PNG", optimize=True)
+            buffer.seek(0)
+            instance.image_data = buffer.read()
+            instance.content_type = "image/png"
+
+        if commit:
+            instance.save()
+        return instance
+
+
 # --- ABA INLINE: Imagens do Prêmio (START) ---
 class RaffleImageInline(admin.TabularInline):
     model = RaffleImage
+    form = RaffleImageAdminForm
     extra = 0
-    fields = ("image", "is_cover", "created_at")
-    readonly_fields = ("created_at",)
+    fields = ("image_preview", "image_upload", "is_cover", "created_at")
+    readonly_fields = ("image_preview", "created_at")
     verbose_name = "📸 Imagem do Prêmio"
     verbose_name_plural = "📸 Imagens do Prêmio"
     formset = RaffleImageInlineFormSet  # 🔥 LINHA CRÍTICA
+
+    def image_preview(self, obj):
+        if obj.pk and obj.image_data:
+            url = reverse("raffleimage-file", args=[obj.raffle_id, obj.pk])
+            return format_html(
+                "<img src='{}' style='width: 80px; height: 80px; object-fit: cover; border-radius: 4px;' />",
+                url
+            )
+        return "Sem imagem"
+    image_preview.short_description = "Preview"
 
 
 # --- ABA INLINE: Vendedores (START) ---
@@ -179,10 +229,11 @@ class RaffleAdmin(admin.ModelAdmin):
     # --- Métodos auxiliares do admin ---
     def cover_image_thumb(self, obj: Raffle):
         cover = obj.images.filter(is_cover=True).first() or obj.images.first()
-        if cover and cover.image:
+        if cover and cover.image_data:
+            url = reverse("raffleimage-file", args=[obj.pk, cover.pk])
             return format_html(
                 "<img src='{}' style='width: 60px; height: 60px; object-fit: cover; border-radius: 4px;' />",
-                cover.image.url,
+                url,
             )
         return "—"
 
