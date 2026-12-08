@@ -10,6 +10,8 @@ COPY requirements.txt /app/
 # Instala dependências
 RUN pip install --no-cache-dir -r requirements.txt
 
+RUN python manage.py collectstatic --noinput
+
 # Copia o restante do projeto
 COPY . /app/
 
